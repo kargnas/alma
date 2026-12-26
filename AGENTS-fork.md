@@ -6,7 +6,7 @@
 
 - 운영 브랜치: main
 - 받는 대상: upstream/main
-- 마지막 반영: upstream/main `2f4c9723cda8e69c16832cb260c944ef4f18e252` (맥 0.4.3080, 안드로이드 10.46)
+- 마지막 반영: upstream/main `26a72e414bb5347cacf07f1f4fe355d90bf7a263` (맥 0.4.3080, 안드로이드 10.47)
 - PR 머지 방식: merge commit
 - push 담당: 한 번에 한 기기의 한 스레드
 

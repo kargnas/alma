@@ -1510,6 +1510,7 @@
 "Virtual display" = "가상 디스플레이";
 "Privacy screen" = "화면 가리기";
 "Turned off at the computer" = "컴퓨터에서 꺼짐";
+"This computer couldn’t turn on the privacy screen" = "이 컴퓨터에서 화면 가리기를 켜지 못했어요";
 "Remote screen" = "원격 화면";
 "Display size" = "디스플레이 크기";
 "Larger text" = "글자 크게";

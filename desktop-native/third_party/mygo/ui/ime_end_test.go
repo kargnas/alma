@@ -85,6 +85,7 @@ func TestCompositionEndsInHandler(t *testing.T) {
 		want []string
 	}{
 		{"a paste", func() { tt.Command("paste") }, []string{"compose 안", "text 안", "command paste"}},
+		{"the input method, and then a paste", func() { tt.Type("안"); tt.Command("paste") }, []string{"compose 안", "text 안", "command paste"}},
 		{"a click elsewhere", func() { _ = tt.Click("field") }, []string{"compose 안", "text 안"}},
 	} {
 		if err := tt.Click("screen"); err != nil {

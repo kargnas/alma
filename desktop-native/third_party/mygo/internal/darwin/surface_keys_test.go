@@ -148,6 +148,22 @@ func TestCaretLeavesSyllable(t *testing.T) {
 	}
 }
 
+// An input method that passes a key on has ended its composition itself.
+func TestPassedKeyEndsSyllable(t *testing.T) {
+	discard := discardMarkedText
+	t.Cleanup(func() { discardMarkedText = discard })
+	f, _ := newIMEField(t, "")
+	text := &imeText{}
+	state := platform.TextInputState{Active: true, Client: text}
+	f.s.SetTextInput(state)
+	f.s.insertText("가", nsRange{Location: nsNotFound})
+	f.s.SetTextInput(state)
+	discardMarkedText = func(id) { t.Error("the input method was told to give up what it had ended") }
+	send(f.s.view, "doCommandBySelector:", uintptr(sel("moveLeft:")))
+	text.caret = 0
+	f.s.SetTextInput(state)
+}
+
 // What is typed may move the keyboard to an element without a client, as a
 // terminal is.
 func TestTypingMovesTheFocus(t *testing.T) {

@@ -6940,6 +6940,7 @@
             "allRead": "모두 확인했어요",
             "workingSection": "작업 중",
             "settled": "정리됨",
+            "newWorkspaceOn": "{{name}}에 새 워크스페이스",
             "groupByWorkspace": "워크스페이스별로 묶기",
             "groupByStatus": "상태별로 묶기",
             "wsStyle": "워크스페이스 스타일",

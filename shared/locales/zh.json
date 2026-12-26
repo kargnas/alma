@@ -1958,6 +1958,11 @@
                 "none": "禁用技能",
                 "noneDesc": "默认禁用技能（纯对话模式）"
             },
+            "agentFollowUpBehavior": {
+                "title": "智能体工作时按回车",
+                "agent": "交给智能体",
+                "stop": "先停下再发送"
+            },
             "followUpBehavior": {
                 "title": "跟进消息",
                 "queue": "排队",
@@ -7469,7 +7474,8 @@
             "suggestionHint": "点击发送，右键可先编辑。",
             "interruptHint": "{{keys}} 打断当前任务并发送",
             "blocked": "{{name}} 在等你确认一个操作，先在上面回答它",
-            "blockedScreen": "{{name}} 在终端里等你做一个选择，先在那里回答它"
+            "blockedScreen": "{{name}} 在终端里等你做一个选择，先在那里回答它",
+            "openElsewhere": "这个对话正在另一个应用里打开着（比如那台电脑上的 ChatGPT），Codex 在这里写不进去。先在那边关掉它，再发送。"
         },
         "annotate": {
             "action": "标注",
@@ -8322,6 +8328,7 @@
             "botsWithNew": "机器人（{{count}} 个新提案）",
             "rooms": "房间",
             "newRoom": "新建房间",
+            "resetOrder": "恢复默认顺序",
             "newRoomWith": "和 @{{slug}} 新建房间",
             "viewBubbles": "私聊改用气泡视图",
             "viewChat": "私聊改用普通聊天视图"

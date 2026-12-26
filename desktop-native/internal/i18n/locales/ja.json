@@ -1919,6 +1919,11 @@
                 "none": "スキルなし",
                 "noneDesc": "デフォルトでスキルを無効化（純粋な会話モード）"
             },
+            "agentFollowUpBehavior": {
+                "title": "エージェントの作業中に Enter",
+                "agent": "エージェントに渡す",
+                "stop": "止めてから送信"
+            },
             "followUpBehavior": {
                 "title": "フォローアップメッセージ",
                 "queue": "キューに追加",
@@ -7420,7 +7425,8 @@
             "suggestionHint": "クリックで送信、右クリックで編集してから送信。",
             "interruptHint": "{{keys}} でエージェントを止めて送信",
             "blocked": "{{name}} が操作の確認を待っています。先に上で答えてください。",
-            "blockedScreen": "{{name}} はターミナルで選択を待っています。先にそちらで答えてください。"
+            "blockedScreen": "{{name}} はターミナルで選択を待っています。先にそちらで答えてください。",
+            "openElsewhere": "この会話は別のアプリ（そのコンピューターの ChatGPT など）で開かれているため、Codex はここから書き込めません。そちらで閉じてから、もう一度送信してください。"
         },
         "annotate": {
             "action": "注釈",
@@ -8270,6 +8276,7 @@
             "botsWithNew": "ボット（新着 {{count}}）",
             "rooms": "ルーム",
             "newRoom": "新しいルーム",
+            "resetOrder": "元の順序に戻す",
             "newRoomWith": "@{{slug}} と新しいルーム",
             "viewBubbles": "DM を吹き出しで表示",
             "viewChat": "DM を通常のチャット表示にする"

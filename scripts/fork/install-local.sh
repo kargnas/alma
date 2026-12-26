@@ -33,6 +33,8 @@ quit_alma() {
 	# MyGo는 SIGTERM을 받으면 메뉴의 종료와 같은 절차로 끝난다.
 	[ -z "$p" ] || kill -TERM $p || true
 	wait_gone "$target/Contents/MacOS/Alma" 60 || return 1
+	# 백그라운드 서버는 앱을 꺼도 남고, 죽이면 launchd가 다시 켠다. 앱이 켜질 때 새 서버로 다시 등록한다.
+	launchctl bootout "gui/$(id -u)/com.yetone.alma.server" 2>/dev/null || true
 	wait_gone "$target/Contents/" 15 && return 0
 	p=$(pids "$target/Contents/")
 	[ -z "$p" ] || kill -TERM $p || true

@@ -172,8 +172,8 @@ type surface struct {
 	markedSel   nsRange
 	typed       string
 	typedEnd    int
-	keyDown     bool // in interpretKeyEvents: text typed with the key
-	keyDownCtrl bool // in interpretKeyEvents with ModCtrl held
+	keyDown     bool // in interpretKeys: text typed with the key
+	keyDownCtrl bool // in interpretKeys with ModCtrl held
 	// withheld is the key keyDown: keeps from the content while the input
 	// method has it, for passKey.
 	withheld *platform.SurfaceEvent
@@ -1074,7 +1074,7 @@ func registerSurfaceClass() {
 			// keys have no characters.
 			chars := stringOf(send(ev, "characters"))
 			acts := mods&platform.ModCtrl == 0 && chars != "" && typedChars(chars) == ""
-			// Forward Ctrl chords (without Cmd) to interpretKeyEvents: so IMEs
+			// Forward Ctrl chords (without Cmd) to the input method so IMEs
 			// like Squirrel/Rime (Ctrl+` / Ctrl+Shift+`) receive their hotkeys.
 			// Cmd with a letter is a shortcut, which the Chinese and Japanese
 			// ones would take while they compose.

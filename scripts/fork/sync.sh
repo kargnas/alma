@@ -29,7 +29,7 @@ checks() {
 		grep -Fq 'if p.feedURL != ""' desktop-native/cmd/almapack/stage.go &&
 		grep -q AGENTS-fork.md AGENTS.md && grep -q AGENTS-fork.md CLAUDE.md &&
 		(cd desktop-native && go test -count=1 ./cmd/almapack ./internal/nupdate ./internal/ledger) &&
-		(cd desktop-native && go test -count=1 ./internal/app -run 'TestMp|TestSentMessageFloatsInOnce|TestArrivedMessageFloatsInOnce|TestEntryMotionIsEarnedNotDrawn|TestSendKey|BotProposal|SidebarProposal') &&
+		(cd desktop-native && go test -count=1 ./internal/app -run 'TestMp|TestSentMessageFloatsInOnce|TestArrivedMessageFloatsInOnce|TestEntryMotionIsEarnedNotDrawn|TestSendKey|BotProposal|SidebarProposal|BdCreateSendsTypedText') &&
 		(cd desktop-native/third_party/mygo && go test -count=1 ./internal/darwin ./ui ./ui/editor ./ui/richtext) &&
 		(cd server-go && go test -count=1 ./internal/toolmodel && go test -count=1 ./internal/server -run 'BotProposal|BotHTTPMutations')
 }

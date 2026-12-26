@@ -87,6 +87,13 @@
 - 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "proposal", "propose", "bot approve", "pending bot"을 찾았고 #69 말고는 관련 이슈와 PR이 없었다.
 - 확인: `(cd server-go && go test -count=1 ./internal/server -run 'BotProposal|BotHTTPMutations') && (cd desktop-native && go test -count=1 ./internal/app -run 'BotProposal|SidebarProposal')`가 0으로 끝난다.
 
+### 카드에 입력한 내용이 이슈에 들어간다
+
+- 목적: 보드의 카드 창에서 제목이나 설명을 입력하고 바로 "이슈 만들기"나 "프로젝트에 추가"를 눌러도 입력한 내용이 들어간다. 원본은 창을 닫을 때에야 입력을 저장하므로 저장되기 전의 내용으로 이슈를 만든다. iOS 앱은 원본도 먼저 저장한다. 원본이 데스크톱과 안드로이드에서도 먼저 저장하면 원본 코드로 바꾸고 이 항목을 지운다.
+- 위치: `desktop-native/internal/app/bd_issues.go`의 `bdPostSavedCard`를 `bdCreateIssue`와 `bd_projects.go`의 `bdAddItem`이 부른다. 안드로이드는 `agents/BoardsView.kt`의 `CardSheet`에 있는 `saveChanges`다.
+- 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "board", "kanban", "create issue", "issue sync", "description", "unsaved", "gitea"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
+- 확인: `(cd desktop-native && go test -count=1 ./internal/app -run BdCreateSendsTypedText)`가 0으로 끝난다. 안드로이드는 에뮬레이터에서 `BoardCreateIssueTest`를 돌린다.
+
 ### 한국어로 볼 수 있다
 
 - 목적: 사용자가 앱을 한국어로 쓴다. 용어와 문체는 [docs/translating.md](docs/translating.md)를 따른다.

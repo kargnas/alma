@@ -66,6 +66,11 @@ fun DevHerdrSurface(app: AppModel) {
             )
             here.devLanded(here.snapshot.panes.zip(states).associate { (p, l) -> p.id to l })
         }
+        // ALMA_DEV_HERDR_ALMA_LEAD=1: most of the chats work for an Alma chat, in GET /api/lead/all's words.
+        if (DevFlags.env("ALMA_DEV_HERDR_ALMA_LEAD") == "1") {
+            val children = here.snapshot.panes.filterIndexed { i, _ -> i % 4 != 2 }.map { JsonValue.Str("herdr:" + it.id) }
+            here.devAlmaLeads(JsonValue.Arr(listOf(JsonValue.of("ref" to "alma:release", "title" to "Ship the spring release", "children" to JsonValue.Arr(children)))))
+        }
         if (DevFlags.env("ALMA_DEV_HERDR_AGYCRON") == "1") {
             // Its 10:00 run is next: what GET /api/herdr/ongoing answers.
             val next = java.time.ZonedDateTime.now().plusDays(1).withHour(10).withMinute(0).withSecond(0).withNano(0).toInstant().toEpochMilli()
@@ -242,6 +247,7 @@ internal object DevHerdrFixture {
         "recaps" to JsonValue.Arr(listOf(
             JsonValue.of(
                 "id" to "rc1", "time" to Instant.now().minusSeconds(60).toString(), "after" to "r11a",
+                "ask" to "Find out why the git hook burns CPU while idle; later, fix the flaky watcher test too",
                 "text" to "Cutting the hook's idle CPU from 10–20% toward 5%. The daemon now polls less and caches git status between polls; the flaky watcher test is fixed and pushed. Next: profile the fsevents watcher again, since Activity Monitor still shows spikes.",
             ),
         )),

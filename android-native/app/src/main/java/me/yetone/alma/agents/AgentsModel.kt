@@ -102,6 +102,9 @@ class AgentsModel(val backend: Backend, private val scope: CoroutineScope, val c
      *  /api/herdr/agents); null when it can't tell, or is an older Alma,
      *  and the menus list every kind. */
     var installed by mutableStateOf<Set<String>?>(null); private set
+    /** The further logins its Claude Code and Codex can start on, from the
+     *  same answer; empty on an older Alma. */
+    var accounts by mutableStateOf<List<HerdrAccount>>(emptyList()); private set
 
     /** The agents for a New Tab or New Workspace menu: the installed ones,
      *  every kind when that isn't known (Discord: flyingcrp). */
@@ -256,6 +259,8 @@ class AgentsModel(val backend: Backend, private val scope: CoroutineScope, val c
     /** Design mockups and tests: [snap] as if the computer had sent it; not
      *  [live], the computer isn't answering and this is last time's. */
     internal fun devLanded(m: Map<String, HerdrLanded>) { landed = m }
+
+    internal fun devMigration(j: JsonValue) { migration = HerdrMigration.from(j) }
 
     internal fun devShow(snap: HerdrSnapshot, live: Boolean = true) {
         snapshot = snap
@@ -701,6 +706,7 @@ class AgentsModel(val backend: Backend, private val scope: CoroutineScope, val c
             }
             // Another phone or computer pinned or unpinned a chat or workspace.
             "pins" -> takePins(j)
+            "accounts" -> refreshAgents()
             // Another phone, computer or agent updated chat groups.
             "groups" -> j["groups"]?.obj?.let { takeGroups(it) }
             // Another phone or computer updated Later tabs.
@@ -1045,11 +1051,13 @@ class AgentsModel(val backend: Backend, private val scope: CoroutineScope, val c
          *  on the new chat's page, AgentLaunch.kt). */
         args: List<String> = emptyList(),
         permissionMode: String? = null,
+        /** The login it starts on (HerdrAccount.id); null: the default. */
+        account: String? = null,
         onStep: ((WorktreeStep) -> Unit)? = null,
     ): CreatedTab? {
         // The computer runs it all when it can: a phone that goes to its
         // Home Screen while the agent starts no longer leaves half a chat.
-        launchOnComputer(workspace, cwd, agent, worktree, prompt, args, permissionMode, onStep)?.let { launched ->
+        launchOnComputer(workspace, cwd, agent, worktree, prompt, args, permissionMode, account, onStep)?.let { launched ->
             val paneID = launched.paneID ?: return null
             val promptError = launched.promptError
             if (promptError != null) {
@@ -1121,6 +1129,7 @@ class AgentsModel(val backend: Backend, private val scope: CoroutineScope, val c
         prompt: String,
         args: List<String>,
         permissionMode: String? = null,
+        account: String? = null,
         onStep: ((WorktreeStep) -> Unit)?,
     ): Launched? {
         val id = "launch-" + java.util.UUID.randomUUID().toString()
@@ -1132,6 +1141,7 @@ class AgentsModel(val backend: Backend, private val scope: CoroutineScope, val c
         }
         if (args.isNotEmpty()) fields += "args" to args
         if (!permissionMode.isNullOrEmpty()) fields += "permission_mode" to permissionMode
+        if (account != null) fields += "account" to account
         val body = JsonValue.of(*fields.toTypedArray())
         if (onStep != null) worktreeSteps[id] = onStep
         try {
@@ -1203,12 +1213,13 @@ class AgentsModel(val backend: Backend, private val scope: CoroutineScope, val c
      *  available shell"), which in a big repo takes seconds, so it's asked
      *  again until the prompt is up; the page opens meanwhile. A herdr or
      *  Mac without it, or a shell that never settles, gets the command typed. */
-    private suspend fun startAndWait(agent: AgentKind, paneID: String, fallbackOnTimeout: Boolean, args: List<String> = emptyList(), permissionMode: String? = null): String? {
+    private suspend fun startAndWait(agent: AgentKind, paneID: String, fallbackOnTimeout: Boolean, args: List<String> = emptyList(), permissionMode: String? = null, account: String? = null): String? {
         val name = agent.raw + "-" + java.util.UUID.randomUUID().toString().take(8).lowercase()
         var lastError: AgentError? = null
         val params = mutableMapOf<String, Any?>("name" to name, "kind" to agent.raw, "pane_id" to paneID)
         if (args.isNotEmpty()) params["args"] = args
         if (permissionMode == "ask" || permissionMode == "bypass") params["permission_mode"] = permissionMode
+        if (account != null) params["account"] = account
         for (attempt in 0 until 60) {
             try {
                 rpc("agent.start", params)
@@ -1223,7 +1234,8 @@ class AgentsModel(val backend: Backend, private val scope: CoroutineScope, val c
                 throw e
             }
         }
-        if (!fallbackOnTimeout && lastError != null && !lacksMethod(lastError)) throw lastError
+        // The bare command would start on the default login.
+        if (lastError != null && (account != null || (!fallbackOnTimeout && !lacksMethod(lastError)))) throw lastError
         rpc("pane.send_text", mapOf("pane_id" to paneID, "text" to (listOf(agent.raw) + args).joinToString(" ") { shellWord(it) }))
         rpc("pane.send_keys", mapOf("pane_id" to paneID, "keys" to listOf("enter")))
         if (!fallbackOnTimeout && lastError != null) {
@@ -1556,6 +1568,9 @@ class AgentsModel(val backend: Backend, private val scope: CoroutineScope, val c
      *  list shows under its coordinator's row, not again beside it
      *  (X: Miaouqb5l). */
     var swarms by mutableStateOf<List<AgentSwarmTeam>>(emptyList()); private set
+    /** The Alma chats whose agents are herdr chats on this computer. */
+    var almaLeads by mutableStateOf<List<AgentAlmaLead>>(emptyList()); private set
+    internal fun devAlmaLeads(leads: JsonValue) { almaLeads = AgentAlmaLead.all(leads) }
     private var swarmLoop: Job? = null
     /** False once the computer's Alma turned GET /api/herdr/swarms away. */
     private var swarmsSupported = true
@@ -1597,6 +1612,7 @@ class AgentsModel(val backend: Backend, private val scope: CoroutineScope, val c
         val l = try { backend.get("/api/lead/all") } catch (e: CancellationException) { throw e } catch (_: Throwable) { null }
         if (l != null && l.isOK) next = next + AgentSwarmTeam.leadTeams(l.json?.get("leads"))
         if (seq != swarmsSeq) return
+        if (l != null && l.isOK) AgentAlmaLead.all(l.json?.get("leads")).let { if (it != almaLeads) almaLeads = it }
         if (next != swarms) swarms = next
     }
 
@@ -1690,6 +1706,7 @@ class AgentsModel(val backend: Backend, private val scope: CoroutineScope, val c
         val r = try { backend.get("/api/herdr/agents") } catch (e: CancellationException) { throw e } catch (_: Throwable) { null }
         if (seq != agentsSeq || r == null || !r.isOK) return
         installed = r.json?.get("installed")?.array?.mapNotNull { it.string }?.toSet()?.takeIf { it.isNotEmpty() }
+        accounts = r.json?.get("accounts")?.array?.mapNotNull(HerdrAccount::from).orEmpty()
     }
 
     /** Reads the installed agents again for a menu just opened, so one
@@ -1804,14 +1821,16 @@ class AgentsModel(val backend: Backend, private val scope: CoroutineScope, val c
         }
     }
 
-    /** Has the computer's Alma move the old herdr's chats into Herdr Core,
-     *  installing or starting Herdr Core first. /ws/herdr says how it goes. */
-    fun migrate() {
-        val begun = (migration ?: HerdrMigration()).begun()
+    /** Has the computer's Alma move every chat into Herdr Core, installing or
+     *  starting Herdr Core first, or back into the herdr TUI. /ws/herdr says
+     *  how it goes. */
+    fun moveAll(way: HerdrMigration.Way) {
+        val begun = (migration ?: HerdrMigration()).begun(way)
         migration = begun
         scope.launch {
             val message = try {
-                val r = backend.post("/api/herdr/migrate", JsonValue.of())
+                val r = if (way == HerdrMigration.Way.Core) backend.post("/api/herdr/migrate", JsonValue.of())
+                else backend.post("/api/herdr/move-to-tui", JsonValue.of("all" to true))
                 if (r.isOK) {
                     r.json?.takeIf { it["type"]?.string == "migrate" }?.let { migration = HerdrMigration.from(it) }
                     return@launch
@@ -1822,7 +1841,7 @@ class AgentsModel(val backend: Backend, private val scope: CoroutineScope, val c
             } catch (e: Throwable) {
                 me.yetone.alma.support.ErrorText.of(e, e.toString())
             }
-            migration = begun.copy(running = false, error = message, finished = true)
+            migration = begun.failed(way, message)
         }
     }
 
@@ -2983,16 +3002,27 @@ class AgentChatModel(val paneID: String, private val cache: AgentCache? = null) 
 
     /** What a `/model` or `/effort` just sent will make it, until the
      *  transcript says so itself. */
-    fun assume(model: String? = null, effort: String? = null) {
-        settings = settings.copy(model = model ?: settings.model, effort = effort ?: settings.effort)
+    fun assume(model: String? = null, effort: String? = null, modelProvider: String? = null) {
+        settings = settings.copy(
+            model = model ?: settings.model,
+            effort = effort ?: settings.effort,
+            modelProvider = if (model != null) modelProvider?.ifEmpty { null } else settings.modelProvider,
+        )
     }
+
+    /** The computer switches this chat's model itself (AgentLaunchCatalog.switch),
+     *  so `/model <id>` needs no terminal. */
+    var switchesModel by mutableStateOf(false)
+        internal set
 
     /** The agent never took it: what was assumed for it goes back to how it
      *  was, unless something newer has been read since. */
     fun takeBack(assumed: HerdrAgentSettings, before: HerdrAgentSettings) {
         val now = settings
+        val sameModel = now.model == assumed.model && now.modelProvider == assumed.modelProvider
         settings = now.copy(
-            model = if (now.model == assumed.model) before.model else now.model,
+            model = if (sameModel) before.model else now.model,
+            modelProvider = if (sameModel) before.modelProvider else now.modelProvider,
             effort = if (now.effort == assumed.effort) before.effort else now.effort,
         )
     }
@@ -3117,6 +3147,11 @@ sealed class HerdrSendOutcome {
         fun of(error: Throwable): HerdrSendOutcome =
             if (error is DeliveryUnknown) MaybeSent
             else NotSent("Not sent; it's back in the field: ${me.yetone.alma.support.ErrorText.of(error, error.toString())}")
+
+        /** As above for a command picked from a menu: nothing of it was in
+         *  the field, so the reason is the computer's words alone. */
+        fun ofPick(error: Throwable): HerdrSendOutcome =
+            if (error is DeliveryUnknown) MaybeSent else NotSent(me.yetone.alma.support.ErrorText.of(error, error.toString()))
     }
 }
 

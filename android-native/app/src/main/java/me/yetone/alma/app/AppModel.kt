@@ -1530,8 +1530,12 @@ class AppModel {
 
     /** Tests and screenshots: a loaded chat list with no computer behind it
      *  (iOS devSeedThreads / devSeedUnseen). */
-    fun devSeedThreads(threads: List<ChatThread>, workspaces: List<Workspace>, unseen: Map<String, java.time.Instant> = emptyMap()) {
+    fun devSeedThreads(
+        threads: List<ChatThread>, workspaces: List<Workspace>, unseen: Map<String, java.time.Instant> = emptyMap(),
+        approvals: List<PendingApproval> = emptyList(),
+    ) {
         this.threads = listed(threads)
+        if (approvals.isNotEmpty()) pendingApprovals = approvals
         this.workspaces = workspaces
         threadsLoaded = true
         status = ConnectionStatus.Online
@@ -1678,6 +1682,25 @@ class AppModel {
     }
     private var backgroundModelEdits = 0
     private var backgroundModelSave: kotlinx.coroutines.Job? = null
+
+    /** Settings → Tool calls and Fold thinking (settings/FoldSettings.kt). */
+    fun setFold(change: me.yetone.alma.chat.FoldChange) {
+        settingsFresh = true
+        settingsFetchSeq++ // an answer asked for before this change would show the old value
+        val computer = pairing?.id
+        val saver = foldSaver?.takeIf { it.first == computer }?.second ?: me.yetone.alma.settings.FoldSettingsSaver(
+            scope, { settings }, { settings = it },
+            save = { c -> (api ?: throw me.yetone.alma.networking.ApiError(0, me.yetone.alma.support.L10n.tr("Not connected"))).setFold(c) },
+            current = { pairing?.id == computer },
+            adopt = { adoptSettings(it) },
+            failed = { e -> foldSettingsError = me.yetone.alma.support.ErrorText.of(e, me.yetone.alma.support.L10n.tr("Not connected")) },
+            refresh = { refreshSettings() },
+        ).also { foldSaver = computer to it }
+        saver.set(change)
+    }
+    private var foldSaver: Pair<String?, me.yetone.alma.settings.FoldSettingsSaver>? = null
+    /** Why the last of those changes wasn't saved, until it was read. */
+    var foldSettingsError by mutableStateOf<String?>(null)
 
     private fun saveUISwitch(key: String, on: Boolean) {
         settingsFresh = true

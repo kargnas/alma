@@ -2293,6 +2293,13 @@ func (t *turn) stream() (*nodebridge.TurnOutcome, *nodebridge.TurnError) {
 				iterCancel()
 				continue
 			}
+			// No Node to take what Go refused: end the turn as after a model
+			// switch, so the follow-up turn runs the steer. Continuing would
+			// skip every tool call for a message the model never gets.
+			if t.nodeLess() && sr != nil && sr.Pending > 0 {
+				log.Printf("[Steering] turn %s: ending the turn so its follow-up runs the steer Go could not fold", p.TurnID)
+				steerSwitch = true
+			}
 		}
 
 		if msg := limits.message(); msg != "" {
@@ -3179,7 +3186,7 @@ func (t *turn) execInNode(name string, input any, opts ai.ToolExecutionOptions) 
 	if err != nil || jsjson.IsUndefined(input) || input == nil {
 		in = json.RawMessage("{}")
 	}
-	msgs, _ := json.Marshal(opts.Messages)
+	msgs := nodeToolMessages(opts.Messages)
 	resp, err := t.bridge().TurnTool(ctx, nodebridge.TurnToolRequest{TurnID: t.p.TurnID, ToolCallID: opts.ToolCallID, ToolName: name, Input: in, Messages: msgs, Validated: true, Rearview: t.takeRearview(), Gated: gated, BashEnv: t.nodeBashEnv(name)})
 	if err != nil {
 		return nil, err

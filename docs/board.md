@@ -383,7 +383,15 @@ own (its Alma's `/api/boards`, through the tunnel's whole-API prefix
 `/api/alma-remote/<token>/<host>`), kept apart from this computer's; a card's
 chat opens on that computer. Its `board_changed` goes to its own
 `/ws/threads`, so the desktop refetches the board shown every 4 s instead.
-Phones already talk to one computer at a time: they show that computer's.
+
+While the sidebar lists All computers, the Boards entry counts every
+computer's cards that need you, and the page's switcher lists every
+computer's boards, a section each with its own New board. Picking a board
+there selects its computer, as opening one of its chats does.
+
+Phones show the boards of the computer on screen, or of the one the agents
+list is narrowed to. On Android, All Computers lists every paired computer's
+boards, a section each, and New Board asks which computer it is for.
 
 ## CLI (`alma board`)
 

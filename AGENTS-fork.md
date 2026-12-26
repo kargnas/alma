@@ -94,6 +94,15 @@
 - 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "board", "kanban", "create issue", "issue sync", "description", "unsaved", "gitea"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
 - 확인: `(cd desktop-native && go test -count=1 ./internal/app -run BdCreateSendsTypedText)`가 0으로 끝난다. 안드로이드는 에뮬레이터에서 `BoardCreateIssueTest`를 돌린다.
 
+### "모든 컴퓨터"에서 모든 컴퓨터의 보드를 관리한다
+
+- 목적: 에이전트 목록이 "모든 컴퓨터"일 때 각 컴퓨터의 보드를 한곳에서 열고, 만들고, 고친다. 원본은 이때도 선택된 컴퓨터 한 대의 보드만 보여 준다. 원본이 여러 컴퓨터의 보드를 함께 보여 주면 원본 코드로 바꾸고 이 항목을 지운다.
+- 위치: 보드는 컴퓨터마다 따로 저장되며, 보드를 고르면 그 컴퓨터가 선택된다.
+  - 데스크톱: `desktop-native/internal/app/bd_allhosts.go`, `bd_page.go`의 `bdEntry`, `bdPage`, `bdHeader`, `bdSwitcher`, `bd_api.go`의 `bdOf`와 `bdPollRemote`
+  - 안드로이드: `app/AppModel.kt`의 `boardComputers`, `agents/BoardModels.kt`의 `boardsOf`와 `refreshElsewhere`, `agents/BoardsView.kt`의 `BoardGroup`, `agents/AgentsHomeView.kt`의 `otherBoardComputers`
+- 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "board", "boards", "kanban", "看板", "all computers"를 찾았고 관련 이슈와 PR이 없었다.
+- 확인: `(cd desktop-native && go test -count=1 ./internal/app -run TestBd) && (cd android-native && ./gradlew :app:testDebugUnitTest --tests '*BoardAvailabilityTest*')`가 0으로 끝난다.
+
 ### 한국어로 볼 수 있다
 
 - 목적: 사용자가 앱을 한국어로 쓴다. 용어와 문체는 [docs/translating.md](docs/translating.md)를 따른다.

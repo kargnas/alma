@@ -140,8 +140,9 @@ func bdBoardBody(f *bdForm, name string, creating, wasProject bool) map[string]a
 }
 
 // bdBoardDialog is New board and Board settings: name and where its chats
-// open; agent, auto-run and the personal agent under Advanced.
-func (a *App) bdBoardDialog(c *ui.Context, p *theme.Palette) {
+// open; agent, auto-run and the personal agent under Advanced. computer
+// names the one the board is on, under All computers.
+func (a *App) bdBoardDialog(c *ui.Context, p *theme.Palette, computer string) {
 	st := a.bdSt()
 	f := &st.form
 	creating := st.newBoard
@@ -211,7 +212,7 @@ func (a *App) bdBoardDialog(c *ui.Context, p *theme.Palette) {
 		title = i18n.T("board.new", "New board")
 	}
 	bdDialog(c, p, "bd-board-dlg", pres, open, close, 440, func() {
-		g4DlgHeader(c, p, title, "")
+		g4DlgHeader(c, p, title, computer)
 		ui.Column(c).Gap(13).Padding(6.5, 19.5).Children(func() {
 			ui.Column(c).Gap(4.875).Children(func() {
 				bdFieldLabel(c, p, i18n.T("board.name", "Name"))

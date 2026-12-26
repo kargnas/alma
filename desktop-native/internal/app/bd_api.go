@@ -228,13 +228,18 @@ func (a *App) bdSt() *bdState {
 	return a.bd.cur
 }
 
-// bdUse makes host's boards the ones shown, made the first time.
+// bdUse makes host's boards the ones shown.
 func (a *App) bdUse(host string) *bdState {
+	a.bd.cur = a.bdOf(host)
+	return a.bd.cur
+}
+
+// bdOf is host's boards, made the first time.
+func (a *App) bdOf(host string) *bdState {
 	if host == "" {
 		host = herdr.LocalHostID
 	}
 	if st := a.bd.by[host]; st != nil {
-		a.bd.cur = st
 		return st
 	}
 	st := &bdState{host: host}
@@ -242,7 +247,6 @@ func (a *App) bdUse(host string) *bdState {
 		a.bd.by = map[string]*bdState{}
 	}
 	a.bd.by[host] = st
-	a.bd.cur = st
 	if host != herdr.LocalHostID {
 		a.bdPollRemote(st)
 	}
@@ -255,8 +259,8 @@ func (a *App) bdUse(host string) *bdState {
 const bdRemotePoll = 4 * time.Second
 
 // bdPollRemote refetches a remembered computer's boards while they are
-// the ones shown: the board on the board page, the list (the entry's
-// count, and a first answer once its tunnel is up) always.
+// listed (bdListed): the board shown on the board page, the list (the
+// entry's count, and a first answer once its tunnel is up) always.
 func (a *App) bdPollRemote(st *bdState) {
 	var tick func()
 	tick = func() {
@@ -264,8 +268,8 @@ func (a *App) bdPollRemote(st *bdState) {
 			return
 		}
 		a.update(func() {
-			if a.bd.cur == st && !st.probing && st.inflight == 0 {
-				if st.probed && st.avail && a.cvRoute() == bdRoute {
+			if !st.probing && st.inflight == 0 && a.bdListed(st.host) {
+				if a.bd.cur == st && st.probed && st.avail && a.cvRoute() == bdRoute {
 					a.bdFetchBoardOf(st)
 				}
 				a.bdRefreshListOf(st)

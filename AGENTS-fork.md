@@ -90,7 +90,7 @@
 - 포크의 `main`을 `upstream/main`으로 fast-forward한다.
 - 최신 릴리스 태그가 `fork`에 없으면 병합한다. 충돌하거나 검사에 실패하면 되돌리고 실패로 끝난다. 통과하면 `fork`를 push한다.
 - 맥 앱에 들어가는 코드가 마지막 빌드와 다르면 새로 빌드한다.
-- 답변 중인 대화가 없고 키보드와 마우스를 한동안 쓰지 않았을 때만 `scripts/fork/install-local.sh`로 앱을 바꾸고 다시 켠다.
+- `scripts/fork/install-local.sh`를 실행한다. 이 스크립트가 아래 "설치 시점"에 따라 앱을 바꾸고 다시 켠다.
 
 로그는 `~/Library/Logs/alma-fork/`에 있다. 안드로이드 앱, 운영 맥이 아닌 맥, 빠진 한국어 문장은 자동으로 처리하지 않는다.
 
@@ -114,8 +114,20 @@ export ALMA_MAC_SIGN_IDENTITY="$(security find-identity -v -p codesigning | sed 
 pnpm install --frozen-lockfile
 desktop-native/scripts/package.sh -rebuild-server -skip-feed -self-test
 scripts/fork/install-local.sh desktop-native/build/package/app/darwin-arm64/Alma.app             # 이 맥. Alma를 껐다 켠다
-scripts/fork/install-mac.sh desktop-native/build/package/app/darwin-arm64/Alma.app <ssh 대상>   # 다른 맥
+scripts/fork/install-mac.sh desktop-native/build/package/app/darwin-arm64/Alma.app <ssh 대상>   # 포크 앱이 없는 다른 맥에 처음 설치
 ```
+
+### 설치 시점
+
+설치는 미루지 않는다. 예약 작업과 에이전트가 직접 하는 설치에 모두 적용하며, `install-local.sh`가 처리한다.
+
+1. 답변 중인 대화가 없고 키보드와 마우스를 10분 동안 쓰지 않았으면 바로 설치한다.
+2. 쓰는 중이면 최대 10분 동안 기다리고, 그 사이에 1번을 만족하면 바로 설치한다.
+3. 10분이 지나도 쓰는 중이면 그 맥의 화면과 사용자의 폰에 알림을 보내고, 15초 뒤에 Alma를 강제로 끄고 설치한 다음 다시 켠다. 답변 중인 대화가 있어도 설치한다. 정상 종료 신호에 응답하지 않으면 프로세스를 강제로 끝낸다.
+
+사용자가 지금 설치하라고 하면 `--now`를 붙인다. 10분을 기다리지 않으며, 쓰는 중이면 알림을 보내고 15초 뒤에 설치한다. 에이전트가 따로 기다렸다가 실행하거나, 쓰는 중이라는 이유로 설치를 포기하지 않는다. 포크 앱이 이미 있는 다른 맥에는 앱과 `install-local.sh`를 보내 그 맥에서 실행한다.
+
+### 설치 방식
 
 - `~/Documents`처럼 파일 제공자가 관리하는 폴더에서는 빌드하지 않는다. 그 폴더가 앱에 붙이는 확장 속성 때문에 서명이 실패한다.
 - `install-local.sh`는 별도 launchd 작업으로 앱을 바꾸므로, Alma 안의 에이전트가 실행해도 된다. 새 앱의 서버가 응답하지 않으면 이전 앱으로 되돌린다. 결과는 `~/Library/Logs/alma-fork/swap.log`에, 이전 앱과 데이터는 `~/backups/alma-fork/<날짜>-<시각>/`에 최근 3개까지 남는다.

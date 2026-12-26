@@ -1,13 +1,19 @@
 #!/bin/bash
 # 이 맥에 포크 앱을 설치하고 Alma를 껐다 켠다.
+# Alma를 쓰는 중이면 10분까지 기다린다. 그래도 쓰는 중이면 알리고 15초 뒤에 강제로 바꾼다.
+# --now: 기다리지 않는다. 쓰는 중이면 알리고 15초 뒤에 바꾼다.
 # Alma 안의 에이전트가 실행하면 Alma와 함께 꺼지므로, 교체는 별도 launchd 작업이 한다.
 # 새 앱의 서버가 응답하지 않으면 이전 앱으로 되돌린다.
 set -euo pipefail
 
-usage="usage: scripts/fork/install-local.sh <path/to/Alma.app>"
+usage="usage: scripts/fork/install-local.sh <path/to/Alma.app> [--now]"
+wait_minutes=10
+idle_minutes=10
+notice_seconds=15
 target=/Applications/Alma.app
 label=as.kargn.alma-fork-install
 logs=$HOME/Library/Logs/alma-fork
+state=$HOME/.local/state/alma-fork
 health=http://127.0.0.1:23001/api/health
 data="Library/Application Support/alma"
 
@@ -27,17 +33,53 @@ wait_gone() {
 	return 1
 }
 
-quit_alma() {
+signal() {
 	local p
-	p=$(pids "$target/Contents/MacOS/Alma")
-	# MyGo는 SIGTERM을 받으면 메뉴의 종료와 같은 절차로 끝난다.
-	[ -z "$p" ] || kill -TERM $p || true
-	wait_gone "$target/Contents/MacOS/Alma" 60 || return 1
+	p=$(pids "$2")
+	[ -z "$p" ] || kill "-$1" $p || true
+}
+
+busy() {
+	local working idle
+	working=$(sqlite3 "file:$HOME/$data/chat_threads.db?mode=ro" 'select count(*) from chat_threads where is_generating = 1') || return 0
+	[ "$working" = 0 ] || return 0
+	idle=$(ioreg -c IOHIDSystem -d 4 -r | sed -nE 's/.*"HIDIdleTime" = ([0-9]+).*/\1/p' | head -1)
+	[ "$((${idle:-0} / 60000000000))" -lt "$idle_minutes" ]
+}
+
+announce() {
+	local title="Alma가 ${notice_seconds}초 뒤에 다시 켜집니다" text
+	text="$(scutil --get ComputerName)에 새 버전 $1을 설치합니다."
+	say "still in use, installing in ${notice_seconds}s"
+	osascript -e 'on run argv' -e 'display notification (item 2 of argv) with title (item 1 of argv) sound name "Glass"' \
+		-e 'end run' "$title" "$text" || say "The on-screen notice failed."
+	zsh "$HOME/.agents/skills/ntfy-push/scripts/send.zsh" --max-time 10 -o /dev/null --url-query "title=$title" \
+		--url-query priority=high --url-query tags=hourglass \
+		--url-query "icon=https://github.com/kargnas.png?size=256" --data-binary "$text" || say "The push failed."
+}
+
+wait_until_idle() {
+	local deadline=$((SECONDS + $1 * 60))
+	while busy; do
+		if [ "$SECONDS" -ge "$deadline" ]; then
+			announce "$2"
+			sleep "$notice_seconds"
+			return
+		fi
+		sleep 10
+	done
+}
+
+quit_alma() {
+	# MyGo는 SIGTERM을 받으면 메뉴의 종료와 같은 절차로 끝난다. 플러그인이 종료를 막으면 끝나지 않는다.
+	signal TERM "$target/Contents/MacOS/Alma"
+	wait_gone "$target/Contents/MacOS/Alma" 60 || signal KILL "$target/Contents/MacOS/Alma"
 	# 백그라운드 서버는 앱을 꺼도 남고, 죽이면 launchd가 다시 켠다. 앱이 켜질 때 새 서버로 다시 등록한다.
 	launchctl bootout "gui/$(id -u)/com.yetone.alma.server" 2>/dev/null || true
 	wait_gone "$target/Contents/" 15 && return 0
-	p=$(pids "$target/Contents/")
-	[ -z "$p" ] || kill -TERM $p || true
+	signal TERM "$target/Contents/"
+	wait_gone "$target/Contents/" 10 && return 0
+	signal KILL "$target/Contents/"
 	wait_gone "$target/Contents/" 10
 }
 
@@ -67,7 +109,10 @@ swap() {
 	local new=$1/Alma.app want=$2 backup previous
 	trap "rm -rf '$1'" EXIT
 	valid "$new" "$want" || { say "The staged app is not the one that was built."; exit 1; }
+	wait_until_idle "$3" "$(plutil -extract CFBundleShortVersionString raw "$new/Contents/Info.plist")"
 
+	mkdir -p "$state"
+	echo "$want" >"$state/tried"
 	say "quitting Alma"
 	if ! quit_alma; then
 		say "Alma did not quit. The installed app was not changed."
@@ -105,10 +150,15 @@ swap() {
 }
 
 if [ "${1:-}" = --swap ]; then
-	swap "$2" "$3"
+	swap "$2" "$3" "$4"
 fi
 
 app=${1:?$usage}
+case "${2:-}" in
+	'') ;;
+	--now) wait_minutes=0 ;;
+	*) echo "$usage" >&2; exit 1 ;;
+esac
 want=$(field "$app" CDHash)
 valid "$app" "$want"
 team=$(field "$app" TeamIdentifier)
@@ -141,6 +191,7 @@ cat >"$stage/job.plist" <<PLIST
 		<string>--swap</string>
 		<string>$stage</string>
 		<string>$want</string>
+		<string>$wait_minutes</string>
 	</array>
 	<key>RunAtLoad</key>
 	<true/>
@@ -153,4 +204,4 @@ cat >"$stage/job.plist" <<PLIST
 PLIST
 launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
 launchctl bootstrap "gui/$(id -u)" "$stage/job.plist"
-echo "Alma restarts now. Result: $logs/swap.log"
+echo "Alma restarts when it is not in use, or after $wait_minutes minutes at the latest. Result: $logs/swap.log"

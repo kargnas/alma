@@ -127,6 +127,7 @@ func (s *surface) substring(r nsRange, actual *nsRange) id {
 
 func (s *surface) setMarkedText(text string, selected, replacement nsRange) {
 	if c := s.input.Client; c != nil {
+		s.marked = text
 		c.SetMarkedText(clientRange(replacement), text, platform.TextRange{Start: int(selected.Location), End: int(selected.Location + selected.Length)})
 		return
 	}
@@ -143,11 +144,23 @@ func (s *surface) insertText(text string, replacement nsRange) {
 	if s.keyDownCtrl && text != "" {
 		text = typedChars(text)
 		if text == "" && replacement.Location == nsNotFound && !s.hasMarkedText() {
+			s.passKey() // no key binding names the chord
 			return
 		}
 	}
 	if c := s.input.Client; c != nil {
-		c.ReplaceText(clientRange(replacement), text)
+		s.marked = ""
+		r := clientRange(replacement)
+		if r != nil && text == s.typed {
+			// The Korean input method commits before a chord by inserting
+			// its syllable over the character before the caret, wherever
+			// the caret went since.
+			if there, _ := c.TextForRange(*r); there != text {
+				return
+			}
+		}
+		s.typed = text
+		c.ReplaceText(r, text)
 		return
 	}
 	ev := platform.SurfaceEvent{Kind: platform.TextInput, Text: text}
@@ -182,6 +195,7 @@ func (s *surface) hasMarkedText() bool {
 
 func (s *surface) unmarkText() {
 	if c := s.input.Client; c != nil {
+		s.marked = ""
 		c.UnmarkText()
 		return
 	}
@@ -191,11 +205,24 @@ func (s *surface) unmarkText() {
 	}
 }
 
+// passKey sends the content the key keyDown: withheld, which the input
+// method has no use for. While it composes on, only a key with Cmd comes.
+func (s *surface) passKey() {
+	key := s.withheld
+	if key == nil || s.hasMarkedText() && key.Mods&platform.ModSuper == 0 {
+		return
+	}
+	s.withheld = nil
+	s.send(*key)
+}
+
 // interpretKeys has the input method interpret a key the surface's view
-// got; it answers with the view's NSTextInputClient methods. Tests stand in
-// for an input method here.
-var interpretKeys = func(view, ev id) {
-	send(view, "interpretKeyEvents:", uintptr(nsArray(ev)))
+// got; it answers with the view's NSTextInputClient methods. It reports
+// whether the input method or a key binding used the key, which a window of
+// candidates does without an answer. Tests stand in for an input method
+// here.
+var interpretKeys = func(view, ev id) bool {
+	return sendBool(send(view, "inputContext"), "handleEvent:", uintptr(ev))
 }
 
 // typedChars returns the text of a key's characters, without the control

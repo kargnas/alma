@@ -189,9 +189,11 @@ func (w *widgetTextInput) ReplaceText(r *TextInputRange, s string) {
 	} else {
 		wanted := platform.NormalizeTextRange(*r)
 		a, z := w.virtualRune(wanted.Start), w.virtualRune(wanted.End)
-		transaction := ed.compositionActive
+		// Korean is typed by replacing the syllable before the caret, which
+		// is taken back with the typing it goes on.
+		joins := ed.compositionActive || ed.coalesce && z == ed.caret && ed.anchor == ed.caret
 		ed.commitCompose()
-		if !transaction {
+		if !joins {
 			ed.record(false)
 		}
 		ed.replace(a, z, s)
@@ -221,7 +223,7 @@ func (w *widgetTextInput) SetMarkedText(r *TextInputRange, s string, selected Te
 		transaction := ed.compositionActive && ed.compose != ""
 		ed.commitCompose()
 		if !transaction {
-			ed.record(false)
+			ed.record(r == nil && a == z)
 		}
 		ed.compositionActive = true
 		if r == nil && len(ranges) > 1 {

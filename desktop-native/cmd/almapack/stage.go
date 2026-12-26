@@ -557,8 +557,10 @@ func (p *packer) stage() error {
 	}
 
 	// Update feed of the native app.
-	if err := os.WriteFile(filepath.Join(res, nupdate.ConfigFile), []byte(nupdate.ConfigText(p.feedURL, p.channel)), 0o644); err != nil {
-		return err
+	if p.feedURL != "" {
+		if err := os.WriteFile(filepath.Join(res, nupdate.ConfigFile), []byte(nupdate.ConfigText(p.feedURL, p.channel)), 0o644); err != nil {
+			return err
+		}
 	}
 
 	// mygo.json: desktop-native's, with what packaging adds.

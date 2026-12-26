@@ -566,6 +566,7 @@
 "Show keys" = "키 표시";
 "Show recent only" = "최근 항목만 보기";
 "Show rendered" = "렌더링 결과 표시";
+"Show page" = "페이지 표시";
 "Show screen" = "화면 표시";
 "Show source" = "소스 표시";
 "Showing the newest %lld of %lld." = "총 %2$lld개 중 최신 %1$lld개를 표시해요.";

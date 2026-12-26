@@ -395,6 +395,8 @@
 "OK" = "확인";
 "Off" = "끔";
 "Offline" = "오프라인";
+"offline" = "오프라인";
+"%@ · offline" = "%@ · 오프라인";
 "Online" = "온라인";
 "On" = "켬";
 "On your computer, open Alma → Settings → Remote Access." = "컴퓨터에서 Alma → 설정 → 원격 접속을 여세요.";
@@ -1667,6 +1669,7 @@
 "Chips" = "칩";
 "Cards" = "카드";
 "Deck" = "덱";
+"Tree" = "트리";
 "Show Less" = "간단히 보기";
 "%lld More" = "%lld개 더 보기";
 "All Workspaces" = "모든 워크스페이스";
@@ -1703,6 +1706,10 @@
 "lead.untitled" = "제목 없음";
 "lead.thread.one" = "스레드 1개";
 "lead.threads" = "스레드 %lld개";
+"relay.threads" = "스레드 %lld개의 보고";
+"relay.report" = "스레드 보고";
+"relay.brief" = "작전 브리핑";
+"relay.update" = "작전 소식";
 "lead.nNeedsYou" = "입력 필요 %lld개";
 "lead.nReview" = "검토 중 %lld개";
 "lead.ago.now" = "방금";

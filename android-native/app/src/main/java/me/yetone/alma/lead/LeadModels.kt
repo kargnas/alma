@@ -409,10 +409,10 @@ object LeadL {
     }
 
     // What Alma writes to a lead or a commander (RelayNote.kt).
-    val noteReport get() = p("Thread report", "线程回报", "スレッドの報告")
-    val noteBrief get() = p("Operation brief", "作战简报", "作戦ブリーフ")
-    val noteUpdate get() = p("Operation update", "行动通知", "作戦の連絡")
-    fun noteThreads(n: Int) = p("$n threads reported", "$n 个线程有了结果", "$n 件のスレッドから報告")
+    val noteReport get() = p("Thread report", "线程回报", "スレッドの報告", "스레드 보고")
+    val noteBrief get() = p("Operation brief", "作战简报", "作戦ブリーフ", "작전 브리핑")
+    val noteUpdate get() = p("Operation update", "行动通知", "作戦の連絡", "작전 소식")
+    fun noteThreads(n: Int) = p("$n threads reported", "$n 个线程有了结果", "$n 件のスレッドから報告", "스레드 ${n}개의 보고")
 
     fun state(s: String) = when (s) {
         "starting" -> p("Starting", "启动中", "起動中", "시작 중")

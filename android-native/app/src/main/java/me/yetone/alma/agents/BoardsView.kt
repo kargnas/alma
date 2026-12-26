@@ -91,6 +91,15 @@ fun BoardsView() {
     val store = app.boards
     var creating by remember { mutableStateOf(false) }
     val api = app.boardsApi
+    val computers = app.boardComputers
+    for ((id, _) in computers) key(id) {
+        LaunchedEffect(Unit) {
+            while (true) {
+                app.refreshBoardsElsewhere(id)
+                kotlinx.coroutines.delay(15_000)
+            }
+        }
+    }
     LaunchedEffect(api, store.computer) {
         store.refresh(api)
         // Another paired computer's `board_changed` reaches only its own
@@ -101,11 +110,23 @@ fun BoardsView() {
             store.changed(null, app.boardsApi, computer)
         }
     }
+    val scope = rememberCoroutineScope()
     BoardsList(
-        store.boards, store.supported,
-        refresh = { store.refresh(app.boardsApi) },
-        open = { nav?.push(AgentRoute.board(it.id)) },
-        create = { creating = true },
+        if (computers.isEmpty()) listOf(BoardGroup(store.computer, null, store.boards))
+        else computers.mapNotNull { (id, title) -> store.boardsOf(id)?.let { BoardGroup(app.boardScope(id), title, it) } },
+        store.supported == true || computers.any { store.boardsOf(it.first) != null },
+        refresh = {
+            store.refresh(app.boardsApi)
+            for ((id, _) in computers) scope.launch { app.refreshBoardsElsewhere(id) }
+        },
+        open = { on, board ->
+            app.showBoards(on.computer)
+            nav?.push(AgentRoute.board(board.id))
+        },
+        create = { on ->
+            app.showBoards(on.computer)
+            creating = true
+        },
     )
     if (creating) {
         BoardSettingsSheet(
@@ -123,24 +144,40 @@ fun BoardsView() {
     }
 }
 
+/** A computer's boards in the list; [title] is null while it is the only one listed. */
+internal class BoardGroup(val computer: String?, val title: String?, val boards: List<Board>)
+
 @Composable
-internal fun BoardsList(boards: List<Board>, supported: Boolean?, refresh: () -> Unit, open: (Board) -> Unit, create: () -> Unit) {
+internal fun BoardsList(groups: List<BoardGroup>, supported: Boolean, refresh: () -> Unit, open: (BoardGroup, Board) -> Unit, create: (BoardGroup) -> Unit) {
+    var picking by remember { mutableStateOf(false) }
+    val new = { if (groups.size > 1) picking = true else groups.firstOrNull()?.let(create) }
     AgentListPage(
         title = "Boards",
         onRefresh = refresh,
-        trailing = { NavCircleButton("plus", "New Board", tint = Theme.accent) { create() } },
+        trailing = {
+            Box {
+                NavCircleButton("plus", "New Board", tint = Theme.accent) { new() }
+                IosMenu(
+                    picking, { picking = false },
+                    listOf(MenuItem.Header("New Board")) + groups.map { g -> MenuItem(g.title ?: "", "desktopcomputer") { create(g) } },
+                    alignment = Alignment.TopEnd,
+                )
+            }
+        },
         overlay = {
-            if (supported == true && boards.isEmpty()) {
-                ContentUnavailable("No Boards", "checklist") { BorderedButton("New Board") { create() } }
+            if (supported && groups.all { it.boards.isEmpty() }) {
+                ContentUnavailable("No Boards", "checklist") { BorderedButton("New Board") { new() } }
             }
         },
     ) {
-        if (boards.isNotEmpty()) {
-            item("boards") {
-                IosSection(modifier = Modifier.padding(top = 27.dp)) {
+        for (group in groups) {
+            val boards = group.boards
+            if (boards.isEmpty()) continue
+            item("boards:${group.computer}") {
+                IosSection(header = group.title, modifier = Modifier.padding(top = if (group.title == null) 27.dp else 0.dp)) {
                     boards.forEachIndexed { i, b ->
                         key(b.id) {
-                            IosRow(onClick = { open(b) }, separator = i < boards.lastIndex) {
+                            IosRow(onClick = { open(group, b) }, separator = i < boards.lastIndex) {
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Raw(b.name, IosFont.body, Theme.Text.primary, maxLines = 1)
                                     Raw(countsLine(b.counts), IosFont.footnote, Theme.Text.secondary, maxLines = 1)

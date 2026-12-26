@@ -387,7 +387,7 @@ fun AgentPaneView(paneID: String) {
                     Box {
                         val titleItems = buildList {
                             // A card's chat leads back to its board.
-                            if (cardBoard != null) addAll(boardMenuItems(cardBoard) { openBoard(nav, it) })
+                            if (cardBoard != null) addAll(boardMenuItems(cardBoard) { app.showBoards(null); openBoard(nav, it) })
                             if (pane.canRestart) {
                                 if (isNotEmpty()) add(MenuItem.Divider)
                                 addAll(restartMenuItems(agents, pane))

@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -111,8 +113,12 @@ class BoardShotTest {
                         when (screen) {
                             "list" -> {
                                 androidx.compose.runtime.LaunchedEffect(Unit) { store.refresh(api) }
-                                BoardsList(store.boards, store.supported, {}, {}, {})
+                                BoardsList(listOf(BoardGroup(null, null, store.boards)), store.supported == true, {}, { _, _ -> }, {})
                             }
+                            "computers" -> BoardsList(
+                                listOf(BoardGroup(null, "MacBook", store.boards.take(2)), BoardGroup("mini", "Mac mini", store.boards.drop(2))),
+                                true, {}, { _, _ -> }, {},
+                            )
                             "settings" -> {
                                 val d = store.details["b1"]
                                 if (d != null) BoardSettingsSheet(d.board, snapshot, {}, {}, delete = {}, advancedOpen = true)
@@ -155,6 +161,10 @@ class BoardShotTest {
             dark = scheme == "dark"
             fresh("list")
             save("board-1-list-$scheme")
+            fresh("computers")
+            save("board-12-computers-$scheme")
+            rule.onNodeWithContentDescription("New Board").performClick()
+            save("board-13-computers-new-$scheme")
             fresh("board", BoardColumn.Todo)
             save("board-2-todo-$scheme")
             ui.column = BoardColumn.Doing

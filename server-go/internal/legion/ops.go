@@ -1348,6 +1348,10 @@ func (s *Service) Scouted(b *jsonx.Object) (any, error) {
 type planView struct {
 	*OpView
 	Wait bool `json:"wait"`
+	// Changed is a plan filed again after the go; Next is the title of the
+	// round it goes on with, "" when every round in it has started.
+	Changed bool   `json:"changed,omitempty"`
+	Next    string `json:"next,omitempty"`
 }
 
 // Plan is the commander's plan: rounds, conflicts, estimate. It waits for
@@ -1379,18 +1383,28 @@ func (s *Service) Plan(b *jsonx.Object) (any, error) {
 		return nil, err
 	}
 	x := s.squadOf(op)
-	op.Rounds = parsed.Rounds
-	op.Conflicts = parsed.Conflicts
+	// A plan filed again after the go (the user sent notes, the work showed
+	// something new) changes what comes next. What was started stays, and it
+	// waits for nobody: the user's go is asked for once, before the first
+	// round, and the battle has no button for a second one.
+	fighting := op.Phase == "battle" && !op.ScoutOnly
+	changed := fighting && len(op.Rounds) > 0
+	op.Rounds = replanned(op.Rounds, op.Round, parsed.Rounds)
+	op.Conflicts = keepChoices(op.Conflicts, parsed.Conflicts)
 	var units []*Unit
 	for _, m := range op.Members {
 		if u := s.unit(m.UnitID); u != nil {
 			units = append(units, u)
 		}
 	}
-	est := estimate(parsed.Rounds, units, parsed.Estimate)
+	est := estimate(op.Rounds, units, parsed.Estimate)
 	op.Estimate = &est
+	// A member's round is the one it is in or the next it has work in.
 	first := map[string]int{}
-	for i, r := range parsed.Rounds {
+	for i, r := range op.Rounds {
+		if i+1 < op.Round {
+			continue
+		}
 		for _, t := range r.Tasks {
 			if _, ok := first[t.Callsign]; !ok {
 				first[t.Callsign] = i + 1
@@ -1431,11 +1445,11 @@ func (s *Service) Plan(b *jsonx.Object) (any, error) {
 	if x != nil {
 		confirm = x.Orders.ConfirmBrief
 	}
-	wait := op.ScoutOnly || confirm
+	wait := (op.ScoutOnly || confirm) && !fighting
 	if !wait {
 		op.Phase = "battle"
 	}
-	s.feed(op, "plan", s.commanderOf(op), "", dataOf("rounds", len(parsed.Rounds), "conflicts", len(parsed.Conflicts)), "")
+	s.feed(op, "plan", s.commanderOf(op), "", dataOf("rounds", len(op.Rounds), "conflicts", len(op.Conflicts)), "")
 	if wait && s.host.Notify != nil {
 		name := "Legion"
 		if x != nil {
@@ -1447,7 +1461,11 @@ func (s *Service) Plan(b *jsonx.Object) (any, error) {
 		s.host.Notify(op.Lead, name, cut(firstLine(op.Task), 120), d)
 	}
 	s.save()
-	return planView{s.opView(op), wait}, nil
+	next := ""
+	if changed && op.Round < len(op.Rounds) {
+		next = op.Rounds[op.Round].Title
+	}
+	return planView{s.opView(op), wait, changed, next}, nil
 }
 
 type roundTask struct {
@@ -1848,6 +1866,19 @@ func (s *Service) Answer(ctx context.Context, b *jsonx.Object) (any, error) {
 	if a == nil || id == "" {
 		return nil, lerr(404, "no such question")
 	}
+	if a.AnsweredAt != nil {
+		// Closed meanwhile (another device, or the commander): the view says so.
+		return s.opView(op), nil
+	}
+	if b.Val("dismiss") == true {
+		if !inWords(a) {
+			return nil, lerr(400, "this question needs an answer")
+		}
+		s.closeAsk(a, "")
+		s.tell(op, "The user closed the question \""+cut(a.Text, 300)+"\" without an answer there. If they answered it in this conversation, go by that; if not, decide it yourself and carry on.")
+		s.save()
+		return s.opView(op), nil
+	}
 	answer := ""
 	if t, ok := b.Val("answer").(string); ok {
 		answer = cut(jsonx.TrimJS(t), 4000)
@@ -1895,6 +1926,47 @@ func (s *Service) Answer(ctx context.Context, b *jsonx.Object) (any, error) {
 	}
 	s.save()
 	return s.opView(op), nil
+}
+
+// inWords reports a question the user may answer in their own words: the
+// commander's (for itself or a member) and a standstill. The budget and a
+// rework need one of their answers, and a waiting member is answered in
+// its own chat.
+func inWords(a *Ask) bool { return !a.Auto && (a.Kind == "" || isStall(a)) }
+
+// Answered closes a question the user answered in the commander's
+// conversation: left open, it kept asking for something that was nowhere
+// to be confirmed.
+func (s *Service) Answered(b *jsonx.Object) (any, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	op, err := s.commanding(b)
+	if err != nil {
+		return nil, err
+	}
+	id := str(b.Val("ask"))
+	for _, a := range op.Asks {
+		if id == "" || a.ID != id {
+			continue
+		}
+		if a.AnsweredAt != nil {
+			return s.opView(op), nil
+		}
+		if !inWords(a) {
+			return nil, lerr(400, "only the user can answer this one, on its card")
+		}
+		text := ""
+		if t, ok := b.Val("text").(string); ok {
+			text = cut(jsonx.TrimJS(t), 4000)
+		}
+		s.closeAsk(a, text)
+		if text != "" {
+			s.feed(op, "answer", a.From, text, nil, a.ID)
+		}
+		s.save()
+		return s.opView(op), nil
+	}
+	return nil, lerr(404, "no such question")
 }
 
 // Order is the user's order to one member (or, for the commander's

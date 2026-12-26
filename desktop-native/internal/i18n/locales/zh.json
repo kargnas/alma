@@ -6925,6 +6925,7 @@
             "allRead": "都看过了",
             "workingSection": "进行中",
             "settled": "已处理",
+            "newWorkspaceOn": "在 {{name}} 上新建工作区",
             "groupByWorkspace": "按工作区分组",
             "groupByStatus": "按状态分组",
             "wsStyle": "工作区样式",
@@ -8217,7 +8218,10 @@
             "title": "请示",
             "raise": "追加预算",
             "end": "到此为止",
-            "onceMore": "再来一次"
+            "onceMore": "再来一次",
+            "own": "用你自己的话回答…",
+            "other": "其他…",
+            "close": "已在对话里回答过"
         },
         "feed": {
             "more": "更早的 {{n}} 条",
@@ -8272,6 +8276,7 @@
             "open": "打开战场",
             "round": "回合 {{n}}/{{of}}",
             "asks": "{{n}} 请示",
+            "member": "{{name}} 请示",
             "commander": "指挥官"
         },
         "dock": {

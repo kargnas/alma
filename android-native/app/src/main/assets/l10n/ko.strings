@@ -1351,7 +1351,8 @@
 "Drag, select" = "드래그, 선택";
 "Tap, then touch again and slide" = "탭한 뒤 다시 누른 채 밀기";
 "Hold, then lift" = "길게 눌렀다가 떼기";
-"Pinch, then slide two fingers" = "두 손가락을 오므리거나 벌린 뒤 밀기";
+"Slide one finger, or two when zoomed in" = "한 손가락으로 밀기, 확대했을 때는 두 손가락으로 밀기";
+"Pinch, then slide one finger to look around" = "두 손가락을 오므리거나 벌린 뒤 한 손가락으로 밀어 둘러보기";
 "Fingers act where they land. The hand button switches to a mouse." = "손가락이 닿은 곳에서 바로 동작해요. 손 모양 버튼을 누르면 마우스로 바뀌어요.";
 "No update is ready on the computer." = "컴퓨터에 준비된 업데이트가 없어요.";
 "The update isn't downloaded on the computer yet." = "컴퓨터에 업데이트가 아직 다운로드되지 않았어요.";
@@ -1510,6 +1511,7 @@
 "Virtual display" = "가상 디스플레이";
 "Privacy screen" = "화면 가리기";
 "Turned off at the computer" = "컴퓨터에서 꺼짐";
+"This computer couldn’t turn on the privacy screen" = "이 컴퓨터에서 화면 가리기를 켜지 못했어요";
 "Remote screen" = "원격 화면";
 "Display size" = "디스플레이 크기";
 "Larger text" = "글자 크게";
@@ -1956,6 +1958,10 @@
 "legion.minutes" = "약 %lld분";
 "legion.open" = "전투 열기";
 "legion.openConversation" = "대화 열기";
+"legion.toConfirm" = "확인 대기";
+"legion.ask.own" = "직접 답변 입력…";
+"legion.ask.other" = "기타…";
+"legion.ask.close" = "채팅에서 이미 답변함";
 "legion.pause" = "일시 중지";
 "legion.resume" = "재개";
 "legion.go" = "투입";

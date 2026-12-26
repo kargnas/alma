@@ -68,11 +68,12 @@
 - 목적: 한국어, 중국어, 일본어 입력기가 글자를 조합하는 중에 `Cmd+Shift+←`, 클릭, 붙여넣기 등으로 선택이나 내용이 바뀌어도, 조합하던 글자가 한 번 더 입력되거나 다른 글자를 덮어쓰지 않는다. 방향키와 Enter처럼 글자를 입력하지 않는 키는 입력기가 먼저 받고, 앱이 스스로 조합을 끝내면 입력기에도 알린다. 원본이 같은 문제를 고치면 원본 코드로 바꾸고 이 항목을 지운다.
 - 위치: `desktop-native/third_party/mygo` 아래의 네 곳이다.
   - `internal/darwin/surface.go`의 `keyDown:`과 `SetTextInput`
-  - `internal/darwin/surface_input.go`의 `passKey`, `interpretKeys`, `insertText`
+  - `internal/darwin/surface_input.go`의 `passKey`, `interpretKeys`, `insertText`, `leftTyped`
   - `ui/input.go`의 `updateTextInput`과 `endCompose`. 조합이 끝났는지는 `platform.TextInputState`의 `Composing`으로 전달한다.
   - `ui/editor_input.go`, `ui/textinput.go`, `ui/editor`, `ui/richtext`에서 조합을 끝내거나 실행 취소 단계를 묶는 부분
 - 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "IME", "composition", "korean", "hangul", "marked", "input method", "pinyin", "输入法", "한글"을, `egoist/mygo`에서 "IME", "input method", "Korean", "composition", "marked text", "interpretKeyEvents", "preedit"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
 - 확인: `(cd desktop-native/third_party/mygo && go test -count=1 ./internal/darwin ./ui ./ui/editor)`가 0으로 끝난다.
+- 입력기로 직접 확인할 때: 2벌식은 로그인한 뒤 처음에는 밑줄 없이 조합하고, 앱이 조합을 버린 적이 있으면 그 앱에서 밑줄로 조합한다. 두 방식의 호출이 다르므로 가상 머신에서 둘 다 확인한다. 입력기 프로세스가 다시 뜨면 처음 방식으로 돌아간다.
 
 ### 한국어로 볼 수 있다
 

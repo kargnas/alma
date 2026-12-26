@@ -37,9 +37,9 @@ Alma 会让工具模型尽量少推理：OpenAI 推理模型（GPT-5、GPT-6、o
 
 没有设置工具模型时，Alma 从已启用且有密钥或已登录的提供商中挑一个：
 
-1. 依次尝试 OpenAI、Anthropic、Google 类型的提供商。插件提供商按它使用的 API 归类。
-2. 取该提供商的首选模型：`gpt-4o-mini`、`claude-haiku-4-5` 或 `gemini-2.5-flash`。
-3. 使用自定义 Base URL 的提供商，只有模型列表里有首选模型时才会被选中。
+1. 依次尝试 OpenAI、Anthropic、Google、OpenRouter 和自定义类型的提供商。插件提供商排在最后，按它使用的 API 归类。
+2. 取该提供商模型列表里最新的 GPT Luna；没有 Luna 就取最新的 Claude Haiku。Anthropic 类型先找 Haiku。Google 类型使用 `gemini-2.5-flash`。
+3. 使用自定义 Base URL 的提供商，只有模型列表里有这些模型时才会被选中。
 
 都不符合时就没有工具模型：自动模式改用常用工具，Bash 命令一律先询问。选择器里自动检测到的模型标为 **推荐**。自己选过模型后，点这一行右侧的 ↺，或选列表第一行的 **自动选择**，就回到自动。
 

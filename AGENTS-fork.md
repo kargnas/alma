@@ -63,6 +63,13 @@
 - 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "steer", "steering", "steer image"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다. 사용자의 지시로 원본에 yetone/alma#262를 올렸다. 그 PR이 `fix/steer-attachment-node-less` 브랜치에 있다.
 - 확인: `(cd server-go && go test -count=1 -run Steer ./internal/turns)`가 0으로 끝난다.
 
+### 툴 모델은 최신 Luna나 최신 Haiku로 자동 선택된다
+
+- 목적: 툴 모델을 정하지 않아도 화면 기록 요약, 채팅 제목, 메모리 정리가 최신 소형 모델로 실행된다. 원본은 지난 세대 모델의 ID만 찾으므로, 프록시의 모델 목록에 그 ID가 없으면 툴 모델이 비고 이 작업들이 실행되지 않는다. 원본이 모델 목록에서 최신 소형 모델을 고르게 되면 원본 코드로 바꾸고 이 항목을 지운다.
+- 위치: `server-go/internal/toolmodel/toolmodel.go`의 `smallFamilies`, `newestSmallModel`, `fallbackModels`와 `electron/tool-model.ts`의 `SMALL_FAMILIES`, `newestSmallModel`, `FALLBACK_TOOL_MODELS`. 두 서버가 같은 답을 내야 하므로 항상 함께 고친다. 모델 목록이 없는 provider는 `fallbackModels`의 ID를 쓰므로, 새 세대가 나오면 이 값을 올린다.
+- 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "tool model", "haiku", "luna", "gpt-4o-mini", "auto-detect"를 찾았고 관련 이슈와 PR이 없었다.
+- 확인: `(cd server-go && go test -count=1 ./internal/toolmodel) && pnpm exec vitest run electron/tool-model.test.ts`가 0으로 끝난다.
+
 ### 맥 앱에서 한글을 지울 때 입력기가 Backspace를 먼저 받는다
 
 - 목적: 터미널에서 자모 하나만 남았을 때 Backspace 한 번으로 지우고, 작성창에서 완성된 글자를 자모 하나씩 지운다. 원본이 yetone/alma#257을 머지하거나 `third_party/mygo`가 egoist/mygo#2100을 포함하면 원본 코드로 바꾸고 이 항목을 지운다.

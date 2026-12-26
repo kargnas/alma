@@ -1629,6 +1629,7 @@
             "configureProviders": "Provider 설정",
             "autoDetected": "자동",
             "autoDetectedDesc": "설정된 provider에 맞춰 자동으로 선택된 모델이에요. 원하면 다른 모델을 직접 선택할 수 있어요.",
+            "automatic": "자동 선택",
             "recommended": "추천",
             "notConfigured": "툴 모델이 설정되지 않았어요",
             "notConfiguredDesc": "툴 모델을 설정하면 채팅 제목과 메모리 관리가 더 좋아져요.",

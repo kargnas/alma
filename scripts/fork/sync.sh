@@ -6,7 +6,9 @@
 set -euo pipefail
 
 idle_minutes=10
-export PATH="$HOME/.nvm/versions/node/v22.14.0/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+node22=$(printf '%s\n' "$HOME"/.nvm/versions/node/v22.*/bin | sort -V | tail -1)
+[ -x "$node22/node" ] || { echo "실패: Node 22가 없다"; exit 1; }
+export PATH="$node22:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 export HUSKY=0 GIT_TERMINAL_PROMPT=0 ALMA_SKIP_NOTARIZE=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 
 cd "$(dirname "$0")/../.."
@@ -81,7 +83,9 @@ sync() {
 	git push -q origin fork || fail "fork를 push하지 못했다"
 
 	head=$(git rev-parse HEAD)
-	if [ "$(saved built)" != "$head" ] || [ ! -d "$app" ]; then
+	# 문서나 모바일 앱만 바뀌었으면 맥 앱을 다시 만들지 않는다.
+	if [ ! -d "$app" ] || [ -z "$(saved built)" ] || ! git diff --quiet "$(saved built)" "$head" -- . \
+		':!*.md' ':!scripts/fork' ':!android-native' ':!ios-native' ':!website' ':!.github' 2>/dev/null; then
 		rm -f "$state/built"
 		build >"$logs/package.log" 2>&1 || fail "빌드 실패 ($logs/package.log)"
 		echo "$head" >"$state/built"

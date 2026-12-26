@@ -4,16 +4,19 @@
 
 ## 운영 기준
 
-- 운영 브랜치: main
-- 받는 대상: upstream/main
-- 마지막 반영: upstream/main `26a72e414bb5347cacf07f1f4fe355d90bf7a263` (맥 0.4.3080, 안드로이드 10.47)
+- 운영 브랜치: fork
+- main 미러: upstream/main
+- 받는 대상: 원본의 최신 `v<숫자>` 릴리스 태그
+- 마지막 반영: `git log --first-parent --grep '원본' -1 fork`의 병합 커밋
 - PR 머지 방식: merge commit
-- push 담당: 한 번에 한 기기의 한 스레드
+- push 담당: 한 번에 한 기기의 한 스레드. 예약 작업도 `fork`를 push하므로 push하기 전에 항상 fetch한다.
+
+`main`에는 포크 커밋을 넣지 않는다. 포크의 수정과 PR은 모두 `fork`로 보낸다. 2026-12-26 이전의 포크 `main`은 `archive/main-ddfa1adb0`에 있다.
 
 ## 하지 않는 것
 
 - CLAUDE.md의 "Releasing"은 원본 관리자용이다. 포크에서는 `version`을 올리지 않고 태그와 릴리스를 만들지 않는다. `v*` 태그를 push하면 `release.yml`이 원본의 릴리스 저장소에 배포를 요청한다.
-- 원본 저장소에는 PR, 이슈, 댓글을 올리지 않는다. `gh`는 기본으로 원본을 고르므로 항상 `--repo kargnas/alma`를 붙인다.
+- 원본 저장소에는 PR, 이슈, 댓글을 올리지 않는다. 사용자가 그 건을 지목해 올리라고 했을 때만 올린다. `gh`는 기본으로 원본을 고르므로 항상 `--repo kargnas/alma`를 붙인다.
 - 이 저장소는 공개다. 커밋 이메일은 계정의 GitHub `noreply` 주소를 쓴다. 기기 이름, 내부 주소, 폰 정보, 키의 값은 커밋과 문서에 적지 않는다.
 - GitHub 웹이나 API로 머지하면 계정의 공개 이메일이 머지 커밋에 남는다. 머지 커밋은 로컬에서 만들어 push한다.
 - 포크만의 변경은 설치와 유지에 필요한 것과 사용자가 요청한 수정으로 한정한다.
@@ -43,12 +46,27 @@
 - 원본 검색(2026-12-26): 맥 앱 항목과 같다.
 - 확인: 릴리스 APK를 만든 뒤 `unzip -p android-native/app/build/outputs/apk/release/app-release.apk 'classes*.dex' | grep -ac 'api.github.com/repos/yetone/alma-releases'`가 0을 출력한다.
 
+### 작업 중에 보낸 이미지가 모델에 전달된다
+
+- 목적: 답변이 진행되는 동안 이미지를 보내도 다음 요청에 실린다. Go가 처리하지 못하는 파일이면 그 턴을 끝내고 후속 턴이 받는다. 원본이 yetone/alma#262를 머지하면 원본 코드로 바꾸고 이 항목을 지운다.
+- 위치: `server-go/internal/turns/steerfold.go`의 `foldSteersInGo`, `steerfold_local.go`의 `steerFilesLocal`, `runner.go`에서 `steerSwitch = true`로 턴을 끝내는 부분.
+- 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "steer", "steering", "steer image"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다. 사용자의 지시로 원본에 yetone/alma#262를 올렸다.
+- 확인: `(cd server-go && go test -count=1 -run Steer ./internal/turns)`가 0으로 끝난다.
+
 ### 맥 앱에서 한글을 지울 때 입력기가 Backspace를 먼저 받는다
 
 - 목적: 터미널에서 자모 하나만 남았을 때 Backspace 한 번으로 지우고, 작성창에서 완성된 글자를 자모 하나씩 지운다. 원본이 yetone/alma#257을 머지하거나 `third_party/mygo`가 egoist/mygo#2100을 포함하면 원본 코드로 바꾸고 이 항목을 지운다.
 - 위치: `desktop-native/third_party/mygo/internal/darwin/surface.go`의 `keyDown:`과 `doCommandBySelector:`, `surface_input.go`의 `interpretKeys`. egoist/mygo#1404와 #2100을 옮긴 것이다.
 - 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "korean backspace", "hangul", "korean IME", "한글"을 찾았고 관련 이슈와 PR이 없었다. `egoist/mygo`에서 이슈 #2098과 위의 두 PR을 찾았다. 사용자의 지시로 원본에 yetone/alma#257을 올렸다.
 - 확인: `(cd desktop-native/third_party/mygo && go test -count=1 -run TestKoreanBackspace ./internal/darwin)`이 0으로 끝난다.
+
+### 한국어로 볼 수 있다
+
+- 목적: 사용자가 앱을 한국어로 쓴다. 용어와 문체는 [docs/translating.md](docs/translating.md)를 따른다.
+- 위치: 데스크톱과 웹 UI는 `shared/locales/ko.json`, iOS는 `ko.lproj`, 안드로이드는 `assets/l10n/ko*.strings`와 `res/values-ko`에 문장이 있다. 코드 안에 있는 단어 표, 날짜, 글꼴, 줄바꿈(`third_party/mygo/internal/text/lang.go`의 `keepHangulWords`), 서버의 알림 문구도 한국어를 함께 다룬다.
+- 원본을 합친 뒤: 원본이 추가한 문장은 한국어가 없으므로 아래 검사가 빠진 키를 알려 준다. 그 문장을 번역하고 `sh desktop-native/scripts/sync-locales.sh`를 실행한다. 원본이 언어별 분기(`"zh"`, `"ja"`)를 새로 만들었으면 한국어도 넣는다.
+- 원본 PR: [yetone/alma#260](https://github.com/yetone/alma/pull/260). 원본이 머지하면 다음에 원본을 합칠 때 이 항목을 지운다. 그때까지 포크의 `feat/korean-ui`와 `assets/korean-ui` 브랜치를 지우지 않는다. PR과 그 그림이 이 브랜치에 있다.
+- 확인: `(cd desktop-native && go test ./internal/i18n && go test ./internal/app -run Korean) && (cd android-native && ./gradlew :app:testDebugUnitTest --tests '*L10nTest*')`가 0으로 끝난다.
 
 ### 포크 전용 파일
 
@@ -57,12 +75,23 @@
 
 ## 원본 합치기
 
+운영 맥의 예약 작업이 `~/alma-fork`에서 `scripts/fork/sync.sh`를 실행한다. 이 폴더는 자동 작업 전용이므로 직접 수정하지 않는다. 스크립트는 다음을 차례로 한다.
+
+- 포크의 `main`을 `upstream/main`으로 fast-forward한다.
+- 최신 릴리스 태그가 `fork`에 없으면 병합한다. 충돌하거나 검사에 실패하면 되돌리고 실패로 끝난다. 통과하면 `fork`를 push한다.
+- 맥 앱에 들어가는 코드가 마지막 빌드와 다르면 새로 빌드한다.
+- 답변 중인 대화가 없고 키보드와 마우스를 한동안 쓰지 않았을 때만 `scripts/fork/install-local.sh`로 앱을 바꾸고 다시 켠다.
+
+로그는 `~/Library/Logs/alma-fork/`에 있다. 안드로이드 앱과 빠진 한국어 문장은 자동으로 처리하지 않는다.
+
+자동 병합이 실패하면 직접 합친다.
+
 1. `git fetch origin && git fetch --no-tags upstream`을 실행한다. `upstream`이 없으면 `git remote add upstream https://github.com/yetone/alma.git`으로 추가하고 `git remote set-url --push upstream DISABLED`로 push를 막는다.
-2. `origin/main`에서 새 작업 브랜치를 만들고 `git merge --no-ff upstream/main`을 실행한다. 충돌은 원본 수정 위에 포크의 동작을 옮겨 푼다. 충돌을 푼 뒤의 `git commit`은 커밋 훅에서 실패한다. 훅이 원본이 바꾼 TypeScript까지 검사하는데, 원본 코드에 린트 오류가 남아 있기 때문이다. 포크가 고친 파일에 오류가 없는지 확인하고 `HUSKY=0 git commit`으로 끝낸다.
-3. "마지막 반영"의 SHA와 버전을 고치고, 패치별 확인 명령을 실행한다.
+2. `origin/fork`에서 새 작업 브랜치를 만들고 릴리스 태그의 커밋을 `git merge --no-ff -m "chore: 원본 <태그> 병합"`으로 합친다. 충돌은 원본 수정 위에 포크의 동작을 옮겨 푼다. 충돌을 푼 뒤의 `git commit`은 커밋 훅에서 실패한다. 훅이 원본이 바꾼 TypeScript까지 검사하는데, 원본 코드에 린트 오류가 남아 있기 때문이다. 포크가 고친 파일에 오류가 없는지 확인하고 `HUSKY=0 git commit`으로 끝낸다.
+3. 패치별 확인 명령을 실행한다.
 4. `.github/workflows/tests.yml`의 검사 명령을 직접 돌린다. 포크에서는 이 워크플로가 실행되지 않을 수 있다. `desktop-native`에서 `go test ./cmd/almapack ./internal/nupdate`도 돌린다.
-5. `kargnas/alma`의 `main`으로 PR을 연다. 검사가 통과하면 `main`에서 `git merge --no-ff <작업 브랜치>`로 머지하고 push한다.
-6. `main`에서 맥 앱과 안드로이드 앱을 빌드해 설치한다.
+5. `kargnas/alma`의 `fork`로 PR을 연다. 검사가 통과하면 `fork`에서 `git merge --no-ff <작업 브랜치>`로 머지하고 push한다.
+6. 맥 앱은 다음 예약 실행이 빌드해 설치한다. 안드로이드 앱은 `fork`에서 직접 빌드해 설치한다.
 
 ## 맥 앱 빌드와 설치
 
@@ -74,12 +103,15 @@ export ALMA_MAC_SIGN_IDENTITY="$(security find-identity -v -p codesigning | sed 
 : "${ALMA_MAC_SIGN_IDENTITY:?}"
 pnpm install --frozen-lockfile
 desktop-native/scripts/package.sh -rebuild-server -skip-feed -self-test
-scripts/fork/install-mac.sh desktop-native/build/package/app/darwin-arm64/Alma.app <ssh 대상>
+scripts/fork/install-local.sh desktop-native/build/package/app/darwin-arm64/Alma.app             # 이 맥. Alma를 껐다 켠다
+scripts/fork/install-mac.sh desktop-native/build/package/app/darwin-arm64/Alma.app <ssh 대상>   # 다른 맥
 ```
 
+- `~/Documents`처럼 파일 제공자가 관리하는 폴더에서는 빌드하지 않는다. 그 폴더가 앱에 붙이는 확장 속성 때문에 서명이 실패한다.
+- `install-local.sh`는 별도 launchd 작업으로 앱을 바꾸므로, Alma 안의 에이전트가 실행해도 된다. 새 앱의 서버가 응답하지 않으면 이전 앱으로 되돌린다. 결과는 `~/Library/Logs/alma-fork/swap.log`에, 이전 앱과 데이터는 `~/backups/alma-fork/<날짜>-<시각>/`에 최근 3개까지 남는다.
 - 개인 팀의 Apple Development 인증서로만 서명한다. 회사 인증서는 쓰지 않는다. 같은 인증서로 서명해야 사용자가 허용한 키체인과 권한이 다음 빌드에도 남는다. ad hoc 서명은 빌드할 때마다 다시 묻는다.
 - 번들 ID는 원본과 같은 `com.yetone.alma`를 유지한다. 저장된 비밀 값을 여는 키가 키체인에 번들 ID 이름으로 들어 있어, ID를 바꾸면 그 값을 열 수 없다.
-- 설치 스크립트는 서명과 CDHash를 확인하고, Alma가 켜져 있으면 앱을 바꾸지 않고 끝난다. 이전 앱, 적용되지 않은 업데이트, 데이터 폴더는 대상 맥의 `~/backups/alma-<날짜>/`에 둔다. 교체에 실패하면 이전 앱을 되돌린다.
+- `install-mac.sh`는 서명과 CDHash를 확인하고, Alma가 켜져 있으면 앱을 바꾸지 않고 끝난다. 이전 앱, 적용되지 않은 업데이트, 데이터 폴더는 대상 맥의 `~/backups/alma-<날짜>/`에 둔다. 교체에 실패하면 이전 앱을 되돌린다.
 - 앱을 꺼도 켜져 있다고 나오면 Alma의 백그라운드 서버가 돌고 있는 것이다. 사용자에게 확인한 뒤 그 맥에서 `launchctl bootout gui/$(id -u)/com.yetone.alma.server`로 끈다.
 - 원본 서명 앱을 포크 앱으로 처음 바꾸면 첫 실행 때 키체인 창이 한 번 뜬다. 사용자가 맥 로그인 암호를 넣고 "항상 허용"을 눌러야 한다. 8초 안에 답하지 않으면 서버가 키 없이 시작하므로 앱을 한 번 껐다 켜야 비밀 값이 열린다.
 

@@ -6872,6 +6872,7 @@
             "wsStyleCards": "カード",
             "wsStyleDeck": "デッキ",
             "wsStyleDropdown": "ドロップダウン",
+            "wsStyleTree": "ツリー",
             "filterWorkspaces": "ワークスペースを絞り込む…",
             "noMatchingWorkspaces": "一致するワークスペースはありません",
             "useDropdownStyle": "ドロップダウンに切り替え",
@@ -7796,6 +7797,11 @@
         "downloadTable": "表をダウンロード"
     },
     "lead": {
+        "note": {
+            "threads_one": "{{count}} 件のスレッドから報告",
+            "threads_other": "{{count}} 件のスレッドから報告",
+            "report": "スレッドの報告"
+        },
         "title": "リード",
         "openPanel": "リードを開く",
         "mode": "リードモード",
@@ -7872,6 +7878,10 @@
         }
     },
     "legion": {
+        "note": {
+            "brief": "作戦ブリーフ",
+            "update": "作戦の連絡"
+        },
         "title": "レギオン",
         "unavailable": "レギオンには新しい Alma サーバーが必要です",
         "empty": {

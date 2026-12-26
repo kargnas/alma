@@ -6977,6 +6977,7 @@
             "wsStyleCards": "Карточки",
             "wsStyleDeck": "Колода",
             "wsStyleDropdown": "Список",
+            "wsStyleTree": "Дерево",
             "filterWorkspaces": "Фильтр воркспейсов…",
             "noMatchingWorkspaces": "Нет подходящих воркспейсов",
             "useDropdownStyle": "Переключить на список",
@@ -7933,6 +7934,13 @@
         "downloadTable": "Скачать таблицу"
     },
     "lead": {
+        "note": {
+            "threads_one": "Отчёт {{count}} беседы",
+            "threads_few": "Отчёты {{count}} бесед",
+            "threads_many": "Отчёты {{count}} бесед",
+            "threads_other": "Отчёты {{count}} бесед",
+            "report": "Отчёт беседы"
+        },
         "title": "Координация",
         "openPanel": "Открыть координацию",
         "mode": "Режим координации",
@@ -8011,6 +8019,10 @@
         "threads_many": "{{count}} бесед"
     },
     "legion": {
+        "note": {
+            "brief": "План операции",
+            "update": "Новости операции"
+        },
         "title": "Legion",
         "unavailable": "Legion требуется более новый сервер Alma",
         "empty": {

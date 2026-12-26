@@ -6921,6 +6921,7 @@
             "wsStyleCards": "卡片",
             "wsStyleDeck": "牌堆",
             "wsStyleDropdown": "下拉框",
+            "wsStyleTree": "树状",
             "filterWorkspaces": "筛选工作区…",
             "noMatchingWorkspaces": "没有匹配的工作区",
             "useDropdownStyle": "切换为下拉框样式",
@@ -7845,6 +7846,11 @@
         "downloadTable": "下载表格"
     },
     "lead": {
+        "note": {
+            "threads_one": "{{count}} 个线程有了结果",
+            "threads_other": "{{count}} 个线程有了结果",
+            "report": "线程回报"
+        },
         "title": "统筹",
         "openPanel": "打开统筹",
         "mode": "统筹模式",
@@ -7921,6 +7927,10 @@
         }
     },
     "legion": {
+        "note": {
+            "brief": "作战简报",
+            "update": "行动通知"
+        },
         "title": "军团",
         "unavailable": "军团需要更新版本的 Alma 服务端",
         "empty": {

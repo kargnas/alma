@@ -395,6 +395,8 @@
 "OK" = "好";
 "Off" = "关";
 "Offline" = "离线";
+"offline" = "离线";
+"%@ · offline" = "%@ · 离线";
 "Online" = "在线";
 "On" = "开";
 "On your computer, open Alma → Settings → Remote Access." = "在电脑上打开 Alma → 设置 → 远程访问。";
@@ -1667,6 +1669,7 @@
 "Chips" = "标签";
 "Cards" = "卡片";
 "Deck" = "牌堆";
+"Tree" = "树状";
 "Show Less" = "收起";
 "%lld More" = "更多 %lld 个";
 "All Workspaces" = "全部工作区";
@@ -1703,6 +1706,10 @@
 "lead.untitled" = "未命名";
 "lead.thread.one" = "1 个线程";
 "lead.threads" = "%lld 个线程";
+"relay.threads" = "%lld 个线程有了结果";
+"relay.report" = "线程回报";
+"relay.brief" = "作战简报";
+"relay.update" = "行动通知";
 "lead.nNeedsYou" = "%lld 个等你回复";
 "lead.nReview" = "%lld 个待审";
 "lead.ago.now" = "刚刚";

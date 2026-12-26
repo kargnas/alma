@@ -73,7 +73,7 @@ swap() {
 		exit 1
 	fi
 
-	backup=$HOME/backups/alma-$(date +%Y%m%d-%H%M%S)
+	backup=$HOME/backups/alma-fork/$(date +%Y%m%d-%H%M%S)
 	previous=$backup/Alma.app.bak
 	if ! back_up "$backup" || ! mv "$target" "$previous"; then
 		say "The backup failed. The installed app was not changed."
@@ -86,6 +86,9 @@ swap() {
 		open "$target"
 		if healthy 120; then
 			say "installed $(plutil -extract CFBundleShortVersionString raw "$target/Contents/Info.plist") CDHash=$want"
+			# 이 스크립트가 만든 백업은 최근 3개만 둔다.
+			printf '%s\n' "$HOME"/backups/alma-fork/[0-9]*-[0-9]* | sort -r | tail -n +4 |
+				while IFS= read -r old; do rm -rf "$old"; done
 			exit 0
 		fi
 		say "The new app's server did not answer."

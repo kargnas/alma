@@ -2,12 +2,14 @@
 
 `kargnas/alma`는 `yetone/alma`의 개인 포크다. 사용자는 코딩하지 않는다. 원본 합치기, 수정, 빌드, 설치는 모두 에이전트가 한다. 코드 규칙은 원본의 [CLAUDE.md](CLAUDE.md)를 따른다. 이 문서와 다르면 이 문서가 우선한다.
 
+동기화, 충돌 해결, 패치 관리의 공통 절차는 `upstream-fork-sync` 스킬을 따른다. 이 문서에는 이 저장소에만 해당하는 규칙과 패치 목록을 적는다.
+
 ## 운영 기준
 
 - 운영 브랜치: fork
 - main 미러: upstream/main
 - 받는 대상: 원본의 최신 `v<숫자>` 릴리스 태그
-- 마지막 반영: `git log --first-parent --grep '원본' -1 fork`의 병합 커밋
+- 마지막 반영: `git fetch origin && git fetch --no-tags upstream` 뒤에 `git log -1 --format='%H %s' "$(git merge-base origin/fork upstream/main)"`이 출력하는 원본 커밋
 - PR 머지 방식: merge commit
 - push 담당: 한 번에 한 기기의 한 스레드. 예약 작업도 `fork`를 push하므로 push하기 전에 항상 fetch한다.
 
@@ -20,6 +22,14 @@
 - 이 저장소는 공개다. 커밋 이메일은 계정의 GitHub `noreply` 주소를 쓴다. 기기 이름, 내부 주소, 폰 정보, 키의 값은 커밋과 문서에 적지 않는다.
 - GitHub 웹이나 API로 머지하면 계정의 공개 이메일이 머지 커밋에 남는다. 머지 커밋은 로컬에서 만들어 push한다.
 - 포크만의 변경은 설치와 유지에 필요한 것과 사용자가 요청한 수정으로 한정한다.
+
+## 수정 추가하기
+
+1. 코딩하기 전에 `yetone/alma`와 `yetone/alma-releases`에서 `gh search issues`와 `gh search prs`로 같은 문제를 찾는다. 검색어는 단어마다 따로 넣는다. 여러 단어를 따옴표로 묶으면 그 문구와 똑같은 글만 나온다.
+2. `origin/fork`에서 작업 브랜치를 만들어 고친다. "원본과 다른 부분"에 목적과 지울 조건, 위치, 원본 검색 결과, 확인 명령을 적는다. 자동 병합을 막아야 하는 확인 명령은 `scripts/fork/sync.sh`의 `checks`에도 넣는다.
+3. `fork`로 PR을 열고, 검사가 통과하면 로컬에서 머지해 push한다.
+
+사용자가 원본에도 올리라고 하면 `upstream/main`에서 따로 브랜치를 만들어 그 수정만 담는다. 포크 전용 파일은 넣지 않는다. 같은 커밋을 `fork`에도 머지해야 원본이 받아들인 뒤에 충돌이 적다. 원본 PR이 열려 있는 동안에는 그 브랜치와 그림을 담은 브랜치를 지우지 않는다.
 
 ## 원본과 다른 부분
 
@@ -50,14 +60,14 @@
 
 - 목적: 답변이 진행되는 동안 이미지를 보내도 다음 요청에 실린다. Go가 처리하지 못하는 파일이면 그 턴을 끝내고 후속 턴이 받는다. 원본이 yetone/alma#262를 머지하면 원본 코드로 바꾸고 이 항목을 지운다.
 - 위치: `server-go/internal/turns/steerfold.go`의 `foldSteersInGo`, `steerfold_local.go`의 `steerFilesLocal`, `runner.go`에서 `steerSwitch = true`로 턴을 끝내는 부분.
-- 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "steer", "steering", "steer image"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다. 사용자의 지시로 원본에 yetone/alma#262를 올렸다.
+- 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "steer", "steering", "steer image"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다. 사용자의 지시로 원본에 yetone/alma#262를 올렸다. 그 PR이 `fix/steer-attachment-node-less` 브랜치에 있다.
 - 확인: `(cd server-go && go test -count=1 -run Steer ./internal/turns)`가 0으로 끝난다.
 
 ### 맥 앱에서 한글을 지울 때 입력기가 Backspace를 먼저 받는다
 
 - 목적: 터미널에서 자모 하나만 남았을 때 Backspace 한 번으로 지우고, 작성창에서 완성된 글자를 자모 하나씩 지운다. 원본이 yetone/alma#257을 머지하거나 `third_party/mygo`가 egoist/mygo#2100을 포함하면 원본 코드로 바꾸고 이 항목을 지운다.
 - 위치: `desktop-native/third_party/mygo/internal/darwin/surface.go`의 `keyDown:`과 `doCommandBySelector:`, `surface_input.go`의 `interpretKeys`. egoist/mygo#1404와 #2100을 옮긴 것이다.
-- 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "korean backspace", "hangul", "korean IME", "한글"을 찾았고 관련 이슈와 PR이 없었다. `egoist/mygo`에서 이슈 #2098과 위의 두 PR을 찾았다. 사용자의 지시로 원본에 yetone/alma#257을 올렸다.
+- 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "korean backspace", "hangul", "korean IME", "한글"을 찾았고 관련 이슈와 PR이 없었다. `egoist/mygo`에서 이슈 #2098과 위의 두 PR을 찾았다. 사용자의 지시로 원본에 yetone/alma#257을 올렸다. 그 PR과 그림이 `fix/korean-ime-backspace`와 `pr-assets/korean-backspace` 브랜치에 있다.
 - 확인: `(cd desktop-native/third_party/mygo && go test -count=1 -run TestKoreanBackspace ./internal/darwin)`이 0으로 끝난다.
 
 ### 한국어로 볼 수 있다
@@ -82,16 +92,16 @@
 - 맥 앱에 들어가는 코드가 마지막 빌드와 다르면 새로 빌드한다.
 - 답변 중인 대화가 없고 키보드와 마우스를 한동안 쓰지 않았을 때만 `scripts/fork/install-local.sh`로 앱을 바꾸고 다시 켠다.
 
-로그는 `~/Library/Logs/alma-fork/`에 있다. 안드로이드 앱과 빠진 한국어 문장은 자동으로 처리하지 않는다.
+로그는 `~/Library/Logs/alma-fork/`에 있다. 안드로이드 앱, 운영 맥이 아닌 맥, 빠진 한국어 문장은 자동으로 처리하지 않는다.
 
-자동 병합이 실패하면 직접 합친다.
+자동 병합이 실패했거나 사용자가 바로 맞추라고 하면 직접 합친다.
 
 1. `git fetch origin && git fetch --no-tags upstream`을 실행한다. `upstream`이 없으면 `git remote add upstream https://github.com/yetone/alma.git`으로 추가하고 `git remote set-url --push upstream DISABLED`로 push를 막는다.
 2. `origin/fork`에서 새 작업 브랜치를 만들고 릴리스 태그의 커밋을 `git merge --no-ff -m "chore: 원본 <태그> 병합"`으로 합친다. 충돌은 원본 수정 위에 포크의 동작을 옮겨 푼다. 충돌을 푼 뒤의 `git commit`은 커밋 훅에서 실패한다. 훅이 원본이 바꾼 TypeScript까지 검사하는데, 원본 코드에 린트 오류가 남아 있기 때문이다. 포크가 고친 파일에 오류가 없는지 확인하고 `HUSKY=0 git commit`으로 끝낸다.
-3. 패치별 확인 명령을 실행한다.
-4. `.github/workflows/tests.yml`의 검사 명령을 직접 돌린다. 포크에서는 이 워크플로가 실행되지 않을 수 있다. `desktop-native`에서 `go test ./cmd/almapack ./internal/nupdate`도 돌린다.
-5. `kargnas/alma`의 `fork`로 PR을 연다. 검사가 통과하면 `fork`에서 `git merge --no-ff <작업 브랜치>`로 머지하고 push한다.
-6. 맥 앱은 다음 예약 실행이 빌드해 설치한다. 안드로이드 앱은 `fork`에서 직접 빌드해 설치한다.
+3. 패치별 확인 명령을 실행한다. 원본이 새 문장을 추가했으면 같은 커밋에서 한국어로 번역한다.
+4. `.github/workflows/tests.yml`의 검사 명령을 직접 돌린다. 포크에서는 이 워크플로가 실행되지 않을 수 있다. `desktop-native`에서 `go test ./cmd/almapack ./internal/nupdate`도 돌린다. 한꺼번에 돌리면 시간 초과로 실패하는 검사가 있으므로, 실패한 것만 따로 다시 돌린다. 그래도 실패하면 합친 태그를 그대로 체크아웃한 폴더에서 같은 명령을 돌려 비교한다. 원본에서도 실패하는 검사가 있다.
+5. `kargnas/alma`의 `fork`로 PR을 연다. 검사가 통과하면 다시 fetch해서 `origin/fork`가 그대로인지 보고, `fork`에서 `git merge --no-ff -m "chore: 원본 <태그> 병합 (#<PR 번호>)" <작업 브랜치>`로 머지하고 push한다.
+6. 운영 맥의 앱은 다음 예약 실행이 빌드해 설치한다. 다른 맥과 안드로이드 앱은 `fork`에서 직접 빌드해 설치한다.
 
 ## 맥 앱 빌드와 설치
 

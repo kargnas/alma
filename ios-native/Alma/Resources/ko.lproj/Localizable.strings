@@ -494,6 +494,8 @@
 "Restart & Continue" = "재시작하고 계속하기";
 "Restarted · %@" = "재시작됨 · %@";
 "Restore Computer Order" = "컴퓨터의 순서로 복원";
+"Arrange Bots" = "봇 순서 변경";
+"Restore Default Order" = "기본 순서로 복원";
 "Result" = "결과";
 "Resume" = "재개";
 "Resuming…" = "재개하는 중…";
@@ -2480,6 +2482,7 @@
 "A folder on the computer isn't writable." = "컴퓨터의 폴더 하나에 쓸 수 없어요.";
 "It took too long" = "시간이 너무 오래 걸렸어요";
 "The connection may be slow. Try again." = "연결이 느린 것 같아요. 다시 시도해 주세요.";
+"This conversation is open in another app, such as ChatGPT on that computer, so Codex can't write to it here. Close it there, then send again." = "이 대화가 그 컴퓨터의 ChatGPT 같은 다른 앱에서 열려 있어서, 여기서는 Codex가 대화에 쓸 수 없어요. 그 앱에서 대화를 닫은 다음 다시 보내세요.";
 "This computer isn't supported yet" = "이 컴퓨터는 아직 지원하지 않아요";
 "Something the installer needs is missing" = "설치에 필요한 항목이 없어요";
 

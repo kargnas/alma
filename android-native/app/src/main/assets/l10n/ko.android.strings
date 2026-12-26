@@ -164,6 +164,7 @@
 "Say what to do" = "할 일을 적어 주세요";
 "Pick an interval" = "간격을 선택하세요";
 "Couldn't save the routine." = "루틴을 저장하지 못했어요.";
+"Couldn't save the order." = "순서를 저장하지 못했어요.";
 "Couldn't run the routine." = "루틴을 실행하지 못했어요.";
 "Couldn't delete the routine." = "루틴을 삭제하지 못했어요.";
 "Couldn't save memory." = "메모리를 저장하지 못했어요.";

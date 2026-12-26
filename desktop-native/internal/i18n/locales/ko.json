@@ -1960,6 +1960,11 @@
                 "none": "Skill 없음",
                 "noneDesc": "기본으로 skill을 비활성화해요 (순수 대화 모드)"
             },
+            "agentFollowUpBehavior": {
+                "title": "에이전트 작업 중 Enter 키",
+                "agent": "에이전트에게 전달",
+                "stop": "중지하고 보내기"
+            },
             "followUpBehavior": {
                 "title": "후속 메시지",
                 "queue": "큐에 추가",
@@ -7485,7 +7490,8 @@
             "suggestionHint": "클릭하면 바로 보내요. 먼저 편집하려면 오른쪽 클릭하세요.",
             "interruptHint": "{{keys}} 키로 에이전트를 중지하고 보내기",
             "blocked": "{{name}}에서 작업 확인을 기다리고 있어요. 먼저 위에서 답하세요.",
-            "blockedScreen": "{{name}}의 터미널에서 선택을 기다리고 있어요. 먼저 그곳에서 답하세요."
+            "blockedScreen": "{{name}}의 터미널에서 선택을 기다리고 있어요. 먼저 그곳에서 답하세요.",
+            "openElsewhere": "이 대화가 그 컴퓨터의 ChatGPT 같은 다른 앱에서 열려 있어서, 여기서는 Codex가 대화에 쓸 수 없어요. 그 앱에서 대화를 닫은 다음 다시 보내세요."
         },
         "annotate": {
             "action": "주석 달기",
@@ -8346,6 +8352,7 @@
             "botsWithNew": "봇 (새 항목 {{count}}개)",
             "rooms": "룸",
             "newRoom": "새 룸",
+            "resetOrder": "기본 순서로 복원",
             "newRoomWith": "@{{slug}} 봇과 새 룸 만들기",
             "viewBubbles": "DM을 말풍선으로 표시",
             "viewChat": "DM을 채팅 보기로 표시"

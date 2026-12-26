@@ -10066,7 +10066,8 @@ Without --squad: the squad of the project this folder is in.`;
                 reason,
                 sourceThreadId: process.env.ALMA_THREAD_ID || undefined,
             });
-            console.log(`Proposed new bot "${name}" (proposal ${p.id}). Waiting for the user to approve in Alma.`);
+            console.log(`Proposed new bot "${name}" (proposal ${p.id}). Waiting for the user.`);
+            console.log('Approve and Dismiss are above the message box of this chat in the Alma desktop app, and in Settings → Bots & Rooms.');
             return;
         }
         if (sub === 'approve-proposal' || sub === 'deny-proposal') {

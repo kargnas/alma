@@ -18,6 +18,7 @@ import (
 type botsState struct {
 	bots             []api.BotProfile
 	proposals        []api.BotProposal
+	deciding         bool // an answer to a proposal is on its way
 	templates        []api.BotTemplate
 	rooms            []api.BotRoom
 	groupTargets     []api.GroupTarget

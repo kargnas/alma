@@ -1599,7 +1599,7 @@ func (r *Registry) ProposeBot(proposedByBotID string, input CreateBotInput, reas
 	input.Name = name
 	reason = strings.TrimSpace(reason)
 	if len(reason) > 400 {
-		reason = reason[:400]
+		reason = strings.ToValidUTF8(reason[:400], "")
 	}
 	p := BotProposal{
 		ID:              "bprop_" + shortID(),

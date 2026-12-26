@@ -422,6 +422,7 @@ func (a *App) msgAboveComposer(c *ui.Context, p *theme.Palette, ts *threadState)
 	a.msgEditBanner(c, p, ts)
 	a.msgSuggestions(c, p, ts)
 	a.msgQuestionCards(c, p, ts)
+	a.botProposalCard(c, p, ts)
 	a.msgMediaOverlay(c, p)
 	a.msgDialogs(c, p)
 	a.msgChromeOverlay(c, p, ts) // messages_chrome_ext.go

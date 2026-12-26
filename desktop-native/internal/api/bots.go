@@ -87,6 +87,7 @@ type BotTemplate struct {
 type BotProposal struct {
 	ID              string `json:"id"`
 	ProposedByBotID string `json:"proposedByBotId"`
+	SourceThreadID  string `json:"sourceThreadId,omitempty"` // the chat to answer it in, "" when there is none
 	Reason          string `json:"reason"`
 	Status          string `json:"status"`
 	Input           struct {

@@ -75,6 +75,16 @@
 - 확인: `(cd desktop-native/third_party/mygo && go test -count=1 ./internal/darwin ./ui ./ui/editor)`가 0으로 끝난다.
 - 입력기로 직접 확인할 때: 2벌식은 로그인한 뒤 처음에는 밑줄 없이 조합하고, 앱이 조합을 버린 적이 있으면 그 앱에서 밑줄로 조합한다. 두 방식의 호출이 다르므로 가상 머신에서 둘 다 확인한다. 가상 머신을 다시 시작하면 처음 방식으로 돌아간다. 입력기 프로세스만 다시 띄우면 돌아가지 않는다.
 
+### 봇 제안을 그 대화에서 승인한다
+
+- 목적: 봇이 `alma bot propose`로 올린 제안을 그 대화의 입력창 위와 사이드바에서 바로 찾아 승인하거나 무시한다. 원본은 설정의 "봇과 룸"에서만 승인할 수 있고, 봇이 바뀌었다는 신호를 열린 앱에 보내지 않는다. 원본이 대화 안에서 승인하게 만들면 원본 코드로 바꾸고 이 항목을 지운다.
+- 위치:
+  - `desktop-native/internal/app/bots_proposals.go`에 카드, 사이드바 행, 결정 함수가 있다. `messages_edit.go`의 `msgAboveComposer`, `bots_chat.go`의 `sbBotsGroups`, `settings_bots.go`가 이것을 부른다.
+  - `server-go/internal/server/bots.go`의 `proposalThread`가 룸의 숨은 스레드를 그 룸으로 바꾼다. `server-go/internal/bots/routes.go`가 제안을 저장할 때와 읽을 때 이것을 부른다.
+  - 변경 신호 `bot_state_changed`는 [yetone/alma#69](https://github.com/yetone/alma/pull/69)의 커밋을 그대로 가져온 것이다. 원본이 그 PR을 머지하면 원본 코드를 쓴다.
+- 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "proposal", "propose", "bot approve", "pending bot"을 찾았고 #69 말고는 관련 이슈와 PR이 없었다.
+- 확인: `(cd server-go && go test -count=1 ./internal/server -run 'BotProposal|BotHTTPMutations') && (cd desktop-native && go test -count=1 ./internal/app -run 'BotProposal|SidebarProposal')`가 0으로 끝난다.
+
 ### 한국어로 볼 수 있다
 
 - 목적: 사용자가 앱을 한국어로 쓴다. 용어와 문체는 [docs/translating.md](docs/translating.md)를 따른다.

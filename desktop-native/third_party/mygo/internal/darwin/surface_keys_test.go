@@ -83,30 +83,77 @@ func TestContentEndsComposition(t *testing.T) {
 	}
 }
 
-// imeText is a client of text without a composition.
+// imeText is a client of text without marked text.
 type imeText struct {
 	platform.TextInputClient
-	text []rune
+	text  []rune
+	caret int
+	typed func()
 }
 
 func (c *imeText) MarkedRange() (platform.TextRange, bool) { return platform.TextRange{}, false }
+func (c *imeText) Selection() platform.TextSelection {
+	return platform.TextSelection{Range: platform.TextRange{Start: c.caret, End: c.caret}}
+}
 func (c *imeText) TextForRange(r platform.TextRange) (string, platform.TextRange) {
 	return string(c.text[r.Start:r.End]), r
 }
 func (c *imeText) ReplaceText(r *platform.TextRange, s string) {
+	if r == nil {
+		r = &platform.TextRange{Start: c.caret, End: c.caret}
+	}
 	c.text = slices.Replace(c.text, r.Start, r.End, []rune(s)...)
+	c.caret = r.Start + len([]rune(s))
+	if c.typed != nil {
+		c.typed()
+	}
 }
 
-// The 2-Set Korean input method commits the syllable it typed before it
-// passes a chord on, over the character before the caret: 안녕 became 녕녕
-// once the caret was before 녕.
-func TestSyllableCommittedAfterTheCaretMoved(t *testing.T) {
-	f, _ := newIMEField(t, "")
-	c := &imeText{text: []rune("안녀")}
-	f.s.input.Client = c
-	f.s.insertText("녕", nsRange{Location: 1, Length: 1})
-	f.s.insertText("녕", nsRange{Location: 0, Length: 1})
-	if got := string(c.text); got != "안녕" {
-		t.Fatalf("left %q", got)
+// The 2-Set Korean input method composes without marked text by replacing
+// the character before the caret, wherever the caret went since: ㄱ typed
+// between 안 and 녀 made 녁녀.
+func TestCaretLeavesSyllable(t *testing.T) {
+	discard := discardMarkedText
+	t.Cleanup(func() { discardMarkedText = discard })
+	for _, c := range []struct {
+		name string
+		edit func(*imeText)
+		want string
+	}{
+		{"it stays", func(*imeText) {}, "안녁"},
+		{"a click moves it", func(c *imeText) { c.caret = 1 }, "안ㄱ녀"},
+		{"other text comes before it", func(c *imeText) { c.text = []rune("가나") }, "가나ㄱ"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			f, _ := newIMEField(t, "")
+			text := &imeText{text: []rune("안"), caret: 1}
+			state := platform.TextInputState{Active: true, Client: text}
+			composes := false
+			discardMarkedText = func(id) { composes = false }
+			f.s.SetTextInput(state)
+			f.s.insertText("녀", nsRange{Location: nsNotFound})
+			composes = true
+			f.s.SetTextInput(state)
+			c.edit(text)
+			f.s.SetTextInput(state)
+			if composes {
+				f.s.insertText("녁", nsRange{Location: uint(text.caret - 1), Length: 1})
+			} else {
+				f.s.insertText("ㄱ", nsRange{Location: nsNotFound})
+			}
+			if got := string(text.text); got != c.want {
+				t.Fatalf("the next key left %q, want %q", got, c.want)
+			}
+		})
 	}
+}
+
+// What is typed may move the keyboard to an element without a client, as a
+// terminal is.
+func TestTypingMovesTheFocus(t *testing.T) {
+	f, _ := newIMEField(t, "")
+	terminal := platform.TextInputState{Active: true}
+	f.s.SetTextInput(platform.TextInputState{Active: true, Client: &imeText{typed: func() { f.s.SetTextInput(terminal) }}})
+	f.s.insertText("가", nsRange{Location: nsNotFound})
+	f.s.SetTextInput(terminal)
 }

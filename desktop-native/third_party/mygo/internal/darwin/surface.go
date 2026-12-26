@@ -164,12 +164,14 @@ type surface struct {
 	ctrlClick bool // the primary button is down for a Control-click
 
 	// input is the state of the text input with the keyboard; marked is
-	// the input method's composition and markedSel its selection in it, and
-	// typed the text it inserted last.
+	// the input method's composition and markedSel its selection in it.
+	// typed is the syllable the Korean input method composes without marked
+	// text, which ends at typedEnd.
 	input       platform.TextInputState
 	marked      string
 	markedSel   nsRange
 	typed       string
+	typedEnd    int
 	keyDown     bool // in interpretKeyEvents: text typed with the key
 	keyDownCtrl bool // in interpretKeyEvents with ModCtrl held
 	// withheld is the key keyDown: keeps from the content while the input
@@ -566,9 +568,9 @@ func (s *surface) SetTextInput(t platform.TextInputState) {
 	// the keyboard, that turned input methods off, or whose content ended
 	// the composition itself, as for a click or a paste: it would insert
 	// the text once more with its next key.
-	if s.input.Active && (s.input.Client != t.Client || t.NoInputMethod && !s.input.NoInputMethod || s.marked != "" && !t.Composing) {
-		s.marked = ""
-		send(send(s.view, "inputContext"), "discardMarkedText")
+	if s.input.Active && (s.input.Client != t.Client || t.NoInputMethod && !s.input.NoInputMethod || s.marked != "" && !t.Composing || s.leftTyped()) {
+		s.marked, s.typed = "", ""
+		discardMarkedText(s.view)
 	}
 	moved := t.Active != s.input.Active || t.Caret != s.input.Caret
 	s.input = t
@@ -1236,6 +1238,7 @@ func registerSurfaceClass() {
 		// outside keyDown:, sends nothing.
 		method("doCommandBySelector:", func(self id, _ objc.SEL, cmd objc.SEL) {
 			if s := b().surfaceOf(self); s != nil {
+				s.typed = ""
 				s.passKey()
 			}
 		}),

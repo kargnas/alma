@@ -4,7 +4,9 @@ package darwin
 
 import (
 	"strings"
+	"unicode"
 	"unicode/utf16"
+	"unicode/utf8"
 
 	"github.com/egoist/mygo/internal/platform"
 )
@@ -127,7 +129,7 @@ func (s *surface) substring(r nsRange, actual *nsRange) id {
 
 func (s *surface) setMarkedText(text string, selected, replacement nsRange) {
 	if c := s.input.Client; c != nil {
-		s.marked = text
+		s.marked, s.typed = text, ""
 		c.SetMarkedText(clientRange(replacement), text, platform.TextRange{Start: int(selected.Location), End: int(selected.Location + selected.Length)})
 		return
 	}
@@ -149,18 +151,11 @@ func (s *surface) insertText(text string, replacement nsRange) {
 		}
 	}
 	if c := s.input.Client; c != nil {
-		s.marked = ""
-		r := clientRange(replacement)
-		if r != nil && text == s.typed {
-			// The Korean input method commits before a chord by inserting
-			// its syllable over the character before the caret, wherever
-			// the caret went since.
-			if there, _ := c.TextForRange(*r); there != text {
-				return
-			}
+		s.marked, s.typed = "", ""
+		c.ReplaceText(clientRange(replacement), text)
+		if last, _ := utf8.DecodeLastRuneInString(text); s.input.Client == c && unicode.Is(unicode.Hangul, last) {
+			s.typed, s.typedEnd = text, c.Selection().Range.End
 		}
-		s.typed = text
-		c.ReplaceText(r, text)
 		return
 	}
 	ev := platform.SurfaceEvent{Kind: platform.TextInput, Text: text}
@@ -175,6 +170,22 @@ func (s *surface) insertText(text string, replacement nsRange) {
 	if text != "" || ev.Replace {
 		s.send(ev)
 	}
+}
+
+// leftTyped reports whether the syllable the Korean input method composes
+// without marked text is no longer the one before the caret, as after a
+// click or a paste. The input method takes any character there for its own
+// and replaces it with its next key.
+func (s *surface) leftTyped() bool {
+	if s.typed == "" {
+		return false
+	}
+	c := s.input.Client
+	if sel := c.Selection().Range; sel.Start != s.typedEnd || sel.End != s.typedEnd {
+		return true
+	}
+	there, _ := c.TextForRange(platform.TextRange{Start: s.typedEnd - units([]rune(s.typed)), End: s.typedEnd})
+	return there != s.typed
 }
 
 func clientRange(r nsRange) *platform.TextRange {
@@ -223,6 +234,12 @@ func (s *surface) passKey() {
 // here.
 var interpretKeys = func(view, ev id) bool {
 	return sendBool(send(view, "inputContext"), "handleEvent:", uintptr(ev))
+}
+
+// discardMarkedText has the input method give up what it composes, without
+// an answer. Tests stand in for an input method here.
+var discardMarkedText = func(view id) {
+	send(send(view, "inputContext"), "discardMarkedText")
 }
 
 // typedChars returns the text of a key's characters, without the control

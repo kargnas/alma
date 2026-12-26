@@ -68,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.yetone.alma.app.LocalApp
 import me.yetone.alma.chat.ImageLightboxView
@@ -1089,6 +1090,9 @@ private fun CardSheet(
     val lightbox = remember { Lightbox() }
     lightbox.gallery = { card.attachments.filter { it.isImage }.map { BoardAttachment.route(card.id, it.id) } }
 
+    // Where its agent would start: whose models to offer.
+    val folder = BoardModelRules.folder(workspace, cwd, board, snapshot)
+
     fun changes(): Map<String, Any?> = buildMap<String, Any?> {
         if (title.trim() != card.title && title.isNotBlank()) put("title", title.trim())
         if (body != card.body) put("body", body)
@@ -1097,7 +1101,7 @@ private fun CardSheet(
         if (agent != card.agent) put("agent", agent?.raw)
         if (model.trim() != (card.model ?: "")) put("model", model.trim().ifEmpty { null })
         val ag = BoardModelRules.effectiveAgent(agent, board?.agent)
-        val lv = keptEffort(effort, store?.models?.get(ag), BoardModelRules.normalize(model) ?: BoardModelRules.inheritedModel(agent, board))
+        val lv = keptEffort(effort, store?.launch(ag, folder), BoardModelRules.normalize(model) ?: BoardModelRules.inheritedModel(agent, board))
         if (lv != (card.reasoningEffort ?: "")) put("reasoningEffort", lv.ifEmpty { null })
     }
 
@@ -1270,16 +1274,17 @@ private fun CardSheet(
                 })
                 ModelRow(
                     agent = BoardModelRules.effectiveAgent(agent, board?.agent),
+                    cwd = folder,
                     model = model,
                     onModel = { model = it },
                     inheritedModel = BoardModelRules.inheritedModel(agent, board),
                     store = store,
                     api = api,
-                    last = store?.models?.get(BoardModelRules.effectiveAgent(agent, board?.agent))
+                    last = store?.launch(BoardModelRules.effectiveAgent(agent, board?.agent), folder)
                         ?.canPickEffort(BoardModelRules.normalize(model) ?: BoardModelRules.inheritedModel(agent, board)) != true,
                 )
                 EffortRow(
-                    catalog = store?.models?.get(BoardModelRules.effectiveAgent(agent, board?.agent)),
+                    catalog = store?.launch(BoardModelRules.effectiveAgent(agent, board?.agent), folder),
                     model = BoardModelRules.normalize(model) ?: BoardModelRules.inheritedModel(agent, board),
                     effort = effort,
                     onEffort = { effort = it },
@@ -1434,6 +1439,9 @@ private fun AddCardSheet(
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 
+    // Where its agent would start: whose models to offer.
+    val folder = BoardModelRules.folder(workspace, cwd, board, snapshot)
+
     fun submit() {
         if (title.isBlank() || adding) return
         adding = true
@@ -1449,7 +1457,7 @@ private fun AddCardSheet(
                         agent?.let { put("agent", it.raw) }
                         BoardModelRules.normalize(model)?.let { put("model", it) }
                         val ag = BoardModelRules.effectiveAgent(agent, board.agent)
-                        keptEffort(effort, store?.models?.get(ag), BoardModelRules.normalize(model) ?: BoardModelRules.inheritedModel(agent, board))
+                        keptEffort(effort, store?.launch(ag, folder), BoardModelRules.normalize(model) ?: BoardModelRules.inheritedModel(agent, board))
                             .takeIf { it.isNotEmpty() }?.let { put("reasoningEffort", it) }
                     },
                 )
@@ -1490,16 +1498,17 @@ private fun AddCardSheet(
                 })
                 ModelRow(
                     agent = BoardModelRules.effectiveAgent(agent, board.agent),
+                    cwd = folder,
                     model = model,
                     onModel = { model = it },
                     inheritedModel = BoardModelRules.inheritedModel(agent, board),
                     store = store,
                     api = api,
-                    last = store?.models?.get(BoardModelRules.effectiveAgent(agent, board.agent))
+                    last = store?.launch(BoardModelRules.effectiveAgent(agent, board.agent), folder)
                         ?.canPickEffort(BoardModelRules.normalize(model) ?: BoardModelRules.inheritedModel(agent, board)) != true,
                 )
                 EffortRow(
-                    catalog = store?.models?.get(BoardModelRules.effectiveAgent(agent, board.agent)),
+                    catalog = store?.launch(BoardModelRules.effectiveAgent(agent, board.agent), folder),
                     model = BoardModelRules.normalize(model) ?: BoardModelRules.inheritedModel(agent, board),
                     effort = effort,
                     onEffort = { effort = it },
@@ -1619,6 +1628,7 @@ internal fun BoardSettingsSheet(
                 })
                 ModelRow(
                     agent = agent?.raw ?: "",
+                    cwd = BoardModelRules.folder(workspace, cwd, null, snapshot),
                     model = model,
                     onModel = { model = it },
                     store = store,
@@ -1937,6 +1947,8 @@ private fun EffortRow(catalog: AgentLaunchCatalog?, model: String?, effort: Stri
 @Composable
 private fun ModelRow(
     agent: String,
+    /** The folder it would start in, "" when unknown. */
+    cwd: String,
     model: String,
     onModel: (String) -> Unit,
     inheritedModel: String? = null,
@@ -1946,9 +1958,11 @@ private fun ModelRow(
     last: Boolean = false,
 ) {
     var picking by remember { mutableStateOf(false) }
-    val catalog = store?.models?.get(agent)
-    LaunchedEffect(agent, store, api) {
-        store?.loadModels(agent, api)
+    val catalog = store?.launch(agent, cwd)
+    LaunchedEffect(agent, cwd, store, api) {
+        // A folder being typed: ask for the one it settles on.
+        if (cwd.isNotEmpty() && store?.launch(agent, cwd) == null) delay(350)
+        store?.loadModels(agent, api, cwd)
     }
     val summary = BoardModelRules.displayName(model, inheritedModel, L10n.tr(inheritLabel), catalog)
     IosRow(onClick = { picking = true }, separator = !last) {
@@ -1961,6 +1975,7 @@ private fun ModelRow(
     if (picking) {
         BoardModelPickerSheet(
             agent = agent,
+            cwd = cwd,
             selection = model,
             inheritedModel = inheritedModel,
             inheritLabel = inheritLabel,
@@ -1978,6 +1993,7 @@ private fun ModelRow(
 @Composable
 private fun BoardModelPickerSheet(
     agent: String,
+    cwd: String,
     selection: String,
     inheritedModel: String?,
     inheritLabel: String,
@@ -1986,23 +2002,23 @@ private fun BoardModelPickerSheet(
     onDismiss: () -> Unit,
     onSelect: (String) -> Unit,
 ) {
-    var loading by remember(agent) { mutableStateOf(store != null && api != null && store.models[agent] == null) }
+    var loading by remember(agent, cwd) { mutableStateOf(store != null && api != null && store.launch(agent, cwd) == null) }
     var query by remember { mutableStateOf("") }
     var typing by remember { mutableStateOf(false) }
     var typed by remember { mutableStateOf("") }
-    LaunchedEffect(agent, store, api) {
-        if (store == null || api == null || store.models[agent] != null) {
+    LaunchedEffect(agent, cwd, store, api) {
+        if (store == null || api == null || store.launch(agent, cwd) != null) {
             loading = false
             return@LaunchedEffect
         }
         loading = true
         try {
-            store.loadModels(agent, api)
+            store.loadModels(agent, api, cwd)
         } finally {
             loading = false
         }
     }
-    val catalog = store?.models?.get(agent)
+    val catalog = store?.launch(agent, cwd)
     val searchable = catalog != null && (catalog.models.size > 12 || catalog.sections().size > 1)
     val sections = remember(catalog, query) { catalog?.sections(query) ?: emptyList() }
     val picked = BoardModelRules.normalize(selection)

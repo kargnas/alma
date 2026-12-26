@@ -6940,6 +6940,7 @@
             "allRead": "모두 확인했어요",
             "workingSection": "작업 중",
             "settled": "정리됨",
+            "newWorkspaceOn": "{{name}}에 새 워크스페이스",
             "groupByWorkspace": "워크스페이스별로 묶기",
             "groupByStatus": "상태별로 묶기",
             "wsStyle": "워크스페이스 스타일",
@@ -8241,7 +8242,10 @@
             "title": "질문",
             "raise": "예산 늘리기",
             "end": "여기서 종료",
-            "onceMore": "한 번 더"
+            "onceMore": "한 번 더",
+            "own": "직접 답변 입력…",
+            "other": "기타…",
+            "close": "채팅에서 이미 답변함"
         },
         "feed": {
             "more": "이전 {{n}}개",
@@ -8296,6 +8300,7 @@
             "open": "전투 열기",
             "round": "라운드 {{n}}/{{of}}",
             "asks": "질문 {{n}}개",
+            "member": "{{name}} 질문",
             "commander": "커맨더"
         },
         "dock": {

@@ -48,7 +48,7 @@
 - 목적: 사용자가 앱을 한국어로 쓴다. 용어와 문체는 [docs/translating.md](docs/translating.md)를 따른다.
 - 위치: 데스크톱과 웹 UI는 `shared/locales/ko.json`, iOS는 `ko.lproj`, 안드로이드는 `assets/l10n/ko*.strings`와 `res/values-ko`에 문장이 있다. 코드 안에 있는 단어 표, 날짜, 글꼴, 줄바꿈(`third_party/mygo/internal/text/lang.go`의 `keepHangulWords`), 서버의 알림 문구도 한국어를 함께 다룬다.
 - 원본을 합친 뒤: 원본이 추가한 문장은 한국어가 없으므로 아래 검사가 빠진 키를 알려 준다. 그 문장을 번역하고 `sh desktop-native/scripts/sync-locales.sh`를 실행한다. 원본이 언어별 분기(`"zh"`, `"ja"`)를 새로 만들었으면 한국어도 넣는다.
-- 원본 검색(2026-12-26): 두 저장소에서 "korean", "ko.json"을, `yetone/alma-releases`에서 "한국어"도 찾았고 결과가 없었다.
+- 원본 PR: [yetone/alma#260](https://github.com/yetone/alma/pull/260). 원본이 머지하면 다음에 원본을 합칠 때 이 항목을 지운다. 그때까지 포크의 `feat/korean-ui`와 `assets/korean-ui` 브랜치를 지우지 않는다. PR과 그 그림이 이 브랜치에 있다.
 - 확인: `(cd desktop-native && go test ./internal/i18n && go test ./internal/app -run Korean) && (cd android-native && ./gradlew :app:testDebugUnitTest --tests '*L10nTest*')`가 0으로 끝난다.
 
 ### 포크 전용 파일

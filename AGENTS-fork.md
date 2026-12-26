@@ -16,7 +16,7 @@
 - 원본 저장소에는 PR, 이슈, 댓글을 올리지 않는다. `gh`는 기본으로 원본을 고르므로 항상 `--repo kargnas/alma`를 붙인다.
 - 이 저장소는 공개다. 커밋 이메일은 계정의 GitHub `noreply` 주소를 쓴다. 기기 이름, 내부 주소, 폰 정보, 키의 값은 커밋과 문서에 적지 않는다.
 - GitHub 웹이나 API로 머지하면 계정의 공개 이메일이 머지 커밋에 남는다. 머지 커밋은 로컬에서 만들어 push한다.
-- 포크만의 변경은 설치와 유지에 필요한 것으로 한정한다.
+- 포크만의 변경은 설치와 유지에 필요한 것과 사용자가 요청한 수정으로 한정한다.
 
 ## 원본과 다른 부분
 
@@ -42,6 +42,13 @@
 - 위치: `app/RootView.kt`의 `UpdateNote()` 호출과 `settings/SettingsView.kt`의 `UpdateRow()` 호출, "Download updates on Wi-Fi" 행이 없다. 함수 본문은 원본을 합칠 때 충돌이 적도록 그대로 둔다.
 - 원본 검색(2026-12-26): 맥 앱 항목과 같다.
 - 확인: 릴리스 APK를 만든 뒤 `unzip -p android-native/app/build/outputs/apk/release/app-release.apk 'classes*.dex' | grep -ac 'api.github.com/repos/yetone/alma-releases'`가 0을 출력한다.
+
+### 맥 앱에서 한글을 지울 때 입력기가 Backspace를 먼저 받는다
+
+- 목적: 터미널에서 자모 하나만 남았을 때 Backspace 한 번으로 지우고, 작성창에서 완성된 글자를 자모 하나씩 지운다. 원본이 yetone/alma#257을 머지하거나 `third_party/mygo`가 egoist/mygo#2100을 포함하면 원본 코드로 바꾸고 이 항목을 지운다.
+- 위치: `desktop-native/third_party/mygo/internal/darwin/surface.go`의 `keyDown:`과 `doCommandBySelector:`, `surface_input.go`의 `interpretKeys`. egoist/mygo#1404와 #2100을 옮긴 것이다.
+- 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "korean backspace", "hangul", "korean IME", "한글"을 찾았고 관련 이슈와 PR이 없었다. `egoist/mygo`에서 이슈 #2098과 위의 두 PR을 찾았다. 사용자의 지시로 원본에 yetone/alma#257을 올렸다.
+- 확인: `(cd desktop-native/third_party/mygo && go test -count=1 -run TestKoreanBackspace ./internal/darwin)`이 0으로 끝난다.
 
 ### 포크 전용 파일
 

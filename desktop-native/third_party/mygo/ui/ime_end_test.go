@@ -3,6 +3,8 @@ package ui
 import (
 	"slices"
 	"testing"
+
+	"github.com/egoist/mygo/internal/platform"
 )
 
 // The content ends a composition itself when something other than the input
@@ -115,5 +117,33 @@ func TestEmptyCompositionKeepsSelection(t *testing.T) {
 	tt.Frame()
 	if value != "안녕" {
 		t.Fatalf("left %q", value)
+	}
+}
+
+// Korean is also typed without a composition, each letter replacing the
+// syllable before the caret. Undo takes the typing back, not a letter of a
+// syllable at a time.
+func TestKoreanTypingUndoes(t *testing.T) {
+	value := "가 "
+	tt := NewTester(func(c *Context) { TextInput(c, &value).Label("field").Width(200) }, 400, 300)
+	tt.Frame()
+	if err := tt.Click("field"); err != nil {
+		t.Fatal(err)
+	}
+	tt.Key(0, KeyEnd)
+	for _, s := range []struct {
+		text     string
+		from, to int
+	}{{"ㅇ", 2, 2}, {"아", 2, 3}, {"안", 2, 3}, {"ㄴ", 3, 3}, {"녀", 3, 4}, {"녕", 3, 4}} {
+		tt.send(platform.SurfaceEvent{Kind: platform.TextInput, Text: s.text, Replace: s.from != s.to, From: s.from, To: s.to})
+	}
+	tt.Frame()
+	if value != "가 안녕" {
+		t.Fatalf("typed %q", value)
+	}
+	tt.Command("undo")
+	tt.Frame()
+	if value != "가 " {
+		t.Fatalf("undo left %q", value)
 	}
 }

@@ -499,6 +499,10 @@ internal fun BoardScreen(
             openCard, d.board, snapshot, store, api,
             onDismiss = { ui.open = null },
             save = { fields -> call("Couldn't save the card") { a -> landed(a.updateCard(openCard.id, fields)) } },
+            saveNow = { fields ->
+                val a = api ?: throw me.yetone.alma.relay.RelayError.NotConnected()
+                landed(a.updateCard(openCard.id, fields))
+            },
             move = { to -> move(openCard, to) },
             start = { call("Couldn't start the card") { a -> landed(a.runCard(openCard.id)) } },
             send = { text ->
@@ -1019,6 +1023,7 @@ private fun CardSheet(
     api: AlmaApi?,
     onDismiss: () -> Unit,
     save: (Map<String, Any?>) -> Unit,
+    saveNow: suspend (Map<String, Any?>) -> Unit,
     move: (BoardColumn) -> Unit,
     start: () -> Unit,
     send: suspend (String) -> Unit,
@@ -1057,6 +1062,10 @@ private fun CardSheet(
         val ag = BoardModelRules.effectiveAgent(agent, board?.agent)
         val lv = keptEffort(effort, store?.models?.get(ag), BoardModelRules.normalize(model) ?: BoardModelRules.inheritedModel(agent, board))
         if (lv != (card.reasoningEffort ?: "")) put("reasoningEffort", lv.ifEmpty { null })
+    }
+
+    suspend fun saveChanges() {
+        changes().takeIf { it.isNotEmpty() }?.let { saveNow(it) }
     }
 
     fun close() {
@@ -1190,8 +1199,8 @@ private fun CardSheet(
             val canCreateIssue = issue == null && createIssue != null
             if (canCreateIssue || addToProject != null) {
                 IosSection {
-                    if (canCreateIssue) CardAction("Create Issue", "plus", card.id, last = addToProject == null) { createIssue?.invoke() }
-                    if (addToProject != null) CardAction("Add to Project", "plus.square", card.id, last = true) { addToProject() }
+                    if (canCreateIssue) CardAction("Create Issue", "plus", card.id, last = addToProject == null) { saveChanges(); createIssue?.invoke() }
+                    if (addToProject != null) CardAction("Add to Project", "plus.square", card.id, last = true) { saveChanges(); addToProject() }
                 }
             }
             IosSection {

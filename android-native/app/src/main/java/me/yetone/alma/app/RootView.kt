@@ -76,7 +76,6 @@ fun RootView(app: AppModel) {
                 ReconnectingNote(app)
                 LocalRouteNote(app)
                 HerdrClosedNote(app)
-                UpdateNote()
                 me.yetone.alma.settings.DesktopUpdateNote(app, noteEnter, noteExit)
             }
             // Fullscreen landscape Markdown table viewer: mounted above ThreadsView

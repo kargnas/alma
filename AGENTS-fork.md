@@ -12,7 +12,7 @@
 
 ## 하지 않는 것
 
-- CLAUDE.md의 "Releasing"은 원본 관리자용이다. 포크에서는 `version`을 올리지 않고 태그와 릴리스를 만들지 않는다. `v*` 태그를 push하면 원본의 배포 워크플로가 실행된다.
+- CLAUDE.md의 "Releasing"은 원본 관리자용이다. 포크에서는 `version`을 올리지 않고 태그와 릴리스를 만들지 않는다. `v*` 태그를 push하면 `release.yml`이 원본의 릴리스 저장소에 배포를 요청한다.
 - 원본 저장소에는 PR, 이슈, 댓글을 올리지 않는다. `gh`는 기본으로 원본을 고르므로 항상 `--repo kargnas/alma`를 붙인다.
 - 이 저장소는 공개다. 커밋 이메일은 계정의 GitHub `noreply` 주소를 쓴다. 기기 이름, 내부 주소, 폰 정보, 키의 값은 커밋과 문서에 적지 않는다.
 - GitHub 웹이나 API로 머지하면 계정의 공개 이메일이 머지 커밋에 남는다. 머지 커밋은 로컬에서 만들어 push한다.
@@ -34,7 +34,7 @@
 - 목적: 서명이 다른 원본 앱 `me.yetone.alma`를 지우지 않고 나란히 설치한다. 이름이 달라야 홈 화면에서 구별된다.
 - 위치: `android-native/app/build.gradle.kts`의 `applicationId`, `google-services.json`의 `package_name`, `src/main/res/xml/shortcuts.xml`의 `targetPackage` 두 곳, `src/main/AndroidManifest.xml`의 `android:label` 네 곳. 코드의 패키지 이름(`namespace`)은 원본 그대로다.
 - 원본 검색(2026-12-26): 두 저장소에서 "applicationId"를 찾았고 결과가 없었다.
-- 확인: `! timeout 10s grep -rnE 'applicationId = "me\.|"package_name": "me\.|targetPackage="me\.|label="Alma"' android-native/app/build.gradle.kts android-native/app/google-services.json android-native/app/src/main/AndroidManifest.xml android-native/app/src/main/res/xml`가 0으로 끝난다.
+- 확인: `(cd android-native/app && timeout 10s grep -cE '"as\.kargn\.alma"|label="Alma Fork"' build.gradle.kts google-services.json src/main/AndroidManifest.xml src/main/res/xml/shortcuts.xml)`이 차례로 1, 1, 4, 2를 출력한다.
 
 ### 안드로이드 앱은 스스로 업데이트하지 않는다
 
@@ -64,6 +64,7 @@ Apple Silicon 맥, Xcode, Go, pnpm 10, Node 22가 필요하다. Node 26에서는
 ```sh
 export PATH="$HOME/.nvm/versions/node/v22.23.4/bin:$PATH" ALMA_SKIP_NOTARIZE=1
 export ALMA_MAC_SIGN_IDENTITY="$(security find-identity -v -p codesigning | sed -nE 's/.*"(Apple Development: [^"]+)".*/\1/p' | head -1)"
+: "${ALMA_MAC_SIGN_IDENTITY:?}"
 pnpm install --frozen-lockfile
 desktop-native/scripts/package.sh -rebuild-server -skip-feed -self-test
 scripts/fork/install-mac.sh desktop-native/build/package/app/darwin-arm64/Alma.app <ssh 대상>
@@ -71,10 +72,11 @@ scripts/fork/install-mac.sh desktop-native/build/package/app/darwin-arm64/Alma.a
 
 - 개인 팀의 Apple Development 인증서로만 서명한다. 회사 인증서는 쓰지 않는다. 같은 인증서로 서명해야 사용자가 허용한 키체인과 권한이 다음 빌드에도 남는다. ad hoc 서명은 빌드할 때마다 다시 묻는다.
 - 번들 ID는 원본과 같은 `com.yetone.alma`를 유지한다. 저장된 비밀 값을 여는 키가 키체인에 번들 ID 이름으로 들어 있어, ID를 바꾸면 그 값을 열 수 없다.
-- 설치 스크립트는 서명과 CDHash를 확인하고, Alma가 켜져 있으면 아무것도 바꾸지 않고 끝난다. 이전 앱, 적용되지 않은 업데이트, 데이터 폴더는 대상 맥의 `~/backups/alma-<날짜>/`에 둔다. 교체에 실패하면 이전 앱을 되돌린다.
+- 설치 스크립트는 서명과 CDHash를 확인하고, Alma가 켜져 있으면 앱을 바꾸지 않고 끝난다. 이전 앱, 적용되지 않은 업데이트, 데이터 폴더는 대상 맥의 `~/backups/alma-<날짜>/`에 둔다. 교체에 실패하면 이전 앱을 되돌린다.
+- 앱을 꺼도 켜져 있다고 나오면 Alma의 백그라운드 서버가 돌고 있는 것이다. 사용자에게 확인한 뒤 그 맥에서 `launchctl bootout gui/$(id -u)/com.yetone.alma.server`로 끈다.
 - 원본 서명 앱을 포크 앱으로 처음 바꾸면 첫 실행 때 키체인 창이 한 번 뜬다. 사용자가 맥 로그인 암호를 넣고 "항상 허용"을 눌러야 한다. 8초 안에 답하지 않으면 서버가 키 없이 시작하므로 앱을 한 번 껐다 켜야 비밀 값이 열린다.
 
-설치한 맥에서 확인한다. 세 값이 빌드한 앱과 같아야 한다.
+설치한 맥에서 확인한다. 앞의 두 줄은 빌드한 앱에서 돌린 결과와 같아야 한다.
 
 ```sh
 codesign --verify --deep --strict /Applications/Alma.app && codesign -dvvv /Applications/Alma.app 2>&1 | grep -E '^(Identifier|CDHash|TeamIdentifier)='
@@ -82,11 +84,18 @@ plutil -extract CFBundleShortVersionString raw /Applications/Alma.app/Contents/I
 ls /Applications/Alma.app/Contents/Resources/app-update.yml   # 없어야 한다
 ```
 
-되돌릴 때는 Alma를 끄고, 설치한 맥에서 백업 폴더의 앱을 제자리에 옮긴다. 데이터는 새 버전이 저장한 내용이 문제일 때만 `home/` 아래 폴더를 제자리에 복사한다. 복사하면 그 뒤에 쌓인 대화가 사라진다.
+되돌릴 때는 Alma를 끄고, 설치한 맥에서 백업한 앱을 제자리에 옮긴다.
 
 ```sh
 b=~/backups/alma-<날짜>
-mv /Applications/Alma.app "$b/Alma.app.fork" && mv "$b/Alma.app.bak" /Applications/Alma.app
+[ -d "$b/Alma.app.bak" ] && mv /Applications/Alma.app "$b/Alma.app.fork" && mv "$b/Alma.app.bak" /Applications/Alma.app
+```
+
+데이터는 새 버전이 저장한 내용이 문제일 때만 되돌린다. 백업한 뒤에 쌓인 대화가 사라지므로 사용자에게 먼저 묻는다. 지금 폴더를 먼저 치우고 복사해야 한다. 그대로 덮어쓰면 남은 데이터베이스 기록이 섞인다.
+
+```sh
+d="Library/Application Support/alma"
+mv ~/"$d" "$b/alma.after" && cp -cRp "$b/home/$d" ~/"$d"
 ```
 
 ## 안드로이드 앱 빌드와 설치

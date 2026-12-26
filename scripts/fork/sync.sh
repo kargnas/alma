@@ -51,8 +51,8 @@ busy() {
 
 sync() {
 	local tag release before files
-	[ "$(git branch --show-current)" = fork ] || fail "$PWD가 fork 브랜치가 아니다"
-	[ -z "$(git status --porcelain)" ] || fail "$PWD에 커밋하지 않은 변경이 있다"
+	[ "$(git branch --show-current)" = fork ] || fail "${PWD}가 fork 브랜치가 아니다"
+	[ -z "$(git status --porcelain)" ] || fail "${PWD}에 커밋하지 않은 변경이 있다"
 	git remote set-url --push upstream DISABLED
 	git fetch -q origin || fail "포크를 받지 못했다"
 	git fetch -q --no-tags upstream main || fail "원본을 받지 못했다"

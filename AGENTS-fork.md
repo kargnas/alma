@@ -97,19 +97,30 @@
 
 - `AGENTS-fork.md`와 `scripts/fork/`는 원본에 없다. `AGENTS.md`와 `CLAUDE.md`의 둘째 줄이 이 문서를 가리킨다.
 - 확인: `timeout 10s grep -c AGENTS-fork.md AGENTS.md CLAUDE.md`가 파일마다 1을 출력한다.
+- `scripts/fork/sync.sh`나 `claude-edit.sh`를 고치면 `node --test scripts/fork/sync.test.mjs`를 돌린다. 임시 저장소와 가짜 명령을 쓰므로 실제 push와 설치는 일어나지 않는다.
 
 ## 원본 합치기
 
 운영 맥의 예약 작업이 `~/alma-fork`에서 `scripts/fork/sync.sh`를 실행한다. 이 폴더는 자동 작업 전용이므로 직접 수정하지 않는다. 스크립트는 다음을 차례로 한다.
 
 - 포크의 `main`을 `upstream/main`으로 fast-forward한다.
-- 최신 릴리스 태그가 `fork`에 없으면 병합한다. 충돌하거나 검사에 실패하면 되돌리고 실패로 끝난다. 통과하면 `fork`를 push한다.
+- 최신 릴리스 태그가 `fork`에 없으면 `~/alma-fork-worktrees/auto-sync`에 임시 worktree를 만들어 병합하고 확인한다. 충돌하거나 확인에 실패하면 아래 "자동 해결"을 한 번 시도한다. 확인을 통과한 커밋만 `fork`에 push하고, 실패하면 `fork`와 설치된 앱을 그대로 둔다.
 - 맥 앱에 들어가는 코드가 마지막 빌드와 다르면 새로 빌드한다.
 - `scripts/fork/install-local.sh`를 실행한다. 이 스크립트가 아래 "설치 시점"에 따라 앱을 바꾸고 다시 켠다.
 
 로그는 `~/Library/Logs/alma-fork/`에 있다. 안드로이드 앱, 운영 맥이 아닌 맥, 빠진 한국어 문장은 자동으로 처리하지 않는다.
 
-자동 병합이 실패했거나 사용자가 바로 맞추라고 하면 직접 합친다.
+### 자동 해결
+
+- `scripts/fork/claude-edit.sh`가 Claude Code를 비대화형으로 실행한다. Claude Code는 임시 worktree 안의 파일을 읽고 고치며 `git add`와 `git rm`만 할 수 있다. 커밋, push, 테스트 실행, 네트워크는 막혀 있다. 원본이 바꿀 수 있는 `CLAUDE.md`, 설정, hook은 불러오지 않는다. 권한을 늘리지 않는다.
+- 결과는 `sync.sh`의 `verify`가 확인한다. 새 충돌 표시가 없고, 릴리스 태그와 이전 `fork`가 모두 조상이고, 포크가 추가한 Go 테스트가 남아 있고, `scripts/fork/`와 이 문서가 그대로이고, `checks`가 통과해야 한다. `checks`는 안드로이드와 iOS 코드를 컴파일하지 않는다.
+- 같은 릴리스와 같은 `fork` 커밋은 한 번만 맡긴다. 기록은 `~/.local/state/alma-fork/auto-tried`에 있다. 로그인 만료처럼 코드와 관계없는 이유로 실패했으면 그 줄을 지워 다시 맡긴다.
+- 예약 작업의 제한 시간은 60분이다. 확인은 한 번에 10분, Claude Code는 20분으로 제한하므로 빌드에 약 20분이 남는다. 이 값을 늘릴 때는 합계를 다시 계산한다.
+- 성공하면 고친 파일이 결과 줄과 병합 커밋의 본문에 남고, 자세한 설명은 `claude-<태그>.log`에 남는다. 다음에 이 저장소에서 작업할 때 그 로그의 확인하지 못한 것과 지울 패치를 처리하고, `git show --remerge-diff <병합 커밋>`으로 고친 내용을 본다.
+
+### 직접 합치기
+
+자동 해결이 실패했거나 사용자가 바로 맞추라고 하면 직접 합친다. `fork`가 바뀌면 자동 작업은 다음 실행에서 이어 간다.
 
 1. `git fetch origin && git fetch --no-tags upstream`을 실행한다. `upstream`이 없으면 `git remote add upstream https://github.com/yetone/alma.git`으로 추가하고 `git remote set-url --push upstream DISABLED`로 push를 막는다.
 2. `origin/fork`에서 새 작업 브랜치를 만들고 릴리스 태그의 커밋을 `git merge --no-ff -m "chore: 원본 <태그> 병합"`으로 합친다. 충돌은 원본 수정 위에 포크의 동작을 옮겨 푼다. 충돌을 푼 뒤의 `git commit`은 커밋 훅에서 실패한다. 훅이 원본이 바꾼 TypeScript까지 검사하는데, 원본 코드에 린트 오류가 남아 있기 때문이다. 포크가 고친 파일에 오류가 없는지 확인하고 `HUSKY=0 git commit`으로 끝낸다.

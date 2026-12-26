@@ -1,4 +1,5 @@
 # AGENTS.md
+> **Fork (`kargnas/alma`):** read [AGENTS-fork.md](AGENTS-fork.md) before any work here. It wins over this file and CLAUDE.md where they differ.
 
 Read `CLAUDE.md`: it is the rulebook for every agent in this repository,
 not only Claude Code. The rule agents break most:

@@ -1,13 +1,43 @@
 import { databaseService, type Provider } from './database-sqlite';
 import { providerRegistry } from './plugins/providerRegistry';
 
-// Preferred tool models for each provider type (fast models that maintain quality)
-// These are exact model IDs or patterns - ordered by preference (cost-effective + fast first)
-const PREFERRED_TOOL_MODELS: Record<string, string[]> = {
-    openai: ['gpt-4o-mini', 'gpt-4o-mini-2024-07-18', 'gpt-4o', 'gpt-4o-2024-11-20'],
-    anthropic: ['claude-haiku-4-5-20251001', 'claude-3-5-haiku-20241022', 'claude-3-haiku-20240307'],
+const FALLBACK_TOOL_MODELS: Record<string, string[]> = {
+    openai: ['gpt-6-luna'],
+    anthropic: ['claude-haiku-5-5'],
     google: ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-exp', 'gemini-1.5-flash'],
 };
+
+const LUNA = /(?:^|\/)gpt-(\d{1,2})(?:[.-](\d{1,2}))?-luna(?:-latest|-\d{8}|-\d{4}-\d{2}-\d{2})?(?:\[1m\])?$/;
+const HAIKU = /(?:^|\/)claude-haiku-(\d{1,2})(?:[.-](\d{1,2}))?(?:-latest|-\d{8}|-\d{4}-\d{2}-\d{2})?(?:\[1m\])?$/;
+
+const SMALL_FAMILIES: Record<string, RegExp[]> = {
+    openai: [LUNA, HAIKU],
+    anthropic: [HAIKU, LUNA],
+    openrouter: [LUNA, HAIKU],
+    custom: [LUNA, HAIKU],
+};
+
+/**
+ * The highest version a provider lists of the first of its SMALL_FAMILIES it
+ * lists at all; the first listed wins a tie.
+ */
+function newestSmallModel(type: string, models: string[]): string | undefined {
+    for (const family of SMALL_FAMILIES[type] ?? []) {
+        let best: string | undefined;
+        let bestVersion = -1;
+        for (const id of models) {
+            const match = family.exec(id);
+            if (!match) continue;
+            const version = Number(match[1]) * 100 + Number(match[2] ?? 0);
+            if (version > bestVersion) {
+                best = id;
+                bestVersion = version;
+            }
+        }
+        if (best) return best;
+    }
+    return undefined;
+}
 
 // Provider type priority order for auto-detection (plugin providers are included via their SDK type)
 const PROVIDER_PRIORITY: Array<Provider['type'] | 'plugin'> = ['openai', 'anthropic', 'google', 'openrouter', 'custom', 'plugin'];
@@ -63,7 +93,8 @@ interface ExtendedProviderInfo {
     type: Provider['type'] | 'plugin';
     enabled: boolean;
     hasCredentials: boolean; // apiKey for DB providers, isAuthenticated for plugin providers
-    knownModels?: Set<string>; // enabled + listed model ids, only for a DB provider on a third-party base URL
+    officialBaseURL: boolean;
+    knownModels: string[]; // enabled + listed model ids of a DB provider
     sdkType?: 'openai' | 'openai-compatible' | 'google' | 'anthropic'; // SDK type for plugin providers
 }
 
@@ -79,13 +110,10 @@ export async function getAutoDetectedToolModel(): Promise<string | null> {
         type: p.type,
         enabled: p.enabled,
         hasCredentials: !!p.apiKey,
-        knownModels: isOfficialBaseURL(p.baseURL)
-            ? undefined
-            : new Set(
-                  [...(Array.isArray(p.models) ? p.models : []), ...(Array.isArray(p.availableModels) ? p.availableModels.map(m => m?.id) : [])].filter(
-                      (id): id is string => typeof id === 'string'
-                  )
-              ),
+        officialBaseURL: isOfficialBaseURL(p.baseURL),
+        knownModels: [...(Array.isArray(p.models) ? p.models : []), ...(Array.isArray(p.availableModels) ? p.availableModels.map(m => m?.id) : [])].filter(
+            (id): id is string => typeof id === 'string'
+        ),
     }));
 
     // Get plugin providers
@@ -98,6 +126,8 @@ export async function getAutoDetectedToolModel(): Promise<string | null> {
                 type: 'plugin' as const,
                 enabled: true, // Plugin providers are always enabled when registered
                 hasCredentials: isAuth,
+                officialBaseURL: true,
+                knownModels: [],
                 sdkType: registered.definition.sdkType ?? 'openai',
             };
         })
@@ -119,14 +149,15 @@ export async function getAutoDetectedToolModel(): Promise<string | null> {
     for (const provider of enabledProviders) {
         // For plugin providers, use their SDK type to find preferred models
         const providerTypeForModels = provider.type === 'plugin' ? provider.sdkType : provider.type;
-        const preferredModels = providerTypeForModels ? PREFERRED_TOOL_MODELS[providerTypeForModels] : undefined;
-        if (!preferredModels || preferredModels.length === 0) continue;
+        if (!providerTypeForModels) continue;
+        const known = provider.knownModels;
+        const newest = newestSmallModel(providerTypeForModels, known);
+        const preferredModels = newest ? [newest] : (FALLBACK_TOOL_MODELS[providerTypeForModels] ?? []);
 
         // An OpenAI-type provider pointed at another vendor (GLM, a proxy…)
-        // doesn't serve gpt-4o-mini: on a third-party base URL, only pick a
-        // preferred model its model list actually has, else skip it.
-        const known = provider.knownModels;
-        const toolModel = known && known.size > 0 ? preferredModels.find(m => known.has(m)) : preferredModels[0];
+        // may not serve OpenAI's models: on a third-party base URL, only pick
+        // a preferred model its model list actually has, else skip it.
+        const toolModel = provider.officialBaseURL || known.length === 0 ? preferredModels[0] : preferredModels.find(m => known.includes(m));
         if (!toolModel) continue;
         return `${provider.id}:${toolModel}`;
     }

@@ -15,6 +15,8 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 
@@ -27,10 +29,27 @@ import (
 // Group is the route group's kill-switch name.
 const Group = "tool-model"
 
-var preferred = map[string][]string{
-	"openai":    {"gpt-4o-mini", "gpt-4o-mini-2024-07-18", "gpt-4o", "gpt-4o-2024-11-20"},
-	"anthropic": {"claude-haiku-4-5-20251001", "claude-3-5-haiku-20241022", "claude-3-haiku-20240307"},
+var fallbackModels = map[string][]string{
+	"openai":    {"gpt-6-luna"},
+	"anthropic": {"claude-haiku-5-5"},
 	"google":    {"gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-exp", "gemini-1.5-flash"},
+}
+
+const (
+	familyVersion = `(\d{1,2})(?:[.-](\d{1,2}))?`
+	familySuffix  = `(?:-latest|-\d{8}|-\d{4}-\d{2}-\d{2})?(?:\[1m\])?$`
+)
+
+var (
+	luna  = lazyre.New(`(?:^|/)gpt-` + familyVersion + `-luna` + familySuffix)
+	haiku = lazyre.New(`(?:^|/)claude-haiku-` + familyVersion + familySuffix)
+)
+
+var smallFamilies = map[string][]*lazyre.Regexp{
+	"openai":     {luna, haiku},
+	"anthropic":  {haiku, luna},
+	"openrouter": {luna, haiku},
+	"custom":     {luna, haiku},
 }
 
 var priority = []string{"openai", "anthropic", "google", "openrouter", "custom", "plugin"}
@@ -293,7 +312,11 @@ func autoDetect(providers []provider) (model any, decided, pluginsNext bool) {
 		}
 	}
 	for _, p := range sorted {
-		pref := preferred[p.typ]
+		known := knownModels(p)
+		pref := fallbackModels[p.typ]
+		if newest := newestSmallModel(p.typ, known); newest != "" {
+			pref = []string{newest}
+		}
 		if len(pref) == 0 {
 			continue
 		}
@@ -302,18 +325,13 @@ func autoDetect(providers []provider) (model any, decided, pluginsNext bool) {
 			return nil, false, false
 		}
 		var pick string
-		if isOfficial {
+		if isOfficial || len(known) == 0 {
 			pick = pref[0]
 		} else {
-			known := knownModels(p)
-			if len(known) == 0 {
-				pick = pref[0]
-			} else {
-				for _, m := range pref {
-					if known[m] {
-						pick = m
-						break
-					}
+			for _, m := range pref {
+				if slices.Contains(known, m) {
+					pick = m
+					break
 				}
 			}
 		}
@@ -325,13 +343,36 @@ func autoDetect(providers []provider) (model any, decided, pluginsNext bool) {
 	return nil, false, true
 }
 
+// newestSmallModel is the highest version a provider lists of the first of
+// its smallFamilies it lists at all; the first listed wins a tie.
+func newestSmallModel(typ string, known []string) string {
+	for _, family := range smallFamilies[typ] {
+		best, bestVersion := "", -1
+		for _, id := range known {
+			m := family.FindStringSubmatch(id)
+			if m == nil {
+				continue
+			}
+			major, _ := strconv.Atoi(m[1])
+			minor, _ := strconv.Atoi(m[2])
+			if version := major*100 + minor; version > bestVersion {
+				best, bestVersion = id, version
+			}
+		}
+		if best != "" {
+			return best
+		}
+	}
+	return ""
+}
+
 // knownModels is the string ids of models and availableModels[].id.
-func knownModels(p provider) map[string]bool {
-	known := map[string]bool{}
+func knownModels(p provider) []string {
+	var known []string
 	if arr, ok := p.models.([]any); ok {
 		for _, m := range arr {
 			if s, ok := m.(string); ok {
-				known[s] = true
+				known = append(known, s)
 			}
 		}
 	}
@@ -339,7 +380,7 @@ func knownModels(p provider) map[string]bool {
 		for _, m := range arr {
 			if o, ok := jsonx.AsObject(m); ok {
 				if s, ok := o.Val("id").(string); ok {
-					known[s] = true
+					known = append(known, s)
 				}
 			}
 		}

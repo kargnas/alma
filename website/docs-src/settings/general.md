@@ -37,9 +37,9 @@ Alma asks the tool model for as little reasoning as its provider allows: low eff
 
 With no Tool Model set, Alma picks one from your enabled providers that have a key or sign-in:
 
-1. It tries OpenAI, then Anthropic, then Google providers. Plugin providers count by the API they use.
-2. It takes the provider's first preferred model: `gpt-4o-mini`, `claude-haiku-4-5`, or `gemini-2.5-flash`.
-3. A provider with a custom base URL is used only if its model list has a preferred model.
+1. It tries OpenAI, then Anthropic, Google, OpenRouter, and custom providers. Plugin providers come last and count by the API they use.
+2. It takes the newest GPT Luna in the provider's model list, or the newest Claude Haiku if there is no Luna. Anthropic providers try Haiku first. Google providers use `gemini-2.5-flash`.
+3. A provider with a custom base URL is used only if its model list has one of these models.
 
 If nothing matches, there is no tool model. Auto mode then uses the everyday tools, and Bash commands ask before running. The detected model is marked **Recommended** in the picker. After picking a model yourself, click ↺ on that row, or **Pick automatically** at the top of the list, to go back to it.
 

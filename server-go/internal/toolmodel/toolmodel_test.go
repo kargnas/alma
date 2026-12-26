@@ -45,22 +45,58 @@ func TestAutoDetect(t *testing.T) {
 	db.Exec(`INSERT INTO providers (id, type, api_key, created_at, enabled) VALUES ('off', 'openai', 'k', '2024-01-03', 0)`)
 	db.Exec(`INSERT INTO providers (id, type, api_key, created_at) VALUES ('nokey', 'openai', '', '2024-01-04')`)
 	db.Exec(`INSERT INTO providers (id, type, api_key, base_url, models, created_at) VALUES ('glm', 'openai', 'k', 'https://open.bigmodel.cn/api', '["glm-4"]', '2024-01-05')`)
-	if got := jsonx.MarshalString(routetest.Obj(t, reg, "GET", "/api/tool-model/memory", "", 200)); got != `{"model":"ant:claude-haiku-4-5-20251001","isAutoDetected":true}` {
+	if got := jsonx.MarshalString(routetest.Obj(t, reg, "GET", "/api/tool-model/memory", "", 200)); got != `{"model":"ant:claude-haiku-5-5","isAutoDetected":true}` {
 		t.Fatal(got)
 	}
-	db.Exec(`INSERT INTO providers (id, type, api_key, base_url, models, available_models, created_at) VALUES ('px', 'openai', 'k', 'http://proxy:8080/v1', '["x"]', '[{"id":"gpt-4o"}]', '2024-01-01')`)
-	if got := jsonx.MarshalString(routetest.Obj(t, reg, "GET", "/api/tool-model", "", 200)); got != `{"model":"px:gpt-4o","isAutoDetected":true}` {
+	db.Exec(`INSERT INTO providers (id, type, api_key, base_url, models, available_models, created_at) VALUES ('px', 'openai', 'k', 'http://proxy:8080/v1', '["x"]', '[{"id":"gpt-6-luna"}]', '2024-01-01')`)
+	if got := jsonx.MarshalString(routetest.Obj(t, reg, "GET", "/api/tool-model", "", 200)); got != `{"model":"px:gpt-6-luna","isAutoDetected":true}` {
 		t.Fatal(got)
 	}
 	// G421: a URL this port does not parse but whose host cannot be an
 	// official one is third-party, as new URL makes it.
 	db.Exec(`INSERT INTO providers (id, type, api_key, base_url, created_at) VALUES ('odd', 'openai', 'k', 'https://user@host', '2024-01-09')`)
-	if got := jsonx.MarshalString(routetest.Obj(t, reg, "GET", "/api/tool-model", "", 200)); got != `{"model":"odd:gpt-4o-mini","isAutoDetected":true}` {
+	if got := jsonx.MarshalString(routetest.Obj(t, reg, "GET", "/api/tool-model", "", 200)); got != `{"model":"odd:gpt-6-luna","isAutoDetected":true}` {
 		t.Fatal(got)
 	}
 	db.Exec(`INSERT INTO providers (id, type, api_key, base_url, created_at) VALUES ('odd2', 'openai', 'k', 'https://user@api.openai.com', '2024-01-10')`)
 	if _, err := routetest.Do(t, reg, "GET", "/api/tool-model", ""); !errors.Is(err, httpx.ErrDefer) || httpx.DeferWhy(err) != "base URL Go cannot parse" {
 		t.Fatalf("unparsed base URL that may be official must defer: %v", err)
+	}
+}
+
+// TestNewestSmallModel: the same cases as electron/tool-model.test.ts.
+func TestNewestSmallModel(t *testing.T) {
+	for _, c := range []struct {
+		name, typ, baseURL, models, want string
+	}{
+		{"newest version wins", "openai", "", `["gpt-5.6-luna","gpt-6-luna","gpt-6.1-luna","gpt-6.3-astra"]`, `"p:gpt-6.1-luna"`},
+		{"two-digit minor", "openai", "", `["gpt-6.10-luna","gpt-6.9-luna"]`, `"p:gpt-6.10-luna"`},
+		{"a date is not a version", "anthropic", "", `["claude-haiku-5-20270101","claude-haiku-5-5"]`, `"p:claude-haiku-5-5"`},
+		{"dotted and dated ids", "anthropic", "", `["claude-haiku-4-5-20251001","claude-haiku-5.5"]`, `"p:claude-haiku-5.5"`},
+		{"proxy prefix and 1M suffix", "anthropic", "http://proxy:1/v1", `["claude-openai/gpt-6-luna[1m]","claude-haiku-5-5[1m]"]`, `"p:claude-haiku-5-5[1m]"`},
+		{"Luna before Haiku", "custom", "http://proxy:1/v1", `["auto/claude-haiku-5-5","zgap/openai/gpt-6-luna"]`, `"p:zgap/openai/gpt-6-luna"`},
+		{"Haiku without Luna", "openrouter", "https://openrouter.ai/api/v1", `["anthropic/claude-haiku-5.5","openai/gpt-6.2-sol"]`, `"p:anthropic/claude-haiku-5.5"`},
+		{"first listed wins a tie", "custom", "http://proxy:1/v1", `["auto/claude-haiku-5-5","claude/claude-haiku-5-5"]`, `"p:auto/claude-haiku-5-5"`},
+		{"other variants are not the model", "custom", "http://proxy:1/v1", `["x/gpt-6-luna-uncensored","my-gpt-6-luna"]`, `null`},
+		{"custom provider without a list", "custom", "http://proxy:1/v1", `[]`, `null`},
+		{"official provider without a list", "openai", "", `[]`, `"p:gpt-6-luna"`},
+		{"Google keeps its list", "google", "http://proxy:1/v1", `["gemini-2.0-flash","gemini-2.5-flash"]`, `"p:gemini-2.5-flash"`},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			_, db := setup(t)
+			SetPluginsEmpty(func() bool { return true })
+			t.Cleanup(func() { SetPluginsEmpty(nil) })
+			if _, err := db.Exec(`INSERT INTO providers (id, type, api_key, base_url, models, created_at) VALUES ('p', ?, 'k', ?, ?, '2026-01-01')`, c.typ, c.baseURL, c.models); err != nil {
+				t.Fatal(err)
+			}
+			res, err := Resolve(db, false)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, want := jsonx.MarshalString(res), `{"model":`+c.want+`,"isAutoDetected":true}`; got != want {
+				t.Errorf("got %s, want %s", got, want)
+			}
+		})
 	}
 }
 

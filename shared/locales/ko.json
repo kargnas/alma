@@ -355,7 +355,7 @@
             "close": "스태시 닫기",
             "restore": "스태시한 메시지 복원",
             "delete": "스태시한 메시지 삭제",
-            "emptyHint": "아직 스태시한 메시지가 없어요. Composer에 메시지가 있을 때 {{key}} 키를 누르면 스태시해요."
+            "emptyHint": "아직 스태시한 메시지가 없어요. composer에 메시지가 있을 때 {{key}} 키를 누르면 스태시해요."
         },
         "continueTurnMessage": "계속",
         "enterToContinue": "Enter를 눌러 계속하거나 메시지를 입력하세요",
@@ -427,14 +427,14 @@
         "generationError": "생성 오류",
         "stopGeneration": "생성 중지",
         "steer": "Steer",
-        "steerGeneration": "지금 보내기 — 진행 중인 답변을 Steer해요",
+        "steerGeneration": "지금 보내기 — 진행 중인 답변을 steer해요",
         "steeringStatus": {
             "queued": "받음 · 모델 대기 중",
             "delivered": "모델에 보냄",
             "dropped": "중지됨 · 모델에 보내지 않음",
             "stoppedTitle": "생성을 중지했어요",
-            "stoppedUnprocessed_one": "Steer 메시지 1개가 모델에 전달되지 않았어요",
-            "stoppedUnprocessed_other": "Steer 메시지 {{count}}개가 모델에 전달되지 않았어요",
+            "stoppedUnprocessed_one": "steer 메시지 1개가 모델에 전달되지 않았어요",
+            "stoppedUnprocessed_other": "steer 메시지 {{count}}개가 모델에 전달되지 않았어요",
             "sendNow": "모델에 보내기"
         },
         "compose": "작성",
@@ -503,7 +503,7 @@
             "files": "개 파일",
             "clickToEdit": "클릭하여 편집",
             "steerHint": "Steer — 진행 중인 답변에 이 메시지를 바로 넣어요",
-            "steerError": "진행 중인 답변을 Steer하지 못했어요"
+            "steerError": "진행 중인 답변을 steer하지 못했어요"
         },
         "renderFailed": {
             "title": "이 메시지를 표시할 수 없어요.",
@@ -987,7 +987,7 @@
             "auto": "자동"
         },
         "queueMessage": "메시지를 큐에 추가",
-        "queueMessageHint": "큐에 추가 — Steer로 이번 turn에 보내거나, turn이 끝난 뒤 실행되게 두세요",
+        "queueMessageHint": "큐에 추가 — steer로 이번 turn에 보내거나, turn이 끝난 뒤 실행되게 두세요",
         "permissionRequest": "권한 요청",
         "systemNote": "시스템 메모",
         "dropFilesHere": "여기에 파일을 놓으세요",
@@ -2582,7 +2582,7 @@
             },
             "modelPicker": {
                 "label": "모델 선택",
-                "description": "Composer의 모델 메뉴를 열어요"
+                "description": "composer의 모델 메뉴를 열어요"
             },
             "reasoningEffort": {
                 "label": "Reasoning Effort",
@@ -2610,7 +2610,7 @@
             },
             "workspacePicker": {
                 "label": "프로젝트 선택",
-                "description": "Composer의 프로젝트 선택기를 열어요"
+                "description": "composer의 프로젝트 선택기를 열어요"
             },
             "copyPRNumber": {
                 "label": "PR 번호 복사",
@@ -2622,7 +2622,7 @@
             },
             "focusInput": {
                 "label": "Composer로 이동",
-                "description": "커서를 채팅의 Composer로 옮겨요"
+                "description": "커서를 채팅의 composer로 옮겨요"
             },
             "newWindow": {
                 "label": "새 창",
@@ -2650,7 +2650,7 @@
             },
             "sideChat": {
                 "label": "사이드챗",
-                "description": "열린 채팅의 컨텍스트를 가지고 옆 Pane에서 다른 질문을 해요"
+                "description": "열린 채팅의 컨텍스트를 가지고 옆 pane에서 다른 질문을 해요"
             },
             "runAction": {
                 "label": "작업 실행",
@@ -3150,7 +3150,7 @@
             "customAdd": "추가",
             "description": "image-gen skill(alma image generate / edit)이 사용할 모델이에요 — Gemini와 OpenAI 호환 provider(GPT Image, DALL·E…)의 모델을 쓸 수 있어요. 메시지에서 다른 모델을 지정하지 않으면 여기서 고른 모델로 생성해요. 자동으로 두면 활성화한 모델 중에서 Alma가 골라요.",
             "aspectRatio": "가로세로 비율",
-            "aspectRatioDescription": "생성하는 이미지의 기본 비율이에요. Composer에서도 바꿀 수 있어요."
+            "aspectRatioDescription": "생성하는 이미지의 기본 비율이에요. composer에서도 바꿀 수 있어요."
         },
         "translateTo": {
             "title": "번역할 언어",
@@ -3327,7 +3327,7 @@
             "helperUnreachable": "Computer Use 헬퍼에 연결할 수 없어요: {{error}}",
             "none": "없음",
             "heroTitle": "Appshot으로 맨 앞 창을 Alma에 보여 주세요",
-            "heroDesc1": "Appshot은 맨 앞 창을 캡처해 채팅 Composer에 첨부해요. 화면에 보이는 픽셀과 손쉬운 사용 텍스트 개요를 모두 담아요. 어느 앱에서든 ",
+            "heroDesc1": "Appshot은 맨 앞 창을 캡처해 채팅 composer에 첨부해요. 화면에 보이는 픽셀과 손쉬운 사용 텍스트 개요를 모두 담아요. 어느 앱에서든 ",
             "heroDescStrong": "양쪽 ⌘ 키를 함께 누르거나",
             "heroDesc2": " 보조 키를 빠르게 두 번 누르세요. 스냅샷이 첨부된 상태로 Alma가 앞으로 나와요. AX 텍스트는 메시지에 보이지 않게 담겨서 모델이 창의 전체 맥락을 볼 수 있어요.",
             "unsupportedNotice": "Appshot을 쓰려면 macOS가 필요하고, Alma Computer Use 헬퍼에 손쉬운 사용 + 화면 기록 권한이 있어야 해요. Computer Use 설정에서 권한을 허용한 다음 여기로 돌아와 단축키를 켜세요.",
@@ -5100,7 +5100,7 @@
             "emptyIntro": "항목을 어떻게 채울지, 경계가 무슨 뜻인지 묻거나 붙여넣을 문구를 부탁하세요. 상담 도우미는 저장된 카드와 저장하지 않은 초안, 여기에서 고를 수 있는 모든 옵션을 볼 수 있어요.",
             "emptyIntroNew": "새 프로젝트인가요? 아래에 이 폴더의 용도를 적고 \"카드 초안 작성\"을 누르세요. Alma가 이 대화를 바탕으로 초안을 만들고, 수락하기 전에는 아무것도 저장하지 않아요. 항목을 어떻게 채울지 물어봐도 돼요.",
             "draft": "카드 초안 작성",
-            "draftTitle": "이 상담과 Composer의 내용을 카드 초안으로 만들어요. 초안은 대기 중인 제안으로 표시되고, 수락하기 전에는 아무것도 저장되지 않아요.",
+            "draftTitle": "이 상담과 composer의 내용을 카드 초안으로 만들어요. 초안은 대기 중인 제안으로 표시되고, 수락하기 전에는 아무것도 저장되지 않아요.",
             "starter1": "프로젝트 소개와 현재 초점은 어떻게 쓰면 좋을까요?",
             "starter2": "이 프로젝트에서 어떤 툴과 모델을 제한해야 할까요?",
             "starter3": "내 초안과 저장된 카드는 무엇이 다른가요?",
@@ -5341,7 +5341,7 @@
         "next": "다음",
         "submit": "제출",
         "customPlaceholder": "직접 답변 입력...",
-        "answerReturned": "질문이 종료됐어요 — 작성한 답변을 Composer로 되돌렸어요",
+        "answerReturned": "질문이 종료됐어요 — 작성한 답변을 composer로 되돌렸어요",
         "fallbackTitle": "입력이 필요해요",
         "sidebarWaiting": "답변을 기다리는 중",
         "waiting": "답변을 기다리는 중…",
@@ -6129,7 +6129,7 @@
             "aiSummary": "AI 요약도 생성 (원본 내용은 유지돼요)",
             "hint": "스니펫은 원본 메시지와 툴콜을 그대로 보관하고, 출처로 가는 백링크를 자동으로 만들어요. 어디서나 @snippet을 레퍼런스로 넣으세요.",
             "create": "만들기",
-            "created": "\"{{title}}\" 스니펫을 만들었어요 — Composer에 토큰을 추가했어요"
+            "created": "\"{{title}}\" 스니펫을 만들었어요 — composer에 토큰을 추가했어요"
         },
         "selectionSnippet": {
             "title": "텍스트 스니펫 만들기",
@@ -6256,7 +6256,7 @@
         "export_errors": "오류 요약",
         "export_tasks": "최근 작업 상태",
         "export_rearview": "Rearview 기록",
-        "exportPreviewHint": "아래에서 검토하고 덜어 내세요. 확인한 내용만 Composer에 들어가고, 보내기는 직접 눌러야만 해요.",
+        "exportPreviewHint": "아래에서 검토하고 덜어 내세요. 확인한 내용만 composer에 들어가고, 보내기는 직접 눌러야만 해요.",
         "exportInsert": "Composer에 넣기",
         "defenseLog": "방어 이벤트",
         "defenseLogEmpty": "차단된 항목이 없어요.",
@@ -6271,7 +6271,7 @@
         "contourHint": "형성 중인 핵: {{count}}",
         "backpack": "배낭 (휴면)",
         "formal": "정식 Crystal",
-        "empty": "아직 Crystal이 없어요. 반복되는 호칭은 저절로 자라요. 타임라인 카드를 여러 개 선택해 시드를 심을 수도 있어요.",
+        "empty": "아직 crystal이 없어요. 반복되는 호칭은 저절로 자라요. 타임라인 카드를 여러 개 선택해 시드를 심을 수도 있어요.",
         "recall": "배낭으로 회수",
         "wake": "깨워서 슬롯에 넣기",
         "originSeed": "시드",
@@ -6303,8 +6303,8 @@
         "clearConflict": "충돌 해제",
         "fieldPlaceholder": "내용 (저장할 때 출처 기록)",
         "sources": "출처",
-        "readyTitle": "Crystal로 만들 준비가 됐어요",
-        "readyHint": "확인하면 이 후보 ID가 그대로 정식 @ 객체로 승격돼요. 기록, 자료, 백링크는 모두 유지돼요. 정식 Crystal이 되어도 실행 권한은 생기지 않아요.",
+        "readyTitle": "crystal로 만들 준비가 됐어요",
+        "readyHint": "확인하면 이 후보 ID가 그대로 정식 @ 객체로 승격돼요. 기록, 자료, 백링크는 모두 유지돼요. 정식 crystal이 되어도 실행 권한은 생기지 않아요.",
         "confirm": "Crystal로 만들기",
         "cancelToBackpack": "취소 (배낭으로)",
         "bundleTitle": "기록 묶음 만들기 (카드 {{count}}개)",
@@ -6733,8 +6733,8 @@
             "none": "이 채팅에는 아직 되돌릴 지점이 없어요.",
             "remote": "다른 컴퓨터의 채팅은 아직 이전 메시지로 되돌릴 수 없어요.",
             "gone": "이 채팅의 에이전트가 더 이상 실행 중이 아니에요.",
-            "doneBoth": "대화와 코드를 되돌렸어요. 메시지는 Composer에 다시 넣었어요.",
-            "doneChat": "대화를 되돌렸어요. 메시지는 Composer에 다시 넣었어요.",
+            "doneBoth": "대화와 코드를 되돌렸어요. 메시지는 composer에 다시 넣었어요.",
+            "doneChat": "대화를 되돌렸어요. 메시지는 composer에 다시 넣었어요.",
             "editGone": "바꾸던 메시지가 더 이상 채팅에 없어요. 다시 보내면 새 메시지로 전송돼요.",
             "doneCode": "코드를 이전 상태로 되돌렸어요. 파일 {{count}}개가 바뀌었어요."
         },
@@ -7229,7 +7229,7 @@
             "pick": "{{name}}의 에이전트",
             "pickDetail": "사이드바에서 에이전트를 고르면 채팅하거나 화면을 볼 수 있어요.",
             "paneClosed": "Pane 닫힘",
-            "paneClosedDetail": "이 Pane은 컴퓨터에 더 이상 열려 있지 않아요.",
+            "paneClosedDetail": "이 pane은 컴퓨터에 더 이상 열려 있지 않아요.",
             "nothingWaiting": "지금은 입력이 필요한 에이전트가 없어요",
             "all": "전체",
             "nothingWaitingDetail": "작업을 마치거나 질문하는 에이전트가 여기에 나타나요.",
@@ -7388,16 +7388,16 @@
             "noTranscriptYet": "에이전트가 이 세션에 아직 아무것도 쓰지 않았어요.",
             "remoteUnavailable": "{{name}} 채팅은 실행 중인 컴퓨터에서 Alma가 읽을 수 없어요. 대신 터미널 보기를 사용하세요.",
             "transcriptMissing": "Alma가 이 컴퓨터에서 이 세션의 대화 기록을 찾지 못해 채팅에 표시할 수 없어요. 계속 찾고 있으니 그때까지는 터미널 보기에서 대화를 확인하세요. (SSH나 컨테이너에서 실행 중인 Claude는 대화 기록을 다른 곳에 보관해요.)",
-            "sessionUnknown": "이 Pane이 어느 Claude 세션인지 Alma가 아직 알 수 없어 채팅에 표시할 수 없어요. 계속 찾고 있으니 그때까지는 터미널 보기에서 대화를 확인하세요.",
-            "sessionShared": "이 폴더의 다른 {{name}} 탭({{panes}})에서 같은 세션({{thread}})을 시작했을 수도 있어서, Alma는 어느 Pane의 세션인지 추측하지 않아요. 이 Pane에서 메시지를 보내거나 다른 탭을 닫으면 Alma가 답하는 세션을 찾아 연결해요.",
-            "sessionNotStarted": "이 Pane을 연 뒤로 이 폴더에서 시작된 {{name}} 세션이 없어요.",
-            "sessionUnknownAgent": "이 Pane이 어느 {{name}} 세션인지 Alma가 아직 알 수 없어요.",
+            "sessionUnknown": "이 pane이 어느 Claude 세션인지 Alma가 아직 알 수 없어 채팅에 표시할 수 없어요. 계속 찾고 있으니 그때까지는 터미널 보기에서 대화를 확인하세요.",
+            "sessionShared": "이 폴더의 다른 {{name}} 탭({{panes}})에서 같은 세션({{thread}})을 시작했을 수도 있어서, Alma는 어느 pane의 세션인지 추측하지 않아요. 이 pane에서 메시지를 보내거나 다른 탭을 닫으면 Alma가 답하는 세션을 찾아 연결해요.",
+            "sessionNotStarted": "이 pane을 연 뒤로 이 폴더에서 시작된 {{name}} 세션이 없어요.",
+            "sessionUnknownAgent": "이 pane이 어느 {{name}} 세션인지 Alma가 아직 알 수 없어요.",
             "sessionPane": "Pane {{pane}}",
             "sessionLookedIn": "찾아본 위치: {{dirs}}",
             "commandOnTerminal": "터미널에 표시됨",
             "outputMore": "모두 표시",
             "outputLess": "간단히 보기",
-            "noTranscript": "이 Pane의 에이전트는 대화 기록을 공유하지 않아요. 대신 터미널 보기를 사용하세요.",
+            "noTranscript": "이 pane의 에이전트는 대화 기록을 공유하지 않아요. 대신 터미널 보기를 사용하세요.",
             "unsupportedAgent": "여기에서 {{name}} 채팅을 읽으려면 컴퓨터의 Alma를 업데이트하세요. 그때까지는 터미널 보기를 사용하세요.",
             "queued_one": "대기 중",
             "queued_other": "대기 중 {{count}}개",
@@ -7874,7 +7874,7 @@
         "mode": "Lead 모드",
         "unsupported": "이 컴퓨터의 Alma에는 아직 Lead가 없어요. 업데이트한 다음 다시 시도해 주세요.",
         "newLead": "새 Lead",
-        "placeholder": "Goal을 설명하세요 — lead가 스레드로 나눠요",
+        "placeholder": "goal을 설명하세요 — lead가 스레드로 나눠요",
         "threads_one": "스레드 {{count}}개",
         "threads_other": "스레드 {{count}}개",
         "nWorking": "작업 중 {{count}}개",

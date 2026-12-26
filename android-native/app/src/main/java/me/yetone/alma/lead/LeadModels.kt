@@ -369,7 +369,7 @@ object LeadL {
         "Describe the goal — the lead splits it into threads",
         "描述目标——Lead 会把它拆成几条线程",
         "ゴールを書いてください — リードがスレッドに分けます",
-        "Goal을 설명하세요 — lead가 여러 스레드로 나눠요",
+        "goal을 설명하세요 — lead가 여러 스레드로 나눠요",
     )
     val now get() = p("now", "刚刚", "今", "방금")
     val back get() = p("Back", "返回", "戻る", "뒤로")

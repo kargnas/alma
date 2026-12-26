@@ -59,12 +59,19 @@ word for the same thing.
 
 ### English terms
 
+Alma's Korean is written the way Korean developers talk. A term they say
+in English at work stays in English, because its dictionary translation
+is a word they would have to translate back. A term that has a Korean word
+or spelling they do say (저장, 병합, 툴, 플러그인) uses it.
+
 These terms stay in English: Provider, Vendor, Hook, Webhook, Request,
-Turn, Reasoning, Thinking, Effort, Skill, Pin, Relay, Endpoint,
-Upstream, Subagent, Instructions, Status line.
+Turn, Reasoning, Thinking, Effort and its levels, Skill, Pin, Relay,
+Endpoint, Upstream, Subagent, Instructions, Status line, Pane, Composer,
+Steer, Goal, Loop, Kill, Outputs, Inbox, Worker, Coordinator.
 
 Alma's own feature names stay in English as well, written as the English
-writes them: Lead, Legion, Swarm, Crew, Herdr (`herdr` for the program).
+writes them: Lead, Legion, Swarm, Crew, Crystal, Activity Recorder,
+Appshot, Herdr (`herdr` for the program).
 
 - Capitalize one only in a menu, title, tab, button or column head, and
   there wherever it sits: `Provider`, `새 Provider 추가`. In a
@@ -93,6 +100,14 @@ writes them: Lead, Legion, Swarm, Crew, Herdr (`herdr` for the program).
   | subagent | 서브에이전트 | 를, 가, 는, 로 |
   | instructions | 인스트럭션스 | 를, 가, 는, 로 |
   | status line | 스테이터스 라인 | 을, 이, 은, 으로 |
+  | pane | 페인 | 을, 이, 은, 으로 |
+  | composer | 컴포저 | 를, 가, 는, 로 |
+  | steer | 스티어 | 를, 가, 는, 로 |
+  | goal | 골 | 을, 이, 은, 로 |
+  | loop | 루프 | 를, 가, 는, 로 |
+  | kill | 킬 | 을, 이, 은, 로 |
+  | outputs | 아웃풋스 | 를, 가, 는, 로 |
+  | crystal | 크리스털 | 을, 이, 은, 로 |
   | lead | 리드 | 를, 가, 는, 로 |
   | swarm | 스웜 | 을, 이, 은, 으로 |
   | crew | 크루 | 를, 가, 는, 로 |
@@ -240,7 +255,7 @@ The first table is magpie's. The second is Alma's own.
 | | pull request, PR | PR | `pull request` in full stays English | |
 | | fork, rewind | 분기, 되돌리기 | `Rewind to here`: 여기로 되돌리기. A chat goes 이전 메시지로 되돌리기. Undo is 되돌리기 too. | 포크, 되감기 |
 | | diff, repository | diff, 저장소 | | |
-| Putting a message into the running turn | steer | Steer | verb: 답변을 Steer해요 | 끼어들기 |
+| Putting a message into the running turn | steer | Steer | verb: 답변을 steer해요 | 끼어들기 |
 | Leaving a message for the next turn | queue | 큐에 추가 | | |
 | | mission | 미션 | | |
 | Thinking levels, of a model or a run | Minimal, Low, Medium, High, Extra high, Max | Minimal, Low, Medium, High, XHigh, Max | low effort: Low effort | 최소, 낮음, 중간, 높음, 최대 |
@@ -330,4 +345,3 @@ The first table is magpie's. The second is Alma's own.
   shortcuts and code stay as they are.
 - Symbols stay where the English has them: `↗`, `…`, `›`, `·`, `→`,
   `—`, and emoji.
-

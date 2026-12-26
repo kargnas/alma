@@ -45,9 +45,9 @@
 
 ### 맥 앱에서 한글을 지울 때 입력기가 Backspace를 먼저 받는다
 
-- 목적: 자음이나 모음 하나만 남았을 때 Backspace 한 번으로 지우고, 완성된 글자는 자모 하나씩 지운다. 원본의 `third_party/mygo`가 egoist/mygo#2100을 포함하면 원본 코드로 바꾸고 이 항목을 지운다.
+- 목적: 터미널에서 자모 하나만 남았을 때 Backspace 한 번으로 지우고, 작성창에서 완성된 글자를 자모 하나씩 지운다. 원본이 yetone/alma#257을 머지하거나 `third_party/mygo`가 egoist/mygo#2100을 포함하면 원본 코드로 바꾸고 이 항목을 지운다.
 - 위치: `desktop-native/third_party/mygo/internal/darwin/surface.go`의 `keyDown:`과 `doCommandBySelector:`, `surface_input.go`의 `interpretKeys`. egoist/mygo#1404와 #2100을 옮긴 것이다.
-- 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "korean backspace", "hangul", "korean IME", "한글"을 찾았고 관련 이슈와 PR이 없었다. `egoist/mygo`에서 이슈 #2098과 위의 두 PR을 찾았다.
+- 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "korean backspace", "hangul", "korean IME", "한글"을 찾았고 관련 이슈와 PR이 없었다. `egoist/mygo`에서 이슈 #2098과 위의 두 PR을 찾았다. 사용자의 지시로 원본에 yetone/alma#257을 올렸다.
 - 확인: `(cd desktop-native/third_party/mygo && go test -count=1 -run TestKoreanBackspace ./internal/darwin)`이 0으로 끝난다.
 
 ### 포크 전용 파일

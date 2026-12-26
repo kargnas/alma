@@ -116,7 +116,8 @@ func (s *Server) initBots(ths *threadshttp.Service, gen *toolgen.Service) {
 		ListGroupTargets: func(ctx context.Context) []bots.GroupTargetView {
 			return s.listBotGroupTargets(ctx)
 		},
-		ThreadBot: s.threadBot,
+		ThreadBot:      s.threadBot,
+		ProposalThread: s.proposalThread,
 		AskBot: func(ctx context.Context, req bots.AskBotRequest) (*bots.DispatchedRunInfo, error) {
 			return s.askBotDispatch(ctx, req)
 		},
@@ -732,6 +733,17 @@ func (s *Server) threadBot(ctx context.Context, threadID string) (string, bool, 
 		id = b.ID
 	}
 	return id, room != "", true
+}
+
+// proposalThread is bots.RoutesDeps.ProposalThread.
+func (s *Server) proposalThread(ctx context.Context, threadID string) string {
+	if _, room := s.resolveTurnBot(ctx, threadID, "", ""); room != "" {
+		threadID = room
+	}
+	if _, _, ok := s.threadBot(ctx, threadID); !ok {
+		return ""
+	}
+	return threadID
 }
 
 // injectBotBashEnv puts botBashEnv into a Bash block's env.

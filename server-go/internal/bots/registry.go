@@ -12,6 +12,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -379,10 +380,10 @@ type Registry struct {
 	configDir string
 	stateFile string
 
-	mu       sync.Mutex
-	state    runtimeState
-	onChange func()
-	ensured  bool
+	mu        sync.Mutex
+	state     runtimeState
+	onChanges []func()
+	ensured   bool
 }
 
 // DefaultConfigDir returns ~/.config/alma (or ALMA_USER_DATA_DIR if set).
@@ -409,18 +410,21 @@ func NewRegistry(getDB func() *sql.DB, configDir string) *Registry {
 	return r
 }
 
-// SetOnChange registers a callback invoked after any bot/group/proposal write.
-func (r *Registry) SetOnChange(fn func()) {
+// AddOnChange registers a callback invoked after any bot/group/proposal write.
+func (r *Registry) AddOnChange(fn func()) {
+	if fn == nil {
+		return
+	}
 	r.mu.Lock()
-	r.onChange = fn
+	r.onChanges = append(r.onChanges, fn)
 	r.mu.Unlock()
 }
 
 func (r *Registry) emitChange() {
 	r.mu.Lock()
-	fn := r.onChange
+	fns := slices.Clone(r.onChanges)
 	r.mu.Unlock()
-	if fn != nil {
+	for _, fn := range fns {
 		fn()
 	}
 }
@@ -1595,7 +1599,7 @@ func (r *Registry) ProposeBot(proposedByBotID string, input CreateBotInput, reas
 	input.Name = name
 	reason = strings.TrimSpace(reason)
 	if len(reason) > 400 {
-		reason = reason[:400]
+		reason = strings.ToValidUTF8(reason[:400], "")
 	}
 	p := BotProposal{
 		ID:              "bprop_" + shortID(),

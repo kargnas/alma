@@ -215,35 +215,7 @@ func (a *App) settingsBots(c *ui.Context, p *theme.Palette) {
 		if len(a.bots.proposals) > 0 {
 			sCard(c.Key("bots-proposals"), p, func() {
 				d6H3(c, p, T("settings.bots.proposals", "Pending bot proposals"))
-				d6Divided(c, p, len(a.bots.proposals), func(i int, first bool) {
-					prop := a.bots.proposals[i]
-					row := ui.Row(c.Key("prop-"+prop.ID)).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(10).Padding(8, 0)
-					if !first {
-						row.BorderWidth(1, 0, 0, 0).BorderColor(p.Border)
-					}
-					row.Children(func() {
-						ui.Row(c).AlignItems(ui.Center).Gap(8).Grow(1).MinWidth(0).Children(func() {
-							var propAv *string
-							if strings.TrimSpace(prop.Input.Avatar) != "" {
-								propAv = &prop.Input.Avatar
-							}
-							botAvatar(c.Key("av"), p, propAv, "", prop.Input.Name, 26, false)
-							ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-								d6Sm(c, p, prop.Input.Name)
-								d6Xs(c, p, prop.Reason)
-							})
-						})
-						ui.Row(c).Gap(6).Shrink(0).Children(func() {
-							pid := prop.ID
-							if d6SmButton(c.Key("prop-ok-"+pid), p, btnPrimary, T("settings.bots.approve", "Approve"), st.busy).Clicked() {
-								a.botsDecideProposal(st, pid, "approve")
-							}
-							if d6SmButton(c.Key("prop-no-"+pid), p, btnOutline, T("settings.bots.dismiss", "Dismiss"), st.busy).Clicked() {
-								a.botsDecideProposal(st, pid, "deny")
-							}
-						})
-					})
-				})
+				a.botProposalRows(c, p, a.bots.proposals)
 			})
 		}
 
@@ -978,29 +950,6 @@ func (a *App) botsDelete(st *botsSettingsState, botID string) {
 			st.selectedBotID = ""
 			st.loadedBotID = ""
 			st.msg = i18n.T("settings.bots.msgDeleted", "Deleted bot")
-			a.botsChanged()
-		})
-	}()
-}
-
-func (a *App) botsDecideProposal(st *botsSettingsState, proposalID, decision string) {
-	if a.client == nil {
-		return
-	}
-	st.busy, st.err, st.msg = true, "", ""
-	go func() {
-		err := a.client.DecideBotProposal(a.ctx, proposalID, decision)
-		a.update(func() {
-			st.busy = false
-			if err != nil {
-				st.err = err.Error()
-				return
-			}
-			if decision == "approve" {
-				st.msg = i18n.T("settings.bots.msgProposalApproved", "Proposal approved")
-			} else {
-				st.msg = i18n.T("settings.bots.msgProposalDismissed", "Proposal dismissed")
-			}
 			a.botsChanged()
 		})
 	}()

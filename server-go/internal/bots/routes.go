@@ -34,6 +34,10 @@ type RoutesDeps struct {
 	// ThreadBot is the bot a thread's turn speaks for ("" = Alma) and
 	// whether the thread is a room; ok false when there is no such thread.
 	ThreadBot func(ctx context.Context, threadID string) (botID string, room, ok bool)
+	// ProposalThread is the chat the user answers a proposal made in
+	// threadID in: the room's, for a thread a bot works for a room in out
+	// of sight. "" when there is no such chat.
+	ProposalThread func(ctx context.Context, threadID string) string
 	// ListRoutines is a bot's routines: the cron jobs whose payload.botId
 	// is the bot (no botId for the default bot).
 	ListRoutines func(ctx context.Context, bot *BotProfile) ([]any, error)
@@ -125,6 +129,21 @@ func (d *RoutesDeps) plainChatCall(r *http.Request, body map[string]any) bool {
 	return ok && !room && (bot == "" || bot == DefaultBotID)
 }
 
+func (d *RoutesDeps) proposalThread(ctx context.Context, threadID string) string {
+	if threadID == "" || d.ProposalThread == nil {
+		return threadID
+	}
+	return d.ProposalThread(ctx, threadID)
+}
+
+func (d *RoutesDeps) proposals(ctx context.Context, onlyPending bool) []BotProposal {
+	list := d.Orchestrator.Registry.ListProposals(onlyPending)
+	for i := range list {
+		list[i].SourceThreadID = d.proposalThread(ctx, list[i].SourceThreadID)
+	}
+	return list
+}
+
 func writeErr(w http.ResponseWriter, r *http.Request, err error) error {
 	var be *Error
 	if errors.As(err, &be) {
@@ -197,7 +216,7 @@ func Register(reg *router.Registry, deps RoutesDeps) {
 		}
 		httpx.JSON(w, r, http.StatusOK, map[string]any{
 			"bots":      list,
-			"proposals": bots.ListProposals(true),
+			"proposals": deps.proposals(r.Context(), true),
 		})
 		return nil
 	})
@@ -209,7 +228,7 @@ func Register(reg *router.Registry, deps RoutesDeps) {
 
 	reg.Handle("GET", "/api/bots/proposals", Group, false, func(w http.ResponseWriter, r *http.Request, _ []byte, _ bool) error {
 		onlyPending := r.URL.Query().Get("all") != "1"
-		httpx.JSON(w, r, http.StatusOK, map[string]any{"proposals": bots.ListProposals(onlyPending)})
+		httpx.JSON(w, r, http.StatusOK, map[string]any{"proposals": deps.proposals(r.Context(), onlyPending)})
 		return nil
 	})
 
@@ -221,7 +240,7 @@ func Register(reg *router.Registry, deps RoutesDeps) {
 		}
 		var in CreateBotInput
 		_ = json.Unmarshal(body, &in)
-		prop, err := bots.ProposeBot(callerID, in, strField(m, "reason"), strField(m, "sourceThreadId"))
+		prop, err := bots.ProposeBot(callerID, in, strField(m, "reason"), deps.proposalThread(r.Context(), strField(m, "sourceThreadId")))
 		if err != nil {
 			return writeErr(w, r, err)
 		}

@@ -81,7 +81,7 @@ alma room goal done
 
 ## Proposing New Bots & Joining Group Chats
 
-Only the user can create/delete bots or assign bots into external groups and Team channels. If you think a new specialist bot would help, propose it so the user can approve with one click:
+Only the user can create/delete bots or assign bots into external groups and Team channels. If you think a new specialist bot would help, propose it. The user approves or dismisses it above the message box of the chat you propose it in (desktop app), or in Settings → Bots & Rooms:
 
 ```bash
 alma bot propose "Security Auditor" --slug sec --description "Reviews PRs and threat models" --reason "Recurring security reviews across repos"

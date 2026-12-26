@@ -526,7 +526,8 @@ func (a *App) sbBotsGroups(c *ui.Context, p *theme.Palette) {
 			title = T("bots.sidebar.botsWithNew", "Bots ({{count}} new)", "count", n)
 		}
 		bots := a.sbBotsListed()
-		if a.sbBotsHeader(c, p, "bots", title, true, len(bots) == 0) {
+		if a.sbBotsHeader(c, p, "bots", title, true, len(bots)+len(a.bots.proposals) == 0) {
+			a.sbBotProposals(c, p)
 			for _, bot := range bots {
 				active := bot.DmThreadID != nil && *bot.DmThreadID != "" && a.current == *bot.DmThreadID
 				row := a.sbBotsRow(c, p, "sb-bot-"+bot.ID, bot.Name, active)

@@ -12,7 +12,7 @@ import org.junit.Test
 /** Sync from Agents without its sheet, as the desktop's bd_sync_plan_test.go. */
 class BoardSyncTest {
     private fun pane(peer: String?, machine: String, id: String, title: String, folder: String) =
-        SyncPane("hc:" + (peer?.let { "$it/" } ?: "") + id, machine, "$machine|$id", peer, title, folder)
+        SyncPane("hc:" + (peer?.let { "$it/" } ?: "") + id, machine, "$machine|$id", peer, title, folder, "claude")
 
     private fun m3(peer: String?) = listOf(pane(peer, "M3", "t1n", "Town hall lights", "/p/city-map"), pane(peer, "M3", "t1q", "Fill in the board", "/p/city-map"))
     private fun m4(peer: String?) = listOf(pane(peer, "M4", "t1h", "English labels", "/me/notes-app"), pane(peer, "M4", "t1g", "Sprite sheet", "/me/sprites"))
@@ -92,6 +92,33 @@ class BoardSyncTest {
         assertNull(chat.dest)
         assertFalse(chat.sure)
         assertEquals(SyncDest("m3", fresh = "sprites"), p.fresh(chat))
+    }
+
+    /** A chat its own computer put to sleep is a shell from the others: it is
+     *  still the one their cards hold, can go on their boards, and goes there
+     *  with its agent's name. A new board suggested by two computers is one. */
+    @Test fun asleep() {
+        val sleepy = tower.copy(panes = tower.panes.map { if (it.peer == "air-2") it.copy(agent = null) else it })
+        val own = SyncComputer("m4", "air", checked = true, suggest = true, panes = m4(null))
+        val p = SyncPlan(listOf(sleepy, thePc, own), "m3")
+        assertEquals(emptyList<String>(), p.unchecked)
+        assertEquals(listOf("hc:t1h", "hc:t1g"), p.asks[1].chats())
+        val chats = p.join(
+            p.chats(p.asks[0], listOf(SyncSuggestion("hc:pc/t7", "Idle frames", newBoard = "Sprite art", sure = true))) +
+                p.chats(p.asks[1], listOf(SyncSuggestion("hc:t1h", "English labels", board = "m3 b_alma", sure = true), SyncSuggestion("hc:t1g", "Sprite sheet", newBoard = "sprite art", sure = true))),
+        )
+        assertEquals("m4", p.fresh(chats[1])?.computer)
+        val picks = p.picks("", chats)
+        assertEquals(setOf("m3"), picks.keys)
+        assertEquals(
+            listOf(listOf("hc:pc/t7", null, "Sprite art"), listOf("hc:air-2/t1h", "claude", null), listOf("hc:air-2/t1g", "claude", "Sprite art")),
+            picks["m3"]!!["picks"]!!.array!!.map { listOf(it["paneId"]?.string, it["agent"]?.string, it["newBoard"]?.string) },
+        )
+
+        val holding = sleepy.copy(boards = listOf(SyncBoard("b_alma", "Notes App", cards = listOf(SyncCard("Labels", "hc:air-2/t1h")))))
+        val again = SyncPlan(listOf(holding, thePc, own), "m3")
+        assertTrue(SyncHeld("Labels", "Notes App", "tower") in again.held)
+        assertFalse("hc:t1h" in again.asks[1].chats())
     }
 
     /** Nothing new: the board it was asked on still has its cards worded again. */

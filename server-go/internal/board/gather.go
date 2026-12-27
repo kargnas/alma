@@ -2,6 +2,7 @@ package board
 
 import (
 	"context"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -55,7 +56,25 @@ func GatherPrompt(cards []GatherCard, boards ...*Board) string {
 // picked is a chat to put on a board, with the title its card starts with.
 type picked struct {
 	paneID, title string
-	board         *Board
+	// agent is whose chat it is, where only its own computer knows: its Alma put
+	// the idle agent to sleep, and the others see a shell there.
+	agent string
+	board *Board
+}
+
+// agentName is a coding agent's name as herdr says it.
+var agentName = regexp.MustCompile(`^[a-z][a-z0-9-]{0,31}$`)
+
+// wake gives the panes of picks whose agent sleeps on another computer that
+// agent, and returns them.
+func wake(all map[string]*Pane, picks []picked) (asleep []*Pane) {
+	for _, x := range picks {
+		if p := all[x.paneID]; p != nil && p.Agent == "" && p.Computer != "" && x.agent != "" {
+			p.Agent = x.agent
+			asleep = append(asleep, p)
+		}
+	}
+	return asleep
 }
 
 // Gather takes in only the chats that are surely the board's own: whoever
@@ -78,7 +97,7 @@ func (s *Service) Gather(ctx context.Context, idOrName string, from From) (*json
 	for _, g := range found {
 		switch {
 		case g.sure && g.board == b.ID:
-			picks = append(picks, picked{g.pane.PaneID, g.title, b})
+			picks = append(picks, picked{paneID: g.pane.PaneID, title: g.title, board: b})
 		case !g.skip:
 			left++
 		}
@@ -102,7 +121,7 @@ func (s *Service) Gather(ctx context.Context, idOrName string, from From) (*json
 }
 
 // GatherPicked puts the chats the person checked on the boards they are for:
-// { board?, picks: [{ paneId, title?, board | newBoard }] }, board being the
+// { board?, picks: [{ paneId, title?, agent?, board | newBoard }] }, board being the
 // one the sync was asked on, whose cards are worded again too. A board named
 // by newBoard is made once, in its chats' project.
 func (s *Service) GatherPicked(in *jsonx.Object, from From) (*jsonx.Object, error) {
@@ -125,29 +144,35 @@ func (s *Service) GatherPicked(in *jsonx.Object, from From) (*jsonx.Object, erro
 	if err != nil {
 		return nil, err
 	}
-	free, fresh := map[string]*Pane{}, map[string][]*Pane{}
-	for _, p := range s.loose(h.Panes()) {
-		free[p.PaneID] = p
-	}
 	picks, names := make([]picked, len(list)), make([]string, len(list))
 	for i, x := range list {
 		e, _ := jsonx.AsObject(x)
 		if e == nil || str(e, "paneId") == "" {
 			return nil, bad("each pick has a paneId")
 		}
-		p := picked{paneID: str(e, "paneId"), title: str(e, "title")}
-		if name := slice16(trim(collapse(str(e, "newBoard"))), titleMax); name != "" {
-			if chat := free[p.paneID]; chat != nil {
-				names[i] = name
-				fresh[strings.ToLower(name)] = append(fresh[strings.ToLower(name)], chat)
-			}
-		} else if p.board, err = s.findBoard(str(e, "board")); err != nil {
-			return nil, err
+		picks[i] = picked{paneID: str(e, "paneId"), title: str(e, "title"), agent: str(e, "agent")}
+		if a := picks[i].agent; a != "" && !agentName.MatchString(a) {
+			return nil, bad("agent is an agent's name, such as claude")
 		}
-		picks[i] = p
+		if names[i] = slice16(trim(collapse(str(e, "newBoard"))), titleMax); names[i] == "" {
+			if picks[i].board, err = s.findBoard(str(e, "board")); err != nil {
+				return nil, err
+			}
+		}
+	}
+	all := h.Panes()
+	wake(all, picks)
+	free, fresh := map[string]*Pane{}, map[string][]*Pane{}
+	for _, p := range s.loose(all) {
+		free[p.PaneID] = p
 	}
 	for i, name := range names {
-		if name == "" {
+		if chat := free[picks[i].paneID]; chat != nil {
+			fresh[strings.ToLower(name)] = append(fresh[strings.ToLower(name)], chat)
+		}
+	}
+	for i, name := range names {
+		if name == "" || free[picks[i].paneID] == nil {
 			continue
 		}
 		b, err := s.boardNamed(name, fresh[strings.ToLower(name)])
@@ -231,6 +256,7 @@ func (s *Service) gather(asked *Board, picks []picked, from From) (*gathered, er
 		return nil, err
 	}
 	all := h.Panes()
+	asleep := wake(all, picks)
 	free := map[string]bool{}
 	for _, p := range s.loose(all) {
 		free[p.PaneID] = true
@@ -250,6 +276,9 @@ func (s *Service) gather(asked *Board, picks []picked, from From) (*gathered, er
 		if !slices.Contains(boards, x.board) {
 			boards = append(boards, x.board)
 		}
+	}
+	for _, p := range asleep {
+		p.Agent = "" // nobody there to read what it did: its card keeps the title it came with
 	}
 	if out.added > 0 {
 		s.save()

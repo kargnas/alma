@@ -226,6 +226,30 @@ func TestSuggestTwoBoardsOfAFolder(t *testing.T) {
 	wantMap(t, got, map[string]string{"hc:t1n": "?"})
 }
 
+// A chat whose idle agent its own computer put to sleep is a shell here: its
+// pick says whose chat it is, and there is nobody to read for a better title.
+func TestGatherPickedAsleep(t *testing.T) {
+	r, city, alma := someDay(t, nil)
+	r.herdr.mu.Lock()
+	for _, p := range r.herdr.panes {
+		if p.PaneID == "hc:air/t1h" || p.PaneID == "hc:t1d" {
+			p.Agent = ""
+		}
+	}
+	r.herdr.mu.Unlock()
+	eq(t, r.pick("", in("paneId", "hc:air/t1h", "board", alma)).Val("added"), any(0))
+	eq(t, r.pick("", in("paneId", "hc:t1d", "board", city, "agent", "claude")).Val("added"), any(0)) // a shell of this computer is one
+	asleep := in("paneId", "hc:air/t1h", "board", alma, "agent", "claude", "title", "English labels")
+	res := r.pick("", asleep)
+	eq(t, res.Val("added"), any(1))
+	eq(t, len(res.Val("cards").([]any)), 0)
+	eq(t, len(r.herdr.starts()), 0)
+	card := r.cards(alma)[0]
+	eq(t, str(card, "column")+" "+str(card, "title"), "review English labels")
+	eq(t, str(card.Val("chat").(*jsonx.Object), "agent"), "claude")
+	eq(t, r.pick("", asleep).Val("added"), any(0))
+}
+
 // What the person picked becomes cards on each board, with one chat sent to
 // word them all; a new board is made once, in its chat's own folder.
 func TestGatherPicked(t *testing.T) {

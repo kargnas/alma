@@ -128,6 +128,10 @@ type Pane struct {
 	Title string
 	// TurnTitle is what the session's latest turn was about.
 	TurnTitle string
+	// Machine is the permanent id of the Herdr Core its terminal lives on, and
+	// Terminal the terminal's id: `t7`, or `box/t7` for one on the computer
+	// this one's core calls box. Both are "" from an older server.
+	Machine, Terminal string
 	// Label is the name someone gave the pane (Herdr.app's pane rename,
 	// the old herdr's `pane rename`); "" when nobody did.
 	Label       string
@@ -378,6 +382,7 @@ func ParseSnapshot(v any) Snapshot {
 			ID: id, WorkspaceID: ws, TabID: tab,
 			Cwd: jstr(p, "cwd"), Agent: jstr(p, "agent"), Title: notPastePlaceholder(jstr(p, "terminal_title_stripped")),
 			TurnTitle: notPastePlaceholder(jstr(p, "turn_title")), Label: strings.TrimSpace(jstr(p, "label")), AgentStatus: ParseStatus(p["agent_status"]),
+			Machine: jstr(p, "machine_id"), Terminal: jstr(p, "terminal_id"),
 			SessionAgent: jstr(sess, "agent"), SessionKind: jstr(sess, "kind"), SessionID: jstr(sess, "value"),
 			Scrollback: sb, LastActive: jms(p, "last_active"), Sleeping: p["sleeping"] == true,
 			Parent:      jstr(p, "parent_pane_id"),

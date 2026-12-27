@@ -524,3 +524,28 @@
 "No chats here" = "这里没有对话";
 "Clear or switch the filter to see other chats." = "清除或换一个筛选，就能看到其他对话。";
 "1 chat" = "1 个对话";
+
+/* Sync from Agents: the sheet that suggests a board for each chat (BoardSyncSheet.kt) */
+"Checking %@…" = "正在检查 %@…";
+"%@ checked, 1 board" = "%@ 已检查，1 个看板";
+"%@ checked, %lld boards" = "%@ 已检查，%lld 个看板";
+"%@ checked, but its Alma is too old to take cards" = "%@ 已检查，但其 Alma 版本过旧，无法添加卡片";
+"%@ isn't connected and couldn't be checked" = "%@ 未连接，无法检查";
+"A chat may already have a card on a computer that wasn't checked." = "未检查的电脑上可能已有对应的卡片。";
+"Finding a board for each chat…" = "正在为每个对话寻找合适的看板…";
+"None of these computers can take cards. Update Alma on them." = "没有可以添加卡片的电脑。请更新其 Alma。";
+"No new chats to add" = "没有可添加的新对话";
+"The tool model didn't answer, so only chats whose folder is a board's were sorted." = "工具模型没有响应，只整理了能从文件夹判断看板的对话。";
+"Needs a board" = "需要选择看板";
+"New board “%@”" = "新看板“%@”";
+"Already on a card" = "已有卡片";
+"%@ board on %@" = "%2$@ 的“%1$@”";
+"Leave out" = "不添加";
+"not sure" = "不确定";
+"Empty chat" = "空对话";
+"Move to %@" = "移到 %@";
+"Tap a chat to move it" = "点按对话即可移动";
+"Tap where it goes" = "选择要移到的位置";
+"Make 1 card" = "创建 1 张卡片";
+"Make %lld cards" = "创建 %lld 张卡片";
+"Reword the board's cards" = "重写看板的卡片";

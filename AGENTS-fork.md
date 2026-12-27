@@ -104,12 +104,29 @@
 - 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "board", "boards", "kanban", "看板", "all computers"를 찾았고 관련 이슈와 PR이 없었다.
 - 확인: `(cd desktop-native && go test -count=1 ./internal/app -run TestBd) && (cd android-native && ./gradlew :app:testDebugUnitTest --tests '*BoardAvailabilityTest*')`가 0으로 끝난다.
 
-### 보드 동기화가 그 보드의 프로젝트 채팅만 가져온다
+### 워크스페이스를 이름과 폴더로 구별한다
 
-- 목적: 보드에서 "에이전트에서 동기화"를 누르면 그 보드의 워크스페이스나 폴더에서 도는 채팅만 카드가 된다. 이전에는 컴퓨터의 모든 채팅이 한 보드로 들어갔다. 워크스페이스는 이름과 폴더로 구별한다. 워크스페이스나 폴더를 정하지 않은 보드는 원본처럼 모든 채팅을 가져온다.
-- 위치: 원본 커밋 `abf36ed91`과 그 커밋이 기대는 `ca66ecb00`을 고치지 않고 그대로 가져왔다. 서버는 `server-go/internal/board/place.go`와 `gather.go`, 배경은 `postmortem/648-the-board-only-knew-the-workspaces-name.md`다.
-- 지울 조건: 원본의 v0.4.3113 이후 릴리스에 두 커밋이 들어 있다. 그 릴리스를 합칠 때 원본 코드를 쓰고 이 항목을 지운다.
+- 목적: 이름이 같은 워크스페이스가 여럿이거나 닫혔다가 다시 열려도, 보드의 카드와 Legion이 다른 프로젝트에서 일을 시작하지 않는다. 아래의 보드 제안도 이 구별을 쓴다.
+- 위치: 원본 커밋 `abf36ed91`과 그 커밋이 기대는 `ca66ecb00`을 고치지 않고 그대로 가져왔다. 서버는 `server-go/internal/board/place.go`, 배경은 `postmortem/648-the-board-only-knew-the-workspaces-name.md`다.
+- 지울 조건: 원본의 v0.4.3113 이후 릴리스에 두 커밋이 들어 있다. 그 릴리스를 합칠 때 원본 코드를 쓰고 이 항목을 지운다. `server-go/internal/board/gather.go`는 포크가 다시 썼으므로 아래 항목의 동작을 남긴다.
 - 확인: `(cd server-go && go test -count=1 ./internal/board ./internal/legion) && (cd desktop-native && go test -count=1 ./internal/app -run 'TestBd|TestLg')`가 0으로 끝난다.
+
+### 보드 동기화가 채팅마다 보드를 제안하고, 확인한 뒤에만 카드를 만든다
+
+- 목적: "에이전트에서 동기화"를 누르면 창이 열린다. 창은 연결된 컴퓨터의 보드에 이미 카드가 있는 채팅을 따로 보여 주고, 나머지 채팅을 폴더와 툴 모델이 고른 보드 칸에 담는다. 사용자가 확인해야 카드가 생긴다. 원본은 누른 보드에 채팅을 바로 넣는다. 원본이 여러 보드로 나눠 제안하게 되면 원본 코드로 바꾸고 이 항목을 지운다.
+- 위치: 서버는 `server-go/internal/board/suggest.go`, `gather.go`, `routes.go`의 `gather/suggest`와 `gather`, `internal/herdr/asked.go`다. 맥 앱과 웹 UI는 `desktop-native/internal/app/bd_sync.go`와 `bd_sync_plan.go`, 안드로이드는 `agents/BoardSync.kt`와 `BoardSyncSheet.kt`다. 두 앱의 계산은 같아야 하므로 함께 고친다. 동작은 [docs/board.md](docs/board.md)의 "From the agents"에 있다.
+- iOS와 `alma board gather`에는 창이 없다. 그 보드의 것이 확실한 채팅만 넣고, 워크스페이스나 폴더가 없는 보드에는 넣지 않는다. Node 서버(`electron/board`)에는 제안 기능이 없다.
+- 원본 앱을 쓰는 컴퓨터는 카드가 있는지만 검사한다. 제안 경로가 없어서 그 컴퓨터의 보드에는 카드를 넣지 못한다.
+- 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "board gather", "sync agents board", "gather", "sync from agents", "board suggest", "kanban"을 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
+- 확인: `(cd server-go && go test -count=1 ./internal/board) && (cd desktop-native && go test -count=1 ./internal/app -run TestSync) && (cd android-native && ./gradlew :app:testDebugUnitTest --tests '*BoardSyncTest*')`가 0으로 끝난다.
+
+### 다른 컴퓨터에서 일하는 채팅이 일하는 중으로 보인다
+
+- 목적: herdr-core로 연결된 다른 컴퓨터의 채팅이 일하는 중에 유휴나 빈 셸로 보이지 않는다. 터미널 제목을 끈 Claude는 herdr-core에 상태를 알리지 않으므로 세션 파일의 상태를 쓴다. 윈도우 셸 안에서 일하는 에이전트는 herdr-core가 알린 상태를 버리지 않는다. 원본이 같은 문제를 고치면 원본 코드로 바꾸고 이 항목을 지운다.
+- 위치: `server-go/internal/herdr/corestatus.go`의 `inferRemoteClaude`와 `atWorkOnWindows`, `coremachine.go`, `coresessions.go`.
+- 남은 한계: 다른 컴퓨터의 윈도우 셸에서 일을 마친 에이전트는 여전히 셸로 보인다.
+- 원본 검색(2026-12-27): 두 저장소에서 "remote idle", "herdr status", "machine idle", "terminal title", "windows shell agent"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
+- 확인: `(cd server-go && go test -count=1 ./internal/herdr -run 'TestRemoteClaudeStatus|TestAgentAtWorkInARemoteWindowsShell')`가 0으로 끝난다.
 
 ### 한국어로 볼 수 있다
 

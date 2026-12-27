@@ -36,7 +36,7 @@ type bdFake struct {
 	cards   []*bdCard
 	n       int
 	moves   []string // "id column index" of every PATCH that moved a card
-	gathers int      // POST /gather calls
+	gathers int      // POST gather calls
 }
 
 func (f *bdFake) id(prefix string) string { f.n++; return fmt.Sprintf("%s_%d", prefix, f.n) }
@@ -146,7 +146,30 @@ func (f *bdFake) serve(w http.ResponseWriter, r *http.Request) {
 			f.counts(b)
 			out = append(out, *b)
 		}
-		js(200, map[string]any{"boards": out})
+		js(200, map[string]any{"boards": out, "suggest": true})
+	case len(parts) == 2 && parts[0] == "gather" && parts[1] == "suggest":
+		// server-go's gather/suggest: p3 is the first board's, the rest nobody's.
+		chats := []any{}
+		for _, id := range in["chats"].([]any) {
+			ch := map[string]any{"paneId": id, "title": "Another chat", "skip": true, "sure": true}
+			if id == "p3" {
+				ch = map[string]any{"paneId": id, "title": "Port the server to Go", "board": f.boards[0].ID, "sure": true}
+			}
+			chats = append(chats, ch)
+		}
+		js(200, map[string]any{"chats": chats, "judged": true})
+	case len(parts) == 1 && parts[0] == "gather" && r.Method == http.MethodPost:
+		// Its gather: each pick becomes a card in the column of its state.
+		f.gathers++
+		picks := in["picks"].([]any)
+		for _, v := range picks {
+			p := v.(map[string]any)
+			c := &bdCard{ID: f.id("c"), BoardID: p["board"].(string), Title: p["title"].(string), Column: "doing", CreatedAt: now, UpdatedAt: now, StartedAt: now,
+				Chat: &bdChat{PaneID: p["paneId"].(string), WorkspaceID: "w1", Workspace: "alma", Agent: "codex", Status: "working", Title: p["title"].(string)}}
+			c.Order = len(f.column(c.BoardID, "doing", ""))
+			f.cards = append(f.cards, c)
+		}
+		js(200, map[string]any{"added": len(picks), "cards": []string{}, "paneId": "p9"})
 	case len(parts) == 0 && r.Method == http.MethodPost:
 		name, _ := str("name")
 		if strings.TrimSpace(name) == "" {
@@ -252,26 +275,6 @@ func (f *bdFake) serve(w http.ResponseWriter, r *http.Request) {
 				b.Follow = v
 			}
 			js(200, map[string]any{"board": b})
-		case len(parts) == 2 && parts[1] == "gather" && r.Method == http.MethodPost:
-			// board.ts's gather: an agent chat no card holds becomes a card
-			// in the column of its state, once.
-			f.gathers++
-			added := 0
-			held := false
-			for _, c := range f.cards {
-				if c.Chat != nil && c.Chat.PaneID == "p3" {
-					held = true
-				}
-			}
-			if !held {
-				c := &bdCard{ID: f.id("c"), BoardID: b.ID, Title: "Port the server to Go", Column: "doing", CreatedAt: now, UpdatedAt: now, StartedAt: now,
-					Chat: &bdChat{PaneID: "p3", WorkspaceID: "w1", Workspace: "alma", Agent: "codex", Status: "working", Title: "Port the server to Go"}}
-				c.Order = len(f.column(b.ID, "doing", ""))
-				f.cards = append(f.cards, c)
-				added++
-			}
-			f.counts(b)
-			js(200, map[string]any{"board": b, "added": added, "cards": []string{}, "paneId": "p9"})
 		case len(parts) == 2 && parts[1] == "cards" && r.Method == http.MethodPost:
 			title, _ := str("title")
 			c := &bdCard{ID: f.id("c"), BoardID: b.ID, Title: title, Column: "todo", CreatedAt: now, UpdatedAt: now}
@@ -588,14 +591,26 @@ func bdE2E(t *testing.T, dark bool) {
 	tt.Key(0, ui.KeyEscape)
 	e.idle(300 * time.Millisecond)
 
-	// Sync from agents (X: @Orz_C): the agent chats no card holds come in
-	// as cards in the column of their state; again, nothing is doubled. It
+	// Sync from agents (X: @Orz_C): the window suggests a board for each agent
+	// chat no card holds, and makes the cards once told to; again, it says the
+	// chat has one. It
 	// waits for Board settings to finish leaving: its backdrop takes clicks.
 	e.wait(t, "settings closed", func() bool { return !a.bdSt().settings })
 	e.idle(700 * time.Millisecond)
 	doing := len(a.bdSt().column("doing"))
-	click("Sync from agents")
-	fetched("gathered", func() bool { return fb.gathers == 1 && len(a.bdSt().column("doing")) == doing+1 })
+	suggested := func() {
+		t.Helper()
+		click("Sync from agents")
+		e.wait(t, "the suggestions", func() bool { return a.bd.sync.step == bdSyncReady })
+		e.idle(400 * time.Millisecond)
+	}
+	suggested()
+	shot(t, tt, name("9a-suggested"))
+	if fb.gathers != 0 || !tt.HasText("Port the server to Go") {
+		t.Fatalf("%d syncs before it was told to: %q", fb.gathers, tt.Texts())
+	}
+	click("Make 1 card")
+	fetched("gathered", func() bool { return fb.gathers == 1 && !a.bd.sync.open && len(a.bdSt().column("doing")) == doing+1 })
 	tt.Move(0, 0)
 	if r, ok := tt.Find("Sync from agents"); ok {
 		tt.Move(r.X+r.W/2, r.Y+r.H/2) // its tooltip in the shot
@@ -605,11 +620,12 @@ func bdE2E(t *testing.T, dark bool) {
 	if !tt.HasText("Port the server to Go") {
 		t.Fatal("the gathered card is not on the board")
 	}
-	click("Sync from agents")
-	fetched("gathered again", func() bool { return fb.gathers == 2 })
-	if n := len(a.bdSt().column("doing")); n != doing+1 {
-		t.Fatalf("a second sync left %d cards in progress, want %d", n, doing+1)
+	suggested()
+	if !tt.HasText("Already on a card") || tt.HasText("Make 1 card") {
+		t.Fatalf("a second sync would make another card: %q", tt.Texts())
 	}
+	click("Cancel")
+	e.idle(400 * time.Millisecond)
 	// The rest runs on the board as it was.
 	fb.mu.Lock()
 	var kept []*bdCard

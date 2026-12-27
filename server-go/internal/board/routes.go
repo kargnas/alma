@@ -95,7 +95,10 @@ func (s *Service) Register(r *router.Registry, group string) {
 	})
 
 	route(http.MethodGet, "/api/boards", func(*http.Request, *jsonx.Object) (any, error) {
-		return wrap("boards", s.List(), nil)
+		o := jsonx.NewRecord(2)
+		o.Set("boards", s.List())
+		o.Set("suggest", true) // it has gather/suggest, which an app asks each computer for
+		return o, nil
 	})
 	route(http.MethodPost, "/api/boards", func(_ *http.Request, b *jsonx.Object) (any, error) {
 		v, err := s.CreateBoard(b)
@@ -114,9 +117,15 @@ func (s *Service) Register(r *router.Registry, group string) {
 	route(http.MethodPost, "/api/boards/:boardId/cards", func(req *http.Request, b *jsonx.Object) (any, error) {
 		return s.AddCard(req.Context(), router.Param(req, "boardId"), b, fromOf(b))
 	})
-	// Every agent chat no card holds becomes a card here; a chat is sent to word them (docs/board.md).
+	// The agent chats no card holds become cards; a chat is sent to word them (docs/board.md).
+	route(http.MethodPost, "/api/boards/gather/suggest", func(req *http.Request, b *jsonx.Object) (any, error) {
+		return s.SuggestGather(req.Context(), b)
+	})
+	route(http.MethodPost, "/api/boards/gather", func(_ *http.Request, b *jsonx.Object) (any, error) {
+		return s.GatherPicked(b, fromOf(b))
+	})
 	route(http.MethodPost, "/api/boards/:boardId/gather", func(req *http.Request, b *jsonx.Object) (any, error) {
-		return s.Gather(router.Param(req, "boardId"), fromOf(b))
+		return s.Gather(req.Context(), router.Param(req, "boardId"), fromOf(b))
 	})
 	route(http.MethodPost, "/api/boards/:boardId/issues/sync", func(req *http.Request, _ *jsonx.Object) (any, error) {
 		v, err := s.SyncIssues(router.Param(req, "boardId"))

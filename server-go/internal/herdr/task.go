@@ -1710,7 +1710,8 @@ func AppendAttachmentPathsOf(task string, list any) (string, bool) {
 
 // WorkspaceFolder is a herdr workspace, the folder its code is in and its
 // repo's main folder, which a worktree's folder is not ("" for none).
-type WorkspaceFolder struct{ ID, Label, Folder, Repo string }
+// Machine is the computer the workspace is on, "" for this one.
+type WorkspaceFolder struct{ ID, Label, Folder, Repo, Machine string }
 
 // WorkspaceFolders is the snapshot's workspaces and their folders, as
 // project.ts workspaceFolders reads them: what is not the expected shape is
@@ -1754,7 +1755,8 @@ func WorkspaceFolders(snap any) []WorkspaceFolder {
 		if label == "" {
 			label = id
 		}
-		out = append(out, WorkspaceFolder{ID: id, Label: label, Folder: folderOf(ws, panes), Repo: trimSlash(ws.repoRoot)})
+		machine, _ := w.Val("machine").(string)
+		out = append(out, WorkspaceFolder{ID: id, Label: label, Folder: folderOf(ws, panes), Repo: trimSlash(ws.repoRoot), Machine: machine})
 	}
 	return out
 }

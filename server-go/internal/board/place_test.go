@@ -256,7 +256,7 @@ func TestPlaceSaysWhatIsMissing(t *testing.T) {
 
 // The chats a board takes in are its project's: those of its workspace, of
 // one opened again on its folder, and of its repo's worktrees; a board of no
-// place takes in every chat.
+// place takes in none.
 func TestGatherTakesItsProjectsChats(t *testing.T) {
 	d := folders(t, "app", "site", "app-wt")
 	spaces := []Workspace{
@@ -271,7 +271,7 @@ func TestGatherTakesItsProjectsChats(t *testing.T) {
 		{"a workspace", []any{"workspace", "app"}, []string{"in w1", "in w3"}},
 		{"a worktree's", []any{"workspace", "fix"}, []string{"in w1", "in w3"}},
 		{"a folder", []any{"workspace", "", "cwd", d[1]}, []string{"in w2"}},
-		{"no place", []any{"workspace", ""}, []string{"in w1", "in w2", "in w3", "in w4"}},
+		{"no place", []any{"workspace", ""}, nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := newRig(t, Options{})

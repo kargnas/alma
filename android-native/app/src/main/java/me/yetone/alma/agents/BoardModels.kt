@@ -500,23 +500,18 @@ data class PaneBoard(val card: BoardCard, val board: Board)
  *  (the card is back in To do then). */
 data class CardResult(val card: BoardCard, val error: String?)
 
-/** What Sync from Agents did (`POST /api/boards/:id/gather`, X: @Orz_C):
- *  the board after, the cards new on it, the chat sent to word them, and why
- *  that chat couldn't be sent (the cards still came). */
+/** What Sync from Agents did (`POST /api/boards/gather`, X: @Orz_C): how many
+ *  cards it made, and why the chat that words them couldn't be sent (the
+ *  cards still came). */
 data class BoardGather(
-    val board: Board?,
     val added: Int = 0,
-    val cards: List<String> = emptyList(),
-    val paneId: String? = null,
     val error: String? = null,
 ) {
     companion object {
         fun from(j: JsonValue): BoardGather {
             val err = j["error"]
             return BoardGather(
-                Board.from(j["board"]), j["added"]?.int ?: 0,
-                j["cards"]?.array?.mapNotNull { it.string } ?: emptyList(),
-                j["paneId"]?.string?.takeIf { it.isNotBlank() },
+                j["added"]?.int ?: 0,
                 (err?.get("message")?.string ?: err?.string)?.takeIf { it.isNotBlank() },
             )
         }
@@ -610,10 +605,20 @@ suspend fun AlmaApi.syncIssues(boardId: String): Board =
     Board.from(boardCheck(json("POST", "/api/boards/${enc(boardId)}/issues/sync", JsonValue.of()))["board"])
         ?: throw ApiError(200, "No board in the answer")
 
-/** Sync from Agents (X: @Orz_C): every agent chat no card holds becomes a
- *  card on the board, and a chat is sent to word them. */
-suspend fun AlmaApi.gather(boardId: String): BoardGather =
-    BoardGather.from(boardCheck(json("POST", "/api/boards/${enc(boardId)}/gather", JsonValue.of())))
+/** Sync from Agents (X: @Orz_C): makes the cards the person picked boards for
+ *  (BoardSync.kt), and sends a chat to word them. */
+suspend fun AlmaApi.gather(picks: JsonValue): BoardGather {
+    val r = json("POST", "/api/boards/gather", picks)
+    // An error beside the cards made is the chat's, not theirs.
+    if (!r.isOK) boardCheck(r)
+    return BoardGather.from(r.json ?: throw ApiError(r.status, "HTTP ${r.status}"))
+}
+
+/** Which board each agent chat no card holds goes to. */
+suspend fun AlmaApi.gatherSuggest(body: JsonValue): JsonValue = boardCheck(json("POST", "/api/boards/gather/suggest", body))
+
+/** The board list as it came, with whether this Alma suggests boards (`suggest`). */
+suspend fun AlmaApi.boardList(): JsonValue = boardCheck(backend.get("/api/boards"))
 
 /** Opens an issue from the card (its title and body) and links the two. */
 suspend fun AlmaApi.createIssue(cardId: String): BoardCard =

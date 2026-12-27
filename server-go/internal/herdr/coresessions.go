@@ -293,6 +293,17 @@ func (s *CoreSessions) piReporter(t *jsonx.Object, pid float64) float64 {
 	return found
 }
 
+// RemoteClaude is the session file of the Claude in t, on another machine.
+func (s *CoreSessions) RemoteClaude(t *jsonx.Object) (ClaudeRemoteSession, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	m := s.machine(MachineOf(addressOf(t)))
+	if m == nil {
+		return ClaudeRemoteSession{}, false
+	}
+	return m.ClaudeSession(float64(pidOrFg(t)))
+}
+
 // SessionOf is sessionOf: the session the agent in t is in; nil for none.
 func (s *CoreSessions) SessionOf(t *jsonx.Object, agent string) *jsonx.Object {
 	s.mu.Lock()

@@ -177,6 +177,9 @@ func (s *CoreStatus) DropLeftStatus(terminals []*jsonx.Object) {
 		if !statusAtShell(t) {
 			continue
 		}
+		if atWorkOnWindows(t) {
+			continue
+		}
 		if s.Deps.Windows && liveLocal(t) {
 			ask = true
 			if s.Deps.Claude.shellKeepsAgent(t) {
@@ -188,6 +191,19 @@ func (s *CoreStatus) DropLeftStatus(terminals []*jsonx.Object) {
 	if ask {
 		s.Deps.Claude.RefreshProcesses(false)
 	}
+}
+
+// atWorkOnWindows: hc reports an agent at work in a Windows shell of another
+// computer. hc there can name the shell while the agent runs in it, and the
+// process list that would tell is that computer's. One that left would not
+// be at work.
+func atWorkOnWindows(t *jsonx.Object) bool {
+	if MachineOf(addressOf(t)) == "" {
+		return false
+	}
+	name, _ := strAt(objOf(t.Val("foreground")), "name")
+	state, _ := strAt(objOf(t.Val("status")), "state")
+	return strings.HasSuffix(strings.ToLower(name), ".exe") && (state == "working" || state == "blocked")
 }
 
 // statusAtShell: a terminal at the shell it started with, with an agent's
@@ -349,6 +365,9 @@ func (s *CoreStatus) InferStatus(terminals []*jsonx.Object) {
 		address := addressOf(t)
 		// Another machine's transcripts are not on this disk.
 		if MachineOf(address) != "" {
+			if s.inferRemoteClaude(t, address, now) {
+				kept[address] = true
+			}
 			continue
 		}
 		// A status hc reports stands, except that a Claude Code question
@@ -549,6 +568,43 @@ func (s *CoreStatus) InferStatus(terminals []*jsonx.Object) {
 			delete(s.screenAskedAt, a)
 		}
 	}
+}
+
+// inferRemoteClaude is the status of another machine's Claude hc reports
+// none for (its terminal title is off, and hc reads the title), from the
+// session file the last look at that machine brought; false when it doesn't
+// tell.
+func (s *CoreStatus) inferRemoteClaude(t *jsonx.Object, address string, now float64) bool {
+	status := objOf(t.Val("status"))
+	if status != nil && jsonx.Truthy(status.Val("state")) || s.Deps.Claude.AgentOf(t) != "claude" {
+		return false
+	}
+	session, ok := s.Deps.Sessions.RemoteClaude(t)
+	if !ok || session.Status == "" {
+		return false
+	}
+	state := "working"
+	if session.Status == "idle" || session.Status == "shell" {
+		state = "done"
+		if session.StatusAt < s.startedAt {
+			state = "idle"
+		}
+		delete(s.asking, address)
+	} else if s.readScreen(address, ""); s.asking[address] {
+		state = "blocked"
+	}
+	entry := s.turns[address]
+	if entry == nil {
+		entry = &statusTurn{}
+		s.turns[address] = entry
+	}
+	if state != entry.state {
+		entry.state = state
+		entry.since = now
+	}
+	t.Set("status", statusWith(status, "claude", state, ""))
+	t.Set("status_ms", entry.since)
+	return true
 }
 
 // idleAt is claudeIdleAt: when the Claude in a terminal last said it was

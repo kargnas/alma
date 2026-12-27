@@ -29,9 +29,9 @@ checks() {
 		grep -Fq 'if p.feedURL != ""' desktop-native/cmd/almapack/stage.go &&
 		grep -q AGENTS-fork.md AGENTS.md && grep -q AGENTS-fork.md CLAUDE.md &&
 		(cd desktop-native && go test -count=1 ./cmd/almapack ./internal/nupdate ./internal/ledger) &&
-		(cd desktop-native && go test -count=1 ./internal/app -run 'TestMp|TestSentMessageFloatsInOnce|TestArrivedMessageFloatsInOnce|TestEntryMotionIsEarnedNotDrawn|TestSendKey|BotProposal|SidebarProposal|TestBd') &&
+		(cd desktop-native && go test -count=1 ./internal/app -run 'TestMp|TestSentMessageFloatsInOnce|TestArrivedMessageFloatsInOnce|TestEntryMotionIsEarnedNotDrawn|TestSendKey|BotProposal|SidebarProposal|TestBd|TestSync') &&
 		(cd desktop-native/third_party/mygo && go test -count=1 ./internal/darwin ./ui ./ui/editor ./ui/richtext) &&
-		(cd server-go && go test -count=1 ./internal/toolmodel && go test -count=1 ./internal/server -run 'BotProposal|BotHTTPMutations')
+		(cd server-go && go test -count=1 ./internal/toolmodel ./internal/board && go test -count=1 ./internal/herdr -run 'TestRemoteClaudeStatus|TestAgentAtWorkInARemoteWindowsShell' && go test -count=1 ./internal/server -run 'BotProposal|BotHTTPMutations')
 }
 
 # Claude Code에 같은 원본 릴리스와 같은 fork 커밋의 병합을 한 번만 맡긴다. 지시문의 뒷부분은 표준 입력으로 받는다.

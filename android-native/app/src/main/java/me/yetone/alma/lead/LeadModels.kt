@@ -327,7 +327,7 @@ object LeadL {
         L10n.korean -> 3
         else -> 0
     }
-    private fun p(en: String, zh: String, ja: String, ko: String) = when (lang) { 1 -> zh; 2 -> ja; 3 -> ko; else -> en }
+    private fun p(en: String, zh: String, ja: String, ko: String) = when (lang) { 1 -> L10n.zh(zh); 2 -> ja; 3 -> ko; else -> en }
 
     val lead get() = p("Lead", "Lead", "リード", "Lead")
     val untitled get() = p("Untitled", "未命名", "無題", "제목 없음")
@@ -412,7 +412,7 @@ object LeadL {
     val noteReport get() = p("Thread report", "线程回报", "スレッドの報告", "스레드 보고")
     val noteBrief get() = p("Operation brief", "作战简报", "作戦ブリーフ", "작전 브리핑")
     val noteUpdate get() = p("Operation update", "行动通知", "作戦の連絡", "작전 소식")
-    fun noteThreads(n: Int) = p("$n threads reported", "$n 个线程有了结果", "$n 件のスレッドから報告", "스레드 ${n}개의 보고")
+    fun noteThreads(n: Int) = p("$n threads reported", "$n 个线程有了结果", "$n 件のスレッドから報告", "스레드 ${n}개가 보고했어요")
 
     fun state(s: String) = when (s) {
         "starting" -> p("Starting", "启动中", "起動中", "시작 중")

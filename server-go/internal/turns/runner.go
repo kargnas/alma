@@ -375,6 +375,8 @@ var maxGenerationTime = 4 * time.Hour
 const (
 	maxSteps            = 100
 	rowWriteInterval    = time.Second
+	rowWriteIntervalMax = 5 * time.Second
+	rowBytesPerSecond   = 512 << 10
 	activePathRefresh   = 2 * time.Second
 	stepsTimeout        = 5 * time.Second
 	fenceTimeout        = 5 * time.Second
@@ -1103,6 +1105,7 @@ type turn struct {
 	// throttled row writes
 	rowMu               sync.Mutex
 	lastWrite           time.Time
+	lastRowBytes        int           // the last saved row's size (rowInterval)
 	pending             *ai.UIMessage // serialized only when written
 	pendingTimer        *time.Timer
 	latestSnap          *ai.UIMessage // newest snapshot handed to writeStream for latestSnapStorageID
@@ -1585,6 +1588,7 @@ func (t *turn) stream() (*nodebridge.TurnOutcome, *nodebridge.TurnError) {
 		notification  string
 		autoContinues int
 		maxAutoCont   = maxAutoContinue()
+		brokenOff     = 0 // replies asked for again because they broke off
 		announced     int
 		brokenLeaks   int
 		cutStreak     int
@@ -1610,7 +1614,15 @@ func (t *turn) stream() (*nodebridge.TurnOutcome, *nodebridge.TurnError) {
 	// G4a: what Go's own turns recorded is in Go's ledger, not Node's.
 	traceInGo := TraceInGoEnabled()
 	turnHash := t.systemHash()
-	thinkingBound := bindsThinking(p.EffectiveProviderType)
+	// The provider's own type decides whether thinking is bound to the prefix:
+	// effectiveProviderType is only the SDK family speaking the wire, and
+	// kimi-coding-plan's is "anthropic" (goTurnSdkTypes), which made
+	// bindsThinking(effectiveProviderType) always true for a Kimi plan.
+	providerType := p.EffectiveProviderType
+	if p.Provider != nil && p.Provider.Type != "" {
+		providerType = p.Provider.Type
+	}
+	thinkingBound := bindsThinking(providerType)
 	isStaleThinking := func(sig string) bool {
 		if !thinkingBound {
 			return false
@@ -1866,9 +1878,23 @@ func (t *turn) stream() (*nodebridge.TurnOutcome, *nodebridge.TurnError) {
 				} else {
 					t.recordTraceStep(s)
 				}
-				if cu, ok := stepContextUsage(p.ThreadID, s.Usage, p.ContextWindow); ok && !emptyStep(s) {
-					if err := t.r.Threads.Broadcast(t.ctx, "context_usage_update", cu, nil); err != nil {
-						log.Printf("[turns] go turn %s: step context_usage_update: %v", p.TurnID, err)
+				if !emptyStep(s) {
+					var cu any
+					var ok bool
+					if acpHost != nil {
+						if r, isReader := acpHost.(acpContextUsedReader); isReader && p.ContextWindow != nil && *p.ContextWindow > 0 {
+							if used := r.TurnContextUsed(p.ThreadID, p.ProviderID); used > 0 {
+								cu, ok = contextUsageUpdate(p.ThreadID, float64(used), *p.ContextWindow), true
+							}
+						}
+					}
+					if !ok {
+						cu, ok = stepContextUsage(p.ThreadID, s.Usage, p.ContextWindow)
+					}
+					if ok {
+						if err := t.r.Threads.Broadcast(t.ctx, "context_usage_update", cu, nil); err != nil {
+							log.Printf("[turns] go turn %s: step context_usage_update: %v", p.TurnID, err)
+						}
 					}
 				}
 				if p.IsGeminiTextModel && slices.ContainsFunc(s.ToolCalls(), func(tc ai.StreamPart) bool { return tc.ToolName == attemptCompletionTool }) {
@@ -2398,7 +2424,15 @@ func (t *turn) stream() (*nodebridge.TurnOutcome, *nodebridge.TurnError) {
 		}
 		announces := tools != nil && len(tools.Tools) > 0 && announced < maxAnnouncedContinues && announcedNextStep(last)
 		rewrite := brokenLeak.Load() && brokenLeaks < maxBrokenLeakContinues
-		if acpHost == nil && !geminiCompletion && last != nil && autoContinues < maxAutoCont && !steerSwitch && (shouldAutoContinue(last, cut) || announces || rewrite) {
+		// Tools ran, and then the reply stopped in the middle of its thinking:
+		// the turn looked finished and nothing said it wasn't. (With nothing
+		// done yet the turn is retried whole, as LLM_EMPTY_STREAM below.)
+		brokeOff := last != nil && brokenOff < maxBrokenOffReasks && stepBrokeOff(steps, last.Text()) &&
+			latest != nil && hasExecutedToolWork(latest.Parts)
+		if brokeOff {
+			brokenOff++
+		}
+		if acpHost == nil && !geminiCompletion && last != nil && autoContinues < maxAutoCont && !steerSwitch && (shouldAutoContinue(last, cut) || announces || rewrite || brokeOff) {
 			autoContinues++
 			nudge := "Your turn ended before the task was finished. Continue working from where you left off until it is fully complete."
 			switch {
@@ -2461,6 +2495,11 @@ func (t *turn) stream() (*nodebridge.TurnOutcome, *nodebridge.TurnError) {
 		t.mu.Unlock()
 		if t.p.StickyTools && t.p.InitialActiveTools != nil {
 			out.LoadedTools = turnLoadedTools(*t.p.InitialActiveTools, activated, t.p.Tools)
+		}
+		if acpHost != nil {
+			if r, isReader := acpHost.(acpContextUsedReader); isReader {
+				out.ACPContextTokens = r.TurnContextUsed(p.ThreadID, p.ProviderID)
+			}
 		}
 		if notification != "" {
 			n := notification
@@ -2836,13 +2875,22 @@ func (t *turn) dirtySnapshotFor(storageID string) *ai.UIMessage {
 	return t.latestSnap
 }
 
+// rowInterval is how long a streaming reply waits before it is saved again. A
+// save writes the whole reply, so a long one is saved less often: about 512 KB
+// a second at most, up to five seconds apart. Until then it is read from the
+// turn itself (OverlayLiveMessages), and a stop or the turn's end saves it at
+// once.
+func rowInterval(lastBytes int) time.Duration {
+	return min(max(rowWriteInterval, time.Duration(lastBytes)*time.Second/rowBytesPerSecond), rowWriteIntervalMax)
+}
+
 func (t *turn) writeStream(msg *ai.UIMessage, ended bool) {
 	t.rowMu.Lock()
 	defer t.rowMu.Unlock()
 	t.latestSnap = msg
 	t.latestSnapStorageID = t.p.ThreadID + "--" + msg.ID
 	t.rowDirty = true
-	if ended || time.Since(t.lastWrite) >= rowWriteInterval {
+	if ended || time.Since(t.lastWrite) >= rowInterval(t.lastRowBytes) {
 		if t.pendingTimer != nil {
 			t.pendingTimer.Stop()
 			t.pendingTimer = nil
@@ -2853,7 +2901,7 @@ func (t *turn) writeStream(msg *ai.UIMessage, ended bool) {
 	}
 	t.pending = msg
 	if t.pendingTimer == nil {
-		remaining := rowWriteInterval - time.Since(t.lastWrite)
+		remaining := rowInterval(t.lastRowBytes) - time.Since(t.lastWrite)
 		t.pendingTimer = time.AfterFunc(remaining, func() {
 			t.rowMu.Lock()
 			defer t.rowMu.Unlock()
@@ -2888,7 +2936,7 @@ func (t *turn) writeLocked(msg *ai.UIMessage, ended bool) bool {
 			wrote = true
 		}
 	}
-	t.lastWrite = time.Now()
+	t.lastWrite, t.lastRowBytes = time.Now(), len(body)
 	if wrote && t.latestSnap == msg {
 		t.rowDirty = false
 	}

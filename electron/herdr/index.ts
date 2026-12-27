@@ -59,6 +59,7 @@ import { HerdrPRs } from './prs';
 import { HerdrLandedCache } from './landed';
 import { HerdrCustomIcons } from './custom-icons';
 import { HerdrProjectIcons, localFiles, machineFiles, type PaneSpace } from './project-icon';
+import { archiveOnMachine } from './machine-archive';
 import { MACHINE_READ_MAX, machineListScript, machineReadScript, parseMachineList } from './machine-files';
 import { isResumable, launchOf, resumeArgs, restartAgent, sleepAgent, startSession, type RestartDeps, type RestartResult, type ResumableAgent } from './restart';
 import {
@@ -3743,16 +3744,26 @@ export class HerdrService {
     /**
      * Closes a chat's tab and keeps what opens it again: its agent, session,
      * flags and folder. Only ever the user's doing (Archive in a chat's menu).
+     * A chat on another computer is archived there (machine-archive.ts).
      */
     async archivePane(paneId: string): Promise<ArchivedChat> {
         const p = this.paneSession(paneId) as (PaneSession & ArchivePane & { turn_title?: string | null; terminal_title_stripped?: string | null }) | null;
         if (!p) throw new HerdrRpcError('not_found', `no herdr chat ${paneId}`);
+        const address = this.elsewhere(paneId);
+        if (address) {
+            const chat = await archiveOnMachine(this.core?.machineExec ?? null, address, async () => {
+                const got = (await this.call('pane.get', { pane_id: paneId })) as { pane?: { cwd?: string | null } } | null;
+                return got?.pane?.cwd ?? null;
+            });
+            this.lastUsed.delete(paneId);
+            this.hub.kick();
+            return chat;
+        }
         const agent = resumableAgentOf(p);
         const session = p.agent_session?.value;
         if (!agent || !isResumable(agent))
             throw new HerdrRpcError('unsupported_agent', `${p.agent ?? 'a shell'} can't be opened again later, so it can't be archived`);
         if (!session) throw new HerdrRpcError('no_agent_session', 'the agent has no session to open again');
-        if (this.elsewhere(paneId)) throw new HerdrRpcError('unsupported', 'chats on another computer stay open');
         const snap = this.hub.currentSnapshot();
         const ws = listWorkspaces(snap).find(w => w.workspace_id === p.workspace_id);
         const tab = ((snap as { tabs?: { tab_id: string; label?: string | null }[] } | null)?.tabs ?? []).find(t => t.tab_id === p.tab_id);

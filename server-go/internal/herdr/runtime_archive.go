@@ -86,7 +86,8 @@ func (r *Runtime) keepWorkspace(tabID string) error {
 
 // ArchivePane is archivePane: closes a chat's tab and keeps what opens it
 // again (its agent, session, flags and folder). The user's doing (Archive
-// in a chat's menu).
+// in a chat's menu). A chat on another computer is archived there
+// (machine_archive.go).
 func (r *Runtime) ArchivePane(paneID string) (*jsonx.Object, error) {
 	return r.archivePane(paneID, "manual")
 }
@@ -97,6 +98,9 @@ func (r *Runtime) archivePane(paneID, reason string) (*jsonx.Object, error) {
 	p := r.PaneSession(paneID)
 	if p == nil {
 		return nil, &RPCError{Code: "not_found", Message: "no herdr chat " + paneID}
+	}
+	if address := r.Router.elsewhere(paneID); address != "" {
+		return r.archiveOnMachine(paneID, address)
 	}
 	agent := resumableAgentOf(p)
 	session := routeField(p, "agent_session", "value")
@@ -109,9 +113,6 @@ func (r *Runtime) archivePane(paneID, reason string) (*jsonx.Object, error) {
 	}
 	if !jsonx.Truthy(session) {
 		return nil, &RPCError{Code: "no_agent_session", Message: "the agent has no session to open again"}
-	}
-	if r.Router.elsewhere(paneID) != "" {
-		return nil, &RPCError{Code: "unsupported", Message: "chats on another computer stay open"}
 	}
 	snap := r.snapshot()
 	var workspace, folder any = "", nil

@@ -128,6 +128,15 @@
 - 원본 검색(2026-12-27): 두 저장소에서 "remote idle", "herdr status", "machine idle", "terminal title", "windows shell agent"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
 - 확인: `(cd server-go && go test -count=1 ./internal/herdr -run 'TestRemoteClaudeStatus|TestAgentAtWorkInARemoteWindowsShell')`가 0으로 끝난다.
 
+### 다른 컴퓨터의 채팅을 그 컴퓨터에 아카이브한다
+
+- 목적: 다른 컴퓨터의 채팅에서 아카이브를 누르면 그 컴퓨터의 "지난 채팅"에 들어간다. 원본은 이때 오류를 낸다. 원본이 다른 컴퓨터의 채팅을 아카이브하게 되면 원본 코드로 바꾸고 이 항목을 지운다.
+- 위치: `server-go/internal/herdr/machine_archive.go`와 `runtime_archive.go`의 `archivePane`, `electron/herdr/machine-archive.ts`와 `index.ts`의 `archivePane`. 두 서버가 같은 문장을 내야 하므로 함께 고친다. 앱 코드는 원본 그대로다.
+- 동작: `hc`의 `machine.exec`로 그 컴퓨터의 Alma(`127.0.0.1:23001`)에 `curl`로 요청한다. 그래서 상대가 원본 앱이나 윈도우여도 된다. 아카이브하기 전에 상대 Alma가 같은 번호의 채팅을 같은 폴더로 알고 있는지 확인한다. 상대가 거절하거나 연결되지 않으면 채팅을 그대로 두고 이유를 알린다.
+- 남은 한계: 다른 컴퓨터에서 잠든 채팅은 셸로 보여서 앱에 아카이브 단추가 없다. 상대 Alma가 23001이 아닌 포트를 쓰면 아카이브할 수 없다.
+- 원본 검색(2026-12-27): 두 저장소에서 "archive another computer", "another computer", "stay open", "archive machine", "herdr archive"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
+- 확인: `(cd server-go && go test -count=1 ./internal/herdr -run 'ArchiveOnAnotherComputer|MachineAlma|MachineArchive') && pnpm exec vitest run electron/herdr/machine-archive.test.ts`가 0으로 끝난다.
+
 ### 한국어로 볼 수 있다
 
 - 목적: 사용자가 앱을 한국어로 쓴다. 용어와 문체는 [docs/translating.md](docs/translating.md)를 따른다.

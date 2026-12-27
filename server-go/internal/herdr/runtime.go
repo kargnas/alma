@@ -33,8 +33,10 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/yetone/alma/server-go/internal/gitprefs"
 	"github.com/yetone/alma/server-go/internal/herdrtranscript"
 	"github.com/yetone/alma/server-go/internal/jsonx"
+	"github.com/yetone/alma/server-go/internal/macproc"
 )
 
 // RuntimeOptions are the HerdrOptions the runtime uses so far, and what a
@@ -100,6 +102,9 @@ type RuntimeOptions struct {
 	// WorktreesDir is options.worktreesDir, Settings → Projects → "Worktree
 	// folder" on this computer ("" or nil: the script's ~/alma/worktrees).
 	WorktreesDir func() string
+	// GitPrefs is options.gitPrefs, the Git workflow settings a new worktree
+	// is made with (nil: none).
+	GitPrefs func() gitprefs.Prefs
 	// WriteReplies is options.writeReplies, the tool model writing the
 	// replies a finished turn suggests (replies.go; nil: none, and clients
 	// fall back to their own).
@@ -173,6 +178,8 @@ type Runtime struct {
 	Recaps *Recaps
 	// Replies are the replies finished turns suggest (replies.go).
 	Replies *Replies
+	// ompPredicts is whether omp was last seen writing its own (replies_omp.go).
+	ompPredicts atomic.Bool
 	// Ongoing reads the chats' goals and loops (keep-going.ts); agyCrons
 	// is what agy's task panels last said (ongoing.go).
 	Ongoing  *herdrtranscript.OngoingScan
@@ -186,6 +193,7 @@ type Runtime struct {
 	screenStreams map[string]map[*ScreenStream]bool
 	parkedHolds   *ParkedHolds
 	coreHold      func(terminal string, cols, rows int) ScreenHold
+	coreWatch     func(terminal string, changed func()) screenWatch
 	// coreCLI is Herdr Core's command and the environment that points it at
 	// the core Alma talks to (machines.go); nil without Herdr Core.
 	coreCLI func() (bin string, env []string)
@@ -250,6 +258,11 @@ type Runtime struct {
 	// to fence pre-restart Claude transcript permissionMode lines.
 	permHints      map[string]panePermHint
 	claudePermBase map[string]claudePermBaseline
+	// argvPerms are the modes read off the command lines of the old herdr's
+	// agents (permission_argv.go); PaneProcess is how they are read (nil:
+	// they aren't).
+	argvPerms   map[string]*argvPerm
+	PaneProcess func(paneID string) (*jsonx.Object, error)
 	// rewinding is the rewinds under way, by pane (this.rewinding).
 	rewinding map[string]*rewindRun
 
@@ -356,6 +369,7 @@ func NewRuntime(o RuntimeOptions) *Runtime {
 		route = cb.Source
 		r.CoreIds = NewHerdrCoreIds(cb.Client.Call, r.Hub.Redecorate)
 		r.coreHold = func(terminal string, cols, rows int) ScreenHold { return cb.Client.Hold(terminal, cols, rows, nil) }
+		r.coreWatch = func(terminal string, changed func()) screenWatch { return cb.Client.Watch(terminal, changed) }
 		r.coreCLI = func() (string, []string) {
 			exe, _ := os.Executable()
 			env := CoreEnv(os.Environ(), runtime.GOOS, exe)
@@ -383,6 +397,7 @@ func NewRuntime(o RuntimeOptions) *Runtime {
 	r.Router.RawSnapshot = r.Hub.RawSnapshot
 	r.Router.Notify = r.Hub.Notify
 	r.Router.WorktreesDir = r.o.WorktreesDir
+	r.Router.GitPrefs = r.o.GitPrefs
 	r.Router.TuiFirst = r.o.NewWorkspacesOnTui
 
 	r.Use = &PaneUse{Now: r.o.Now}
@@ -410,7 +425,16 @@ func NewRuntime(o RuntimeOptions) *Runtime {
 	if r.o.TranscriptPath == nil {
 		r.o.TranscriptPath = r.transcriptPath
 	}
-	r.Calls = &SleepCalls{Router: r.Router, Asleep: r.Sleep, Kick: r.Hub.Kick, LastUsed: r.Use.SetLastUsed, Now: r.o.Now, WakeShell: r.wakeShell, Notice: r.sleepNotice, SessionOf: r.heldAgySession, MachinePs: r.machinePs}
+	r.Calls = &SleepCalls{Router: r.Router, Asleep: r.Sleep, Kick: r.Hub.Kick, LastUsed: r.Use.SetLastUsed, Now: r.o.Now, WakeShell: r.wakeShell, Notice: r.sleepNotice, SessionOf: r.heldAgySession, MachinePs: r.machinePs, Woken: r.SetPanePermHint}
+	r.PaneProcess = r.paneProcess
+	if r.CoreSource != nil {
+		r.Calls.PaneAccount = func(paneID string) AgentAccount {
+			if !isCoreID(paneID) {
+				return AgentAccount{}
+			}
+			return r.CoreSource.PaneAccount(paneID)
+		}
+	}
 	r.Calls.Prompted = func(pane, text string) {
 		if p := r.PaneSession(pane); p != nil && p.Val("agent") == "agy" {
 			r.agyQueue.prompted(pane, text, r.o.Now())
@@ -970,7 +994,7 @@ func (r *Runtime) paneMesh(id string) (core, key string, own, ok bool) {
 // terminal for one with no agent, so agy, Claude Code and Codex all showed
 // as plain terminals once herdr ran on Go (Discord: Dawson).
 func coreSourceOptions(home, dataDir, goos string) CoreSourceOptions {
-	return CoreSourceOptions{Home: home, MirrorDir: filepath.Join(dataDir, "machines"), Windows: goos == "windows"}
+	return CoreSourceOptions{Home: home, MirrorDir: filepath.Join(dataDir, "machines"), Windows: goos == "windows", ProcessEnv: macproc.Env}
 }
 
 // agyLook is AgySessions' look with herdr-core's agy processes, as Node's
@@ -1083,6 +1107,8 @@ func (r *Runtime) SetPanePermHint(paneID, mode string) {
 	}
 	r.permHints[paneID] = panePermHint{mode: mode, file: trFile, minOffset: trSize}
 	delete(r.claudePermBase, paneID)
+	// The program this was read off is being started again.
+	delete(r.argvPerms, paneID)
 	r.holdMu.Unlock()
 	if r.CoreSource != nil && isCoreID(paneID) {
 		r.CoreSource.SetStartedPermissionMode(fromCoreID(paneID), mode)
@@ -1139,6 +1165,9 @@ func (r *Runtime) panePermissionMode(paneID string, p *jsonx.Object) string {
 	}
 	if baseMode == "" && agent == "pi" {
 		baseMode = ReadPiPermissionMode(r.o.Home, paneID)
+	}
+	if baseMode == "" {
+		baseMode = r.argvPermissionMode(paneID, agent, p)
 	}
 	if baseMode == "" && agent == "claude" && r.CoreSource != nil && (r.Sources == nil || r.Sources.RemoteAddress(paneID) == "") {
 		cwd, _ := p.Val("foreground_cwd").(string)

@@ -672,6 +672,15 @@ func storedUsage(rows []effRow, msgs []any) (float64, string, bool, error) {
 		id := msgs[i].(*jsonx.Object).Val("id")
 		idStr, _ := id.(string)
 		if lastIndicator == -1 || i > lastIndicator || (liveTurn != nil && id == liveTurn) {
+			if rawCtx, hasCtx := usage.Get("contextTokens"); hasCtx && rawCtx != nil {
+				ctxTok, ok := rawCtx.(float64)
+				if !ok {
+					return 0, "", false, deferWhy("context tokens not a number")
+				}
+				if ctxTok > 0 {
+					return ctxTok, idStr, true, nil
+				}
+			}
 			if cached > 0 && cached > inN {
 				return inN + cached + out, idStr, true, nil
 			}
@@ -977,6 +986,21 @@ func (s *Service) contextUsage(w http.ResponseWriter, r *http.Request, _ []byte,
 	if err != nil {
 		return err
 	}
+	var acpUsed float64
+	var acpInflight, hasACPLive bool
+	if s.ACPLiveContext != nil {
+		if u, inf, ok := s.ACPLiveContext(id, providerID, modelID); ok && u > 0 {
+			acpUsed, acpInflight, hasACPLive = float64(u), inf, true
+		}
+	}
+	if !hasACPLive {
+		if u, ok := gauge.Val("acpContextUsed").(float64); ok && u > 0 {
+			acpUsed, acpInflight, hasACPLive = u, jsonx.Truthy(gauge.Val("acpContextInflight")), true
+		}
+	}
+	if hasACPLive && (acpInflight || !found) {
+		total, usageMsgID, found = acpUsed, "", true
+	}
 	if found && usageMsgID != "" {
 		if baseID, baseEx, ok := contextimages.UsageBaseline(t.Val("metadata")); ok && baseID == usageMsgID {
 			if delta := contextimages.Delta(effAsContextImageMsgs(rawEffective), baseEx, excluded); delta != 0 {
@@ -991,6 +1015,12 @@ func (s *Service) contextUsage(w http.ResponseWriter, r *http.Request, _ []byte,
 		return err
 	}
 	if !found {
+		// An agent keeps its own context: what it compacted away is gone.
+		if rest, ok := sinceAgentCompaction(effective); ok && agentProvider(r.Context(), db, providerID) {
+			if est, err = estimate(rest); err != nil {
+				return err
+			}
+		}
 		total = jsRound((float64(est) + overhead) * ratio)
 	}
 	percent := 0.0

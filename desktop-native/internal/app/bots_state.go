@@ -55,6 +55,7 @@ type botsState struct {
 	del botDeleteConfirm
 	// newRoom is the sidebar's "New room" popover (bots_newroom.go).
 	newRoom botsNewRoom
+	order   botsOrder // bots_order.go
 }
 
 func (a *App) botsEnsureMaps() {
@@ -104,7 +105,10 @@ func (a *App) botsRefresh() {
 				}
 			}
 			if botsErr == nil && botsRes != nil {
-				a.bots.bots = botsRes.Bots
+				a.bots.bots = botsInOrder(botsRes.Bots, a.bots.order.saving)
+				if a.bots.order.saving == nil {
+					a.bots.order.arranged = botsRes.Arranged
+				}
 				a.botPicNeedAll(a.bots.bots)
 				a.bots.proposals = botsRes.Proposals
 				a.sbTouch()

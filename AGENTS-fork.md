@@ -17,7 +17,7 @@
 
 ## 하지 않는 것
 
-- CLAUDE.md의 "Releasing"은 원본 관리자용이다. 포크에서는 `version`을 올리지 않고 태그와 릴리스를 만들지 않는다. `v*` 태그를 push하면 `release.yml`이 원본의 릴리스 저장소에 배포를 요청한다.
+- CLAUDE.md의 "Releasing"은 원본 관리자용이다. 이 저장소에서는 `package.json`의 `version`을 올리지 않고 `v*` 태그를 push하지 않는다. `v*` 태그를 push하면 `release.yml`이 원본의 릴리스 저장소에 배포를 요청한다. 포크의 릴리스는 아래 "릴리스와 자동 업데이트"대로 `kargnas/alma-releases`가 만든다.
 - 원본 저장소에는 PR, 이슈, 댓글을 올리지 않는다. 사용자가 그 건을 지목해 올리라고 했을 때만 올린다. `gh`는 기본으로 원본을 고르므로 항상 `--repo kargnas/alma`를 붙인다.
 - 이 저장소는 공개다. 커밋 이메일은 계정의 GitHub `noreply` 주소를 쓴다. 기기 이름, 내부 주소, 폰 정보, 키의 값은 커밋과 문서에 적지 않는다.
 - GitHub 웹이나 API로 머지하면 계정의 공개 이메일이 머지 커밋에 남는다. 머지 커밋은 로컬에서 만들어 push한다.
@@ -35,12 +35,12 @@
 
 원본을 합칠 때마다 아래 확인 명령을 저장소 맨 위에서 모두 실행한다.
 
-### 맥 앱은 스스로 업데이트하지 않는다
+### 맥과 윈도우 앱은 kargnas/alma-releases에서만 업데이트한다
 
-- 목적: 원본 배포판이 포크 앱을 덮어쓰지 않게 한다.
-- 위치: `desktop-native/cmd/almapack/main.go`의 `-feed-url`에 기본값이 없다. 주소가 없으면 `stage.go`가 `app-update.yml`을 만들지 않고, `internal/app/pkgupd_updater.go`가 업데이트 확인과 설치를 모두 거절한다.
-- 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "disable auto update", "fork build update feed", "app-update.yml"을 찾았고 관련 이슈와 PR이 없었다.
-- 확인: `timeout 10s grep -Fq '"feed-url", os.Getenv("ALMA_UPDATE_URL")' desktop-native/cmd/almapack/main.go && timeout 10s grep -Fq 'if p.feedURL != ""' desktop-native/cmd/almapack/stage.go`가 0으로 끝난다.
+- 목적: 설치된 포크 앱이 포크의 릴리스로 스스로 업데이트하고, 원본 배포판으로는 바뀌지 않게 한다. 포크가 자기 빌드를 배포하는 동안 유지한다.
+- 위치: `desktop-native/cmd/almapack/main.go`의 `-feed-url` 기본값이 `https://github.com/kargnas/alma-releases/releases/latest/download/`이다. 이 주소가 앱의 `app-update.yml`에 들어가고, 앱은 그 아래의 `latest-mac.yml`과 `latest.yml`만 읽는다. 포크의 릴리스 번호가 앱의 버전 비교(`internal/nupdate/feed.go`의 `Compare`)에서 계속 올라가는지는 `desktop-native/internal/nupdate/fork_version_test.go`가 확인한다.
+- 원본 검색(2026-12-28): `yetone/alma`와 `yetone/alma-releases`에서 "update url", "custom update server", "self-hosted update", "ALMA_UPDATE_URL", "fork release", "update feed"를 찾았고 포크가 자기 업데이트 주소를 쓰는 이슈와 PR이 없었다.
+- 확인: `timeout 10s grep -Fq '"https://github.com/kargnas/alma-releases/releases/latest/download/"' desktop-native/cmd/almapack/main.go && (cd desktop-native && go test -count=1 -run TestForkReleaseVersionsCompareUpward ./internal/nupdate)`가 0으로 끝난다.
 
 ### 안드로이드 앱의 ID와 이름이 다르다
 
@@ -63,30 +63,24 @@
 - 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "tool model", "haiku", "luna", "gpt-4o-mini", "auto-detect"를 찾았고 관련 이슈와 PR이 없었다.
 - 확인: `(cd server-go && go test -count=1 ./internal/toolmodel) && pnpm exec vitest run electron/tool-model.test.ts`가 0으로 끝난다.
 
-### 맥 앱에서 조합하던 글자가 다시 입력되지 않는다
+### 맥 앱에서 이어서 친 한글이 한 번에 취소된다
 
-- 목적: 한국어, 중국어, 일본어 입력기가 글자를 조합하는 중에 `Cmd+Shift+←`, 클릭, 붙여넣기 등으로 선택이나 내용이 바뀌어도, 조합하던 글자가 한 번 더 입력되거나 다른 글자를 덮어쓰지 않는다. 방향키와 Enter처럼 글자를 입력하지 않는 키는 입력기가 먼저 받고, 앱이 스스로 조합을 끝내면 입력기에도 알린다. 이어서 친 한글은 `Cmd+Z` 한 번에 취소된다. 원본이 같은 문제를 고치면 원본 코드로 바꾸고 이 항목을 지운다.
-- 위치: `desktop-native/third_party/mygo` 아래의 다섯 곳이다.
-  - `internal/darwin/surface.go`의 `keyDown:`과 `SetTextInput`
-  - `internal/darwin/surface_input.go`의 `passKey`, `interpretKeys`, `insertText`, `leftTyped`
-  - `ui/input.go`의 `updateTextInput`과 `endCompose`. 조합이 끝났는지는 `platform.TextInputState`의 `Composing`으로 전달한다.
-  - `ui/textinput.go`, `ui/text_input_client.go`, `ui/editor`, `ui/richtext`에서 조합을 끝내는 부분
-  - `ui/editor_input.go`에서 이어서 친 한글을 실행 취소 한 단계로 묶는 부분. 테스트는 `TestKoreanTypingUndoes`다.
-- 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "IME", "composition", "korean", "hangul", "marked", "input method", "pinyin", "输入法", "한글"을, `egoist/mygo`에서 "IME", "input method", "Korean", "composition", "marked text", "interpretKeyEvents", "preedit"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
-- 원본 PR: [yetone/alma#422](https://github.com/yetone/alma/pull/422). `ui/editor_input.go`의 실행 취소 부분은 별개의 변경이라 넣지 않았다. 원본이 머지하면 다음에 원본을 합칠 때 이 항목에는 실행 취소 부분만 남긴다. 그때까지 포크의 `fix/ime-composition-ends`와 `pr-assets/ime-composition` 브랜치를 지우지 않는다. PR과 그 GIF가 이 브랜치에 있다.
-- 확인: `(cd desktop-native/third_party/mygo && go test -count=1 ./internal/darwin ./ui ./ui/editor ./ui/richtext)`가 0으로 끝난다.
+- 목적: 조합 없이 앞 글자를 바꿔 가며 입력한 한글을 `Cmd+Z` 한 번에 취소한다. 원본은 자모를 하나씩 되돌린다. 원본이 같은 문제를 고치면 원본 코드로 바꾸고 이 항목을 지운다.
+- 위치: `desktop-native/third_party/mygo/ui/editor_input.go`에서 이어서 친 한글을 실행 취소 한 단계로 묶는 부분. 테스트는 `ui/ime_end_test.go`의 `TestKoreanTypingUndoes`다.
+- 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "IME", "composition", "korean", "hangul", "marked", "input method", "pinyin", "输入法", "한글"을, `egoist/mygo`에서 "IME", "input method", "Korean", "composition", "marked text", "interpretKeyEvents", "preedit"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다. 조합하던 글자가 다시 입력되는 문제는 [yetone/alma#422](https://github.com/yetone/alma/pull/422)로 원본에 들어갔고, 실행 취소 부분은 별개의 변경이라 그 PR에 넣지 않았다.
+- 확인: `(cd desktop-native/third_party/mygo && go test -count=1 ./ui -run TestKoreanTypingUndoes)`가 0으로 끝난다.
 - 입력기로 직접 확인할 때: 2벌식은 로그인한 뒤 처음에는 밑줄 없이 조합한다. Alma를 켜고 처음 친 글자 바로 뒤에 `Cmd+K`, `Esc`를 누르면 그 뒤로 Alma에서 밑줄로 조합한다. 두 방식의 호출이 다르므로 가상 머신에서 둘 다 확인한다. 가상 머신을 다시 시작하면 처음 방식으로 돌아간다. 입력기 프로세스만 다시 띄우면 돌아가지 않는다.
 
 ### 봇 제안을 그 대화에서 승인한다
 
-- 목적: 봇이 `alma bot propose`로 올린 제안을 그 대화의 입력창 위와 사이드바에서 바로 찾아 승인하거나 무시한다. 원본은 설정의 "봇과 룸"에서만 승인할 수 있고, 봇이 바뀌었다는 신호를 열린 앱에 보내지 않는다. 원본이 대화 안에서 승인하게 만들면 원본 코드로 바꾸고 이 항목을 지운다.
+- 목적: 봇이 `alma bot propose`로 올린 제안을 그 대화의 입력창 위와 사이드바에서 바로 찾아 승인하거나 무시한다. 원본은 설정의 "봇과 룸"에서만 승인할 수 있다. 원본이 대화 안에서 승인하게 만들면 원본 코드로 바꾸고 이 항목을 지운다.
 - 위치:
   - `desktop-native/internal/app/bots_proposals.go`에 카드, 사이드바 행, 결정 함수가 있다. `messages_edit.go`의 `msgAboveComposer`, `bots_chat.go`의 `sbBotsGroups`, `settings_bots.go`가 이것을 부른다.
   - `server-go/internal/server/bots.go`의 `proposalThread`가 룸의 숨은 스레드를 그 룸으로 바꾼다. `server-go/internal/bots/routes.go`가 제안을 저장할 때와 읽을 때 이것을 부른다.
-  - 변경 신호 `bot_state_changed`는 [yetone/alma#69](https://github.com/yetone/alma/pull/69)의 커밋을 그대로 가져온 것이다. 원본이 그 PR을 머지하면 원본 코드를 쓴다.
 - 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "proposal", "propose", "bot approve", "pending bot"을 찾았고 #69 말고는 관련 이슈와 PR이 없었다.
 - 확인: `(cd server-go && go test -count=1 ./internal/server -run 'BotProposal|BotHTTPMutations') && (cd desktop-native && go test -count=1 ./internal/app -run 'BotProposal|SidebarProposal')`가 0으로 끝난다.
 
+<<<<<<< HEAD
 ### 카드에 입력한 내용이 이슈에 들어간다
 
 - 목적: 보드의 카드 창에서 제목이나 설명을 입력하고 바로 "이슈 만들기"나 "프로젝트에 추가"를 눌러도 입력한 내용이 들어간다. 원본은 창을 닫을 때에야 입력을 저장하므로 저장되기 전의 내용으로 이슈를 만든다. iOS 앱은 원본도 먼저 저장한다. 원본이 데스크톱과 안드로이드에서도 먼저 저장하면 원본 코드로 바꾸고 이 항목을 지운다.
@@ -94,6 +88,24 @@
 - 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "board", "kanban", "create issue", "issue sync", "description", "unsaved", "gitea"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
 - 원본 PR: [yetone/alma#437](https://github.com/yetone/alma/pull/437). 원본이 머지하면 다음에 원본을 합칠 때 이 항목을 지운다. 그때까지 포크의 `fix/board-issue-typed-text` 브랜치를 지우지 않는다. PR이 이 브랜치에 있다.
 - 확인: `(cd desktop-native && go test -count=1 ./internal/app -run BdCreateSendsTypedText)`가 0으로 끝난다. 안드로이드는 에뮬레이터에서 `BoardCreateIssueTest`를 돌린다.
+
+### 워크스페이스를 이름과 폴더로 구별한다
+
+- 목적: 이름이 같은 워크스페이스가 여럿이거나 닫혔다가 다시 열려도, 보드의 카드와 Legion이 다른 프로젝트에서 일을 시작하지 않는다. 아래의 보드 제안도 이 구별을 쓴다.
+- 위치: 원본 커밋 `abf36ed91`과 그 커밋이 기대는 `ca66ecb00`을 고치지 않고 그대로 가져왔다. 서버는 `server-go/internal/board/place.go`, 배경은 `postmortem/648-the-board-only-knew-the-workspaces-name.md`다.
+- 지울 조건: 원본의 v0.4.3113 이후 릴리스에 두 커밋이 들어 있다. 그 릴리스를 합칠 때 원본 코드를 쓰고 이 항목을 지운다. `server-go/internal/board/gather.go`는 포크가 다시 썼으므로 아래 항목의 동작을 남긴다.
+- 확인: `(cd server-go && go test -count=1 ./internal/board ./internal/legion) && (cd desktop-native && go test -count=1 ./internal/app -run 'TestBd|TestLg')`가 0으로 끝난다.
+
+=======
+>>>>>>> origin/fork
+### 보드 동기화가 채팅마다 보드를 제안하고, 확인한 뒤에만 카드를 만든다
+
+- 목적: "에이전트에서 동기화"를 누르면 창이 열린다. 창은 연결된 컴퓨터의 보드에 이미 카드가 있는 채팅을 따로 보여 주고, 나머지 채팅을 폴더와 툴 모델이 고른 보드 칸에 담는다. 사용자가 확인해야 카드가 생긴다. 원본은 누른 보드에 채팅을 바로 넣는다. 원본이 여러 보드로 나눠 제안하게 되면 원본 코드로 바꾸고 이 항목을 지운다.
+- 위치: 서버는 `server-go/internal/board/suggest.go`, `gather.go`, `routes.go`의 `gather/suggest`와 `gather`, `internal/herdr/asked.go`다. 맥 앱과 웹 UI는 `desktop-native/internal/app/bd_sync.go`와 `bd_sync_plan.go`, 안드로이드는 `agents/BoardSync.kt`와 `BoardSyncSheet.kt`다. 두 앱의 계산은 같아야 하므로 함께 고친다. 동작은 [docs/board.md](docs/board.md)의 "From the agents"에 있다.
+- iOS와 `alma board gather`에는 창이 없다. 그 보드의 것이 확실한 채팅만 넣고, 워크스페이스나 폴더가 없는 보드에는 넣지 않는다. Node 서버(`electron/board`)에는 제안 기능이 없다.
+- 원본 앱을 쓰는 컴퓨터는 카드가 있는지만 검사한다. 제안 경로가 없어서 그 컴퓨터의 보드에는 카드를 넣지 못한다.
+- 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "board gather", "sync agents board", "gather", "sync from agents", "board suggest", "kanban"을 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
+- 확인: `(cd server-go && go test -count=1 ./internal/board) && (cd desktop-native && go test -count=1 ./internal/app -run TestSync) && (cd android-native && ./gradlew :app:testDebugUnitTest --tests '*BoardSyncTest*')`가 0으로 끝난다.
 
 ### "모든 컴퓨터"와 워크스페이스가 하나인 컴퓨터에도 워크스페이스 필터가 있다
 
@@ -106,22 +118,6 @@
 - 원본 검색(2026-12-28): `yetone/alma`와 `yetone/alma-releases`에서 "all computers", "workspace style", "workspace filter", "sidebar workspace", "all hosts", "remote workspace", "所有电脑", "工作区"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
 - 확인: `(cd desktop-native && go test -count=1 ./internal/app -run 'TestHdsAllComputers|TestHdsOneWorkspace')`가 0으로 끝난다.
 
-### 워크스페이스를 이름과 폴더로 구별한다
-
-- 목적: 이름이 같은 워크스페이스가 여럿이거나 닫혔다가 다시 열려도, 보드의 카드와 Legion이 다른 프로젝트에서 일을 시작하지 않는다. 아래의 보드 제안도 이 구별을 쓴다.
-- 위치: 원본 커밋 `abf36ed91`과 그 커밋이 기대는 `ca66ecb00`을 고치지 않고 그대로 가져왔다. 서버는 `server-go/internal/board/place.go`, 배경은 `postmortem/648-the-board-only-knew-the-workspaces-name.md`다.
-- 지울 조건: 원본의 v0.4.3113 이후 릴리스에 두 커밋이 들어 있다. 그 릴리스를 합칠 때 원본 코드를 쓰고 이 항목을 지운다. `server-go/internal/board/gather.go`는 포크가 다시 썼으므로 아래 항목의 동작을 남긴다.
-- 확인: `(cd server-go && go test -count=1 ./internal/board ./internal/legion) && (cd desktop-native && go test -count=1 ./internal/app -run 'TestBd|TestLg')`가 0으로 끝난다.
-
-### 보드 동기화가 채팅마다 보드를 제안하고, 확인한 뒤에만 카드를 만든다
-
-- 목적: "에이전트에서 동기화"를 누르면 창이 열린다. 창은 연결된 컴퓨터의 보드에 이미 카드가 있는 채팅을 따로 보여 주고, 나머지 채팅을 폴더와 툴 모델이 고른 보드 칸에 담는다. 사용자가 확인해야 카드가 생긴다. 원본은 누른 보드에 채팅을 바로 넣는다. 원본이 여러 보드로 나눠 제안하게 되면 원본 코드로 바꾸고 이 항목을 지운다.
-- 위치: 서버는 `server-go/internal/board/suggest.go`, `gather.go`, `routes.go`의 `gather/suggest`와 `gather`, `internal/herdr/asked.go`다. 맥 앱과 웹 UI는 `desktop-native/internal/app/bd_sync.go`와 `bd_sync_plan.go`, 안드로이드는 `agents/BoardSync.kt`와 `BoardSyncSheet.kt`다. 두 앱의 계산은 같아야 하므로 함께 고친다. 동작은 [docs/board.md](docs/board.md)의 "From the agents"에 있다.
-- iOS와 `alma board gather`에는 창이 없다. 그 보드의 것이 확실한 채팅만 넣고, 워크스페이스나 폴더가 없는 보드에는 넣지 않는다. Node 서버(`electron/board`)에는 제안 기능이 없다.
-- 원본 앱을 쓰는 컴퓨터는 카드가 있는지만 검사한다. 제안 경로가 없어서 그 컴퓨터의 보드에는 카드를 넣지 못한다.
-- 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "board gather", "sync agents board", "gather", "sync from agents", "board suggest", "kanban"을 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
-- 확인: `(cd server-go && go test -count=1 ./internal/board) && (cd desktop-native && go test -count=1 ./internal/app -run TestSync) && (cd android-native && ./gradlew :app:testDebugUnitTest --tests '*BoardSyncTest*')`가 0으로 끝난다.
-
 ### 다른 컴퓨터에서 일하는 채팅이 일하는 중으로 보인다
 
 - 목적: herdr-core로 연결된 다른 컴퓨터의 채팅이 일하는 중에 유휴나 빈 셸로 보이지 않는다. 터미널 제목을 끈 Claude는 herdr-core에 상태를 알리지 않으므로 세션 파일의 상태를 쓴다. 윈도우 셸 안에서 일하는 에이전트는 herdr-core가 알린 상태를 버리지 않는다. 원본이 같은 문제를 고치면 원본 코드로 바꾸고 이 항목을 지운다.
@@ -130,13 +126,16 @@
 - 원본 검색(2026-12-27): 두 저장소에서 "remote idle", "herdr status", "machine idle", "terminal title", "windows shell agent"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
 - 확인: `(cd server-go && go test -count=1 ./internal/herdr -run 'TestRemoteClaudeStatus|TestAgentAtWorkInARemoteWindowsShell')`가 0으로 끝난다.
 
-### 한국어로 볼 수 있다
+### 한국어 문장이 빠지지 않는다
 
-- 목적: 사용자가 앱을 한국어로 쓴다. 용어와 문체는 [docs/translating.md](docs/translating.md)를 따른다.
-- 위치: 데스크톱과 웹 UI는 `shared/locales/ko.json`, iOS는 `ko.lproj`, 안드로이드는 `assets/l10n/ko*.strings`와 `res/values-ko`에 문장이 있다. 코드 안에 있는 단어 표, 날짜, 글꼴, 줄바꿈(`third_party/mygo/internal/text/lang.go`의 `keepHangulWords`), 서버의 알림 문구도 한국어를 함께 다룬다.
-- 원본을 합친 뒤: 원본이 추가한 문장은 한국어가 없으므로 아래 검사가 빠진 키를 알려 준다. 그 문장을 번역하고 `sh desktop-native/scripts/sync-locales.sh`를 실행한다. 원본이 언어별 분기(`"zh"`, `"ja"`)를 새로 만들었으면 한국어도 넣는다. 안드로이드의 단어 표에 빠진 한국어는 컴파일 오류로만 드러나고 자동 작업은 안드로이드를 빌드하지 않으므로, 원본을 합친 뒤에는 `./gradlew :app:assembleRelease`까지 돌린다.
-- 원본 PR: [yetone/alma#260](https://github.com/yetone/alma/pull/260). 원본이 머지하면 다음에 원본을 합칠 때 이 항목을 지운다. 그때까지 포크의 `feat/korean-ui`와 `assets/korean-ui` 브랜치를 지우지 않는다. PR과 그 그림이 이 브랜치에 있다.
-- 확인: `(cd desktop-native && go test ./internal/i18n && go test ./internal/app -run Korean) && (cd android-native && ./gradlew :app:testDebugUnitTest --tests '*L10nTest*')`가 0으로 끝난다.
+- 목적: 사용자가 앱을 한국어로 쓴다. 원본은 한국어가 없는 문장을 영어로 보여 주고, 검사도 빠진 한국어를 허용한다. 포크는 빠진 한국어가 있으면 검사가 실패하게 하고, 원본을 합칠 때 원본이 추가한 문장을 모두 번역한다. 용어와 문체는 [docs/translating.md](docs/translating.md)를 따른다. 원본의 검사가 빠진 한국어를 잡게 되면 원본 코드로 바꾸고 이 항목을 지운다.
+- 위치:
+  - 검사: `desktop-native/internal/i18n/i18n_test.go`의 `TestKoreanIsWhole`이 원본의 `TestKoreanFitsEnglish` 자리에, `android-native/app/src/test/java/me/yetone/alma/support/L10nTest.kt`의 `koreanIsWhole`이 원본의 `koreanKeepsTheSlots` 자리에 있다. iOS의 `ko.lproj/Localizable.strings`는 안드로이드의 `ko.strings`와 같아야 하므로 안드로이드 검사가 함께 확인한다.
+  - 규칙: `AGENTS.md`와 `docs/translating.md`의 "writes its Korean in the same commit" 문장과, `docs/translating.md`의 "What checks them"에 적힌 검사 설명.
+  - 원본에 한국어가 없던 곳: `server-go/internal/bots/bots_locale.go`의 `"ko"`. 템플릿으로 만든 봇의 이름, 설명, SOUL이다.
+- 원본을 합친 뒤: 검사가 빠진 키를 알려 주면 그 문장을 번역하고 `sh desktop-native/scripts/sync-locales.sh`를 실행한다. 원본이 언어별 분기(`"zh"`, `"ja"`)를 새로 만들었으면 한국어도 넣는다. 안드로이드의 단어 표에 빠진 한국어는 컴파일 오류로만 드러나고 자동 작업은 안드로이드를 빌드하지 않으므로, 원본을 합친 뒤에는 `./gradlew :app:assembleRelease`까지 돌린다.
+- 원본 검색(2026-12-28): `yetone/alma`와 `yetone/alma-releases`에서 "korean template", "bot template language", "bots_locale", "korean fallback", "korean missing"을 찾았고, 한국어를 추가한 [yetone/alma#260](https://github.com/yetone/alma/pull/260) 말고는 관련 이슈와 PR이 없었다.
+- 확인: `(cd desktop-native && go test -count=1 ./internal/i18n && go test -count=1 ./internal/app -run Korean) && (cd server-go && go test -count=1 ./internal/bots -run TestLocalizedTemplate) && (cd android-native && ./gradlew :app:testDebugUnitTest --tests '*L10nTest*')`가 0으로 끝난다.
 
 ### Legion은 군단으로 표시한다
 
@@ -150,6 +149,14 @@
 - `AGENTS-fork.md`와 `scripts/fork/`는 원본에 없다. `AGENTS.md`와 `CLAUDE.md`의 둘째 줄이 이 문서를 가리킨다.
 - 확인: `timeout 10s grep -c AGENTS-fork.md AGENTS.md CLAUDE.md`가 파일마다 1을 출력한다.
 - `scripts/fork/sync.sh`나 `claude-edit.sh`를 고치면 `node --test scripts/fork/sync.test.mjs`를 돌린다. 임시 저장소와 가짜 명령을 쓰므로 실제 push와 설치는 일어나지 않는다.
+
+## 릴리스와 자동 업데이트
+
+- [kargnas/alma-releases](https://github.com/kargnas/alma-releases)의 Release 워크플로가 30분마다 `fork`의 마지막 커밋을 본다. 마지막 릴리스를 만든 커밋과 다르면 맥(Apple Silicon)과 윈도우(x64) 앱을 빌드해 그 저장소의 Releases에 올린다. 원본을 합친 머지도 같은 방식으로 릴리스된다. 빌드나 검사가 하나라도 실패하면 아무것도 게시하지 않는다. 동작, 시크릿, 시험 방법은 그 저장소의 README에 있다.
+- 릴리스 번호는 `<package.json의 version>.<n>`이다. 예를 들어 `0.4.3098.2`는 원본 0.4.3098을 바탕으로 한 두 번째 릴리스다. 원본 버전이 올라가면 `0.4.3140.1`처럼 n이 1부터 다시 시작하고, 앱은 이것을 이전 번호보다 높게 비교한다. 그래서 `package.json`의 `version`은 원본 값 그대로 둔다.
+- 맥 앱은 개인 팀의 Developer ID로 서명하고 공증한다. 설치된 앱은 같은 팀(`TeamIdentifier`)으로 서명된 업데이트만 받는다(`internal/nupdate/update.go`). 윈도우 앱은 서명하지 않는다.
+- `app-update.yml`이 없는 앱(이 방식 이전의 빌드)은 스스로 업데이트하지 못한다. 릴리스의 dmg나 설치 파일로 한 번 직접 바꾼다.
+- Apple Development로 서명한 앱과 Developer ID로 서명한 앱은 팀이 같아서 서로 업데이트할 수 있다. 그러나 macOS가 앱을 알아보는 조건(designated requirement)이 달라서, 둘 사이에서 바뀔 때마다 키체인 창과 화면 기록 같은 권한을 한 번씩 다시 묻는다. Developer ID 릴리스끼리는 다시 묻지 않는다.
 
 ## 원본 합치기
 
@@ -179,7 +186,7 @@
 3. 패치별 확인 명령을 실행한다. 원본이 새 문장을 추가했으면 같은 커밋에서 한국어로 번역한다.
 4. `.github/workflows/tests.yml`의 검사 명령을 직접 돌린다. 포크에서는 이 워크플로가 실행되지 않을 수 있다. `desktop-native`에서 `go test ./cmd/almapack ./internal/nupdate`도 돌린다. 한꺼번에 돌리면 시간 초과로 실패하는 검사가 있으므로, 실패한 것만 따로 다시 돌린다. 그래도 실패하면 합친 태그를 그대로 체크아웃한 폴더에서 같은 명령을 돌려 비교한다. 원본에서도 실패하는 검사가 있다.
 5. `kargnas/alma`의 `fork`로 PR을 연다. 검사가 통과하면 다시 fetch해서 `origin/fork`가 그대로인지 보고, `fork`에서 `git merge --no-ff -m "chore: 원본 <태그> 병합 (#<PR 번호>)" <작업 브랜치>`로 머지하고 push한다.
-6. 운영 맥의 앱은 다음 예약 실행이 빌드해 설치한다. 다른 맥과 안드로이드 앱은 `fork`에서 직접 빌드해 설치한다.
+6. 맥과 윈도우 앱은 `kargnas/alma-releases`가 머지한 `fork`를 릴리스하면 그 릴리스로 스스로 업데이트한다. 안드로이드 앱은 `fork`에서 직접 빌드해 설치한다.
 
 ## 맥 앱 빌드와 설치
 
@@ -209,7 +216,8 @@ scripts/fork/install-mac.sh desktop-native/build/package/app/darwin-arm64/Alma.a
 
 - `~/Documents`처럼 파일 제공자가 관리하는 폴더에서는 빌드하지 않는다. 그 폴더가 앱에 붙이는 확장 속성 때문에 서명이 실패한다.
 - `install-local.sh`는 별도 launchd 작업으로 앱을 바꾸므로, Alma 안의 에이전트가 실행해도 된다. 새 앱의 서버가 응답하지 않으면 이전 앱으로 되돌린다. 결과는 `~/Library/Logs/alma-fork/swap.log`에, 이전 앱과 데이터는 `~/backups/alma-fork/<날짜>-<시각>/`에 최근 3개까지 남는다.
-- 개인 팀의 Apple Development 인증서로만 서명한다. 회사 인증서는 쓰지 않는다. 같은 인증서로 서명해야 사용자가 허용한 키체인과 권한이 다음 빌드에도 남는다. ad hoc 서명은 빌드할 때마다 다시 묻는다.
+- 로컬 빌드는 개인 팀의 Apple Development 인증서로만 서명한다. 회사 인증서는 쓰지 않는다. 같은 인증서로 서명해야 사용자가 허용한 키체인과 권한이 다음 빌드에도 남는다. ad hoc 서명은 빌드할 때마다 다시 묻는다.
+- 로컬 빌드에도 업데이트 주소가 들어간다. 설치한 뒤 더 높은 릴리스가 있으면 그 릴리스로 스스로 바뀐다.
 - 번들 ID는 원본과 같은 `com.yetone.alma`를 유지한다. 저장된 비밀 값을 여는 키가 키체인에 번들 ID 이름으로 들어 있어, ID를 바꾸면 그 값을 열 수 없다.
 - `install-mac.sh`는 서명과 CDHash를 확인하고, Alma가 켜져 있으면 앱을 바꾸지 않고 끝난다. 이전 앱, 적용되지 않은 업데이트, 데이터 폴더는 대상 맥의 `~/backups/alma-<날짜>/`에 둔다. 교체에 실패하면 이전 앱을 되돌린다.
 - 앱을 꺼도 켜져 있다고 나오면 Alma의 백그라운드 서버가 돌고 있는 것이다. 사용자에게 확인한 뒤 그 맥에서 `launchctl bootout gui/$(id -u)/com.yetone.alma.server`로 끈다.
@@ -220,7 +228,7 @@ scripts/fork/install-mac.sh desktop-native/build/package/app/darwin-arm64/Alma.a
 ```sh
 codesign --verify --deep --strict /Applications/Alma.app && codesign -dvvv /Applications/Alma.app 2>&1 | grep -E '^(Identifier|CDHash|TeamIdentifier)='
 plutil -extract CFBundleShortVersionString raw /Applications/Alma.app/Contents/Info.plist
-ls /Applications/Alma.app/Contents/Resources/app-update.yml   # 없어야 한다
+grep '^url:' /Applications/Alma.app/Contents/Resources/app-update.yml   # kargnas/alma-releases 주소여야 한다
 ```
 
 되돌릴 때는 Alma를 끄고, 설치한 맥에서 백업한 앱을 제자리에 옮긴다.

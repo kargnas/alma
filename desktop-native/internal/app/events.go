@@ -158,8 +158,8 @@ func (a *App) handleEvent(ev api.Event) {
 		}
 
 	case "message_added", "message_updated":
-		var m api.Message
-		if err := json.Unmarshal(ev.Data, &m); err != nil {
+		m, err := ev.Message()
+		if err != nil {
 			log.Printf("%s: %v", ev.Type, err)
 			return
 		}
@@ -175,12 +175,8 @@ func (a *App) handleEvent(ev api.Event) {
 		}
 		a.onMessage(m, ev.Type == "message_added")
 	case "message_delta":
-		var d struct {
-			MessageID string      `json:"messageId"`
-			ThreadID  string      `json:"threadId"`
-			Deltas    []api.Delta `json:"deltas"`
-		}
-		if err := json.Unmarshal(ev.Data, &d); err != nil {
+		d, err := ev.Delta()
+		if err != nil {
 			log.Printf("message_delta: %v", err)
 			return
 		}
@@ -327,6 +323,10 @@ func (a *App) handleEvent(ev api.Event) {
 			if prev := a.ctxUsage[d.ThreadID]; u.OutputReserve == 0 && prev != nil && prev.ContextWindow == u.ContextWindow {
 				u.OutputReserve = prev.OutputReserve
 			}
+			if a.ctxSeq == nil {
+				a.ctxSeq = map[string]uint64{}
+			}
+			a.ctxSeq[d.ThreadID]++
 			a.ctxUsage[d.ThreadID] = &u
 		}
 
@@ -640,13 +640,14 @@ func (a *App) pickModelFor(threadID string) string {
 }
 
 // modelUsable: set, and among the models this computer offers. Before the
-// list has loaded every set model counts, so nothing is passed over early.
+// list has loaded every set model counts, so nothing is passed over early;
+// once it has loaded empty, no set model is usable.
 func (a *App) modelUsable(key string) bool {
 	if key == "" {
 		return false
 	}
 	if len(a.models) == 0 {
-		return true
+		return !a.modelsLoaded
 	}
 	for i := range a.models {
 		if a.models[i].Key() == key {
@@ -688,7 +689,7 @@ func (a *App) sendTo(threadID, text string) {
 		"threadId":            threadID,
 		"tools":               []string{"__auto__"},
 		"enabledMCPServerIds": []string{},
-		"model":               a.pickModel(),
+		"model":               a.pickModelFor(threadID),
 		"userMessage":         map[string]any{"role": "user", "parts": parts},
 		"userMessageMetadata": map[string]any{"sentAtTimeZone": ianaZone(), "optimisticId": oid},
 		"fromQuickChat":       false,
@@ -696,6 +697,7 @@ func (a *App) sendTo(threadID, text string) {
 	if ts.data != nil && ts.data.ReasoningEffort != "" {
 		payload["reasoningEffort"] = ts.data.ReasoningEffort
 	}
+	a.ux34Restrict(threadID, payload) // ux34_side_agent.go: a side question reads
 	sock := a.socket
 	if sock == nil {
 		return
@@ -710,10 +712,9 @@ func (a *App) sendTo(threadID, text string) {
 		ux50Since[threadID] = time.Now() // the server's echo finds it generating already
 		ts.lastStreamAt = time.Now()
 	}
-	back, sent := a.held.hold(threadID) // send_hold.go
+	send := a.ux34Sender(threadID, sock, typ, payload) // ux34_side_agent.go
 	go func() {
-		err := sock.SendWait(a.ctx, back, typ, payload)
-		sent()
+		err := send()
 		if err != nil {
 			a.update(func() {
 				// The bubble never reached the server: removal with proof,
@@ -796,12 +797,20 @@ func (a *App) watchOptimistic(sock *api.Socket, sent uint64, threadID, oid, typ 
 	})
 }
 
-func (a *App) stop(threadID string) {
+func (a *App) stop(threadID string) { a.stopWith(threadID, false) }
+
+// stopWith stops the thread's turn. goesOn: only to make way for the next
+// one, so the operation the chat commands is not stopped with it.
+func (a *App) stopWith(threadID string, goesOn bool) {
 	if a.socket == nil {
 		return
 	}
 	a.held.takeBack(threadID) // send_hold.go: a message still waiting for the server
-	send := a.ux34Sender(threadID, a.socket, "stop_generation", map[string]any{"threadId": threadID})
+	payload := map[string]any{"threadId": threadID}
+	if goesOn {
+		payload["goesOn"] = true
+	}
+	send := a.ux34Sender(threadID, a.socket, "stop_generation", payload)
 	go func() { _ = send() }()
 }
 
@@ -851,7 +860,13 @@ func (a *App) deleteMessage(threadID, messageID string) {
 	}
 	go func() {
 		if err := c.DeleteMessage(a.ctx, messageID); err != nil {
-			a.update(func() { a.showError(err.Error()); a.fetchThread(threadID) })
+			a.update(func() {
+				if ts := a.states[threadID]; ts != nil {
+					a.mpRollbackDeleteMessage(ts, messageID) // mp_messages.go: undo mpDeleteMessage
+				}
+				a.showError(err.Error())
+				a.fetchThread(threadID)
+			})
 		}
 	}()
 }

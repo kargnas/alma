@@ -164,6 +164,7 @@
 "Say what to do" = "할 일을 적어 주세요";
 "Pick an interval" = "간격을 선택하세요";
 "Couldn't save the routine." = "루틴을 저장하지 못했어요.";
+"Couldn't save the order." = "순서를 저장하지 못했어요.";
 "Couldn't run the routine." = "루틴을 실행하지 못했어요.";
 "Couldn't delete the routine." = "루틴을 삭제하지 못했어요.";
 "Couldn't save memory." = "메모리를 저장하지 못했어요.";
@@ -193,10 +194,10 @@
 "This phone has no text-to-speech voice for this language to read it instead." = "대신 읽어 줄 이 언어의 텍스트 음성 변환 음성이 이 휴대폰에 없어요.";
 "Testing…" = "테스트 중…";
 "Folded" = "접음";
-"Start one below." = "아래에서 시작하세요.";
 "No chats here" = "여기에는 채팅이 없어요";
-"Clear or switch the filter to see other chats." = "다른 채팅을 보려면 필터를 지우거나 바꾸세요.";
+"Clear or switch the filter to see other chats." = "필터를 지우거나 바꾸면 다른 채팅을 볼 수 있어요.";
 "1 chat" = "채팅 1개";
+"Start one below." = "아래에서 시작하세요.";
 
 /* Sync from Agents: the sheet that suggests a board for each chat (BoardSyncSheet.kt) */
 "Checking %@…" = "%@ 검사 중…";

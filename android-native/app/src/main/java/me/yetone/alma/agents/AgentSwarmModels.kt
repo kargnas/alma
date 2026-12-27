@@ -399,7 +399,7 @@ object SwarmL {
         L10n.korean -> 3
         else -> 0
     }
-    private fun p(en: String, zh: String, ja: String, ko: String) = when (lang) { 1 -> zh; 2 -> ja; 3 -> ko; else -> en }
+    private fun p(en: String, zh: String, ja: String, ko: String) = when (lang) { 1 -> L10n.zh(zh); 2 -> ja; 3 -> ko; else -> en }
 
     val open get() = p("Open the swarm", "打开 Swarm", "Swarm を開く", "Swarm 열기")
     val untitled get() = "Swarm"

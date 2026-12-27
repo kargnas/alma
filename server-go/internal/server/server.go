@@ -976,6 +976,7 @@ func New(cfg Config) *Server {
 				}
 				return s.Personal.MainThreadID(ctx), true
 			},
+			TurnModel: s.chatTurnModel,
 			// G6b: whether a plugin or file-based hook may take part in a send's turn (G1's set).
 			PluginGate: func(ctx context.Context, model string) bool {
 				if s.hooksHasAny(turnHookNames...) {
@@ -1125,6 +1126,7 @@ func New(cfg Config) *Server {
 		ths.Goals = &threadshttp.Goals{Gen: &toolgen.Service{DB: s.DB, Net: &providers.Streamer{DB: s.DB, ResolveSystemProxy: s.systemProxy}}, NodeLong: s.Bridge.ThreadsRTLong}
 		if s.Threads != nil {
 			ths.Goals.StartTurn = s.Threads.StartTurn // go-bridge(goal-continue)
+			ths.Goals.TurnModel = s.chatTurnModel
 		}
 		s.goals = ths
 	}
@@ -2478,7 +2480,7 @@ func New(cfg Config) *Server {
 					}
 					out := make([]memories.TurnMessage, len(eff))
 					for i, m := range eff {
-						out[i] = memories.TurnMessage{Role: m.Role, ID: m.ID, Parts: m.Parts, Summary: m.Summary, SentAt: m.SentAt, Zone: m.Zone}
+						out[i] = memories.TurnMessage{Role: m.Role, ID: m.ID, Parts: m.Parts, Summary: m.Summary, SentAt: m.SentAt, Zone: m.Zone, Others: m.Others}
 					}
 					return out, nil
 				},

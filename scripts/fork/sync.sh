@@ -25,8 +25,7 @@ cdhash() { codesign -dvvv "$1" 2>&1 | sed -n 's/^CDHash=//p'; }
 saved() { cat "$state/$1" 2>/dev/null || true; }
 
 checks() {
-	grep -Fq '"feed-url", os.Getenv("ALMA_UPDATE_URL")' desktop-native/cmd/almapack/main.go &&
-		grep -Fq 'if p.feedURL != ""' desktop-native/cmd/almapack/stage.go &&
+	grep -Fq '"https://github.com/kargnas/alma-releases/releases/latest/download/"' desktop-native/cmd/almapack/main.go &&
 		grep -q AGENTS-fork.md AGENTS.md && grep -q AGENTS-fork.md CLAUDE.md &&
 		(cd desktop-native && go test -count=1 ./cmd/almapack ./internal/nupdate ./internal/ledger) &&
 		(cd desktop-native && go test -count=1 ./internal/app -run 'TestMp|TestSentMessageFloatsInOnce|TestArrivedMessageFloatsInOnce|TestEntryMotionIsEarnedNotDrawn|TestSendKey|BotProposal|SidebarProposal|TestBd|TestSync') &&

@@ -166,10 +166,6 @@ if [ "$team" = "not set" ] || [ "$team" != "$(field "$target" TeamIdentifier)" ]
 	echo "This build is not signed by the installed app's team, so macOS would ask for every permission again." >&2
 	exit 1
 fi
-if [ -e "$app/Contents/Resources/app-update.yml" ]; then
-	echo "This build updates itself (app-update.yml). Package it without -feed-url." >&2
-	exit 1
-fi
 
 mkdir -p "$logs"
 stage=$(mktemp -d /Applications/.alma-fork.XXXXXX)

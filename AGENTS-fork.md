@@ -108,12 +108,12 @@
 - 원본 검색(2026-12-28): `yetone/alma`와 `yetone/alma-releases`에서 "korean template", "bot template language", "bots_locale", "korean fallback", "korean missing"을 찾았고, 한국어를 추가한 [yetone/alma#260](https://github.com/yetone/alma/pull/260) 말고는 관련 이슈와 PR이 없었다.
 - 확인: `(cd desktop-native && go test -count=1 ./internal/i18n && go test -count=1 ./internal/app -run Korean) && (cd server-go && go test -count=1 ./internal/bots -run TestLocalizedTemplate) && (cd android-native && ./gradlew :app:testDebugUnitTest --tests '*L10nTest*')`가 0으로 끝난다.
 
-### Legion은 군단으로 표시한다
+### Legion은 레기온으로 표시한다
 
-- 목적: 한국어 화면에서 Legion 기능의 이름을 "군단"으로 보여 준다. 원본은 영어 `Legion`을 쓴다. 계급 이름은 원본처럼 한국어다. 원본이 "군단"을 쓰면 원본 코드로 바꾸고 이 항목을 지운다.
+- 목적: 한국어 화면에서 Legion 기능의 이름을 "레기온"으로 보여 준다. 원본은 영어 `Legion`을 쓴다. 계급 이름은 원본처럼 한국어다. 원본이 "레기온"을 쓰면 원본 코드로 바꾸고 이 항목을 지운다.
 - 위치: `shared/locales/ko.json`(사본은 `sync-locales.sh`가 만든다), iOS `ko.lproj`, 안드로이드 `assets/l10n/ko.strings`와 `legion/LegionModels.kt`의 `LegionL`, `docs/translating.md`의 용어집. `desktop-native/internal/app/artifacts_dock.go`의 Legion 탭은 원본이 없는 키 `legion.tab`을 쓰므로 `legion.title`을 쓰게 고쳤다. 명령어 `alma legion`은 그대로다.
-- 원본 검색(2026-12-28): `yetone/alma`와 `yetone/alma-releases`에서 "군단", "legion korean", "legion name", "번역"을 찾았고 같은 요청을 다룬 이슈와 PR이 없었다.
-- 확인: `jq -e '.legion.title=="군단"' shared/locales/ko.json && (cd desktop-native && go test -count=1 ./internal/i18n)`가 0으로 끝난다.
+- 원본 검색(2026-12-28): `yetone/alma`와 `yetone/alma-releases`에서 "군단", "레기온", "legion korean", "legion name", "번역"을 찾았고 같은 요청을 다룬 이슈와 PR이 없었다.
+- 확인: `jq -e '.legion.title=="레기온"' shared/locales/ko.json && (cd desktop-native && go test -count=1 ./internal/i18n)`가 0으로 끝난다.
 
 ### 포크 전용 파일
 

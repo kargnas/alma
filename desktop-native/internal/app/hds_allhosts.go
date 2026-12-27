@@ -67,6 +67,13 @@ func (a *App) hdsOnHost(sel hdsSel, id string) hdsSel {
 	return a.hdsSelOf(sel, id)
 }
 
+func hdsHostID(sel hdsSel) string {
+	if sel.Host == nil {
+		return ""
+	}
+	return sel.Host.ID
+}
+
 // hdsOwner is the computer a workspace of the filter is on, and its id there.
 func (a *App) hdsOwner(sel hdsSel, id string) (hdsSel, string) {
 	if id == "" || sel.Host == nil || sel.Host.ID != hdsAllID {

@@ -2291,7 +2291,7 @@ func (a *App) hdsRowFoldable(c *ui.Context, p *theme.Palette, sel hdsSel, cv her
 	if b.RightClicked() {
 		bb := b.Bounds()
 		x, y, _ := b.PointerPosition()
-		a.hdsOpenCtx(sel, a.hdsTabCtxMenu(sel, cv, fold, bb.X+x, bb.Y+y, now))
+		a.hdsOpenCtx(a.hdsTabCtxMenu(sel, cv, fold, bb.X+x, bb.Y+y, now))
 	}
 	return b
 }
@@ -2300,7 +2300,7 @@ func (a *App) hdsRowFoldable(c *ui.Context, p *theme.Palette, sel hdsSel, cv her
 // (shared by regular rows and Snoozed shelf rows so neither drifts).
 func (a *App) hdsTabCtxMenu(sel hdsSel, cv herdr.Conversation, fold *hdsRowFold, x, y float32, now int64) *hdsCtxMenu {
 	t := cv.Tab
-	m := &hdsCtxMenu{tab: &t, x: x, y: y, muted: sel.State.MutedTabs[t.ID], canMu: sel.State.MutedTabs != nil}
+	m := &hdsCtxMenu{tab: &t, host: hdsHostID(sel), x: x, y: y, muted: sel.State.MutedTabs[t.ID], canMu: sel.State.MutedTabs != nil}
 	if fold != nil && fold.trailing {
 		m.parentFold = fold
 	}
@@ -2437,10 +2437,7 @@ func hdsLeaf(c *ui.Context, p *theme.Palette) ui.Element {
 
 // ---- context menus ----
 
-func (a *App) hdsOpenCtx(sel hdsSel, m *hdsCtxMenu) {
-	if sel.Host != nil {
-		m.host = sel.Host.ID
-	}
+func (a *App) hdsOpenCtx(m *hdsCtxMenu) {
 	a.hds.ctxMenu = m
 	a.hds.ctxSubOpen = ""
 	a.hds.ctxCoyote.reset()

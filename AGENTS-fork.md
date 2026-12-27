@@ -80,24 +80,6 @@
 - 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "proposal", "propose", "bot approve", "pending bot"을 찾았고 #69 말고는 관련 이슈와 PR이 없었다.
 - 확인: `(cd server-go && go test -count=1 ./internal/server -run 'BotProposal|BotHTTPMutations') && (cd desktop-native && go test -count=1 ./internal/app -run 'BotProposal|SidebarProposal')`가 0으로 끝난다.
 
-<<<<<<< HEAD
-### 카드에 입력한 내용이 이슈에 들어간다
-
-- 목적: 보드의 카드 창에서 제목이나 설명을 입력하고 바로 "이슈 만들기"나 "프로젝트에 추가"를 눌러도 입력한 내용이 들어간다. 원본은 창을 닫을 때에야 입력을 저장하므로 저장되기 전의 내용으로 이슈를 만든다. iOS 앱은 원본도 먼저 저장한다. 원본이 데스크톱과 안드로이드에서도 먼저 저장하면 원본 코드로 바꾸고 이 항목을 지운다.
-- 위치: `desktop-native/internal/app/bd_issues.go`의 `bdPostSavedCard`를 `bdCreateIssue`와 `bd_projects.go`의 `bdAddItem`이 부른다. 안드로이드는 `agents/BoardsView.kt`의 `CardSheet`에 있는 `saveChanges`다.
-- 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "board", "kanban", "create issue", "issue sync", "description", "unsaved", "gitea"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
-- 원본 PR: [yetone/alma#437](https://github.com/yetone/alma/pull/437). 원본이 머지하면 다음에 원본을 합칠 때 이 항목을 지운다. 그때까지 포크의 `fix/board-issue-typed-text` 브랜치를 지우지 않는다. PR이 이 브랜치에 있다.
-- 확인: `(cd desktop-native && go test -count=1 ./internal/app -run BdCreateSendsTypedText)`가 0으로 끝난다. 안드로이드는 에뮬레이터에서 `BoardCreateIssueTest`를 돌린다.
-
-### 워크스페이스를 이름과 폴더로 구별한다
-
-- 목적: 이름이 같은 워크스페이스가 여럿이거나 닫혔다가 다시 열려도, 보드의 카드와 Legion이 다른 프로젝트에서 일을 시작하지 않는다. 아래의 보드 제안도 이 구별을 쓴다.
-- 위치: 원본 커밋 `abf36ed91`과 그 커밋이 기대는 `ca66ecb00`을 고치지 않고 그대로 가져왔다. 서버는 `server-go/internal/board/place.go`, 배경은 `postmortem/648-the-board-only-knew-the-workspaces-name.md`다.
-- 지울 조건: 원본의 v0.4.3113 이후 릴리스에 두 커밋이 들어 있다. 그 릴리스를 합칠 때 원본 코드를 쓰고 이 항목을 지운다. `server-go/internal/board/gather.go`는 포크가 다시 썼으므로 아래 항목의 동작을 남긴다.
-- 확인: `(cd server-go && go test -count=1 ./internal/board ./internal/legion) && (cd desktop-native && go test -count=1 ./internal/app -run 'TestBd|TestLg')`가 0으로 끝난다.
-
-=======
->>>>>>> origin/fork
 ### 보드 동기화가 채팅마다 보드를 제안하고, 확인한 뒤에만 카드를 만든다
 
 - 목적: "에이전트에서 동기화"를 누르면 창이 열린다. 창은 연결된 컴퓨터의 보드에 이미 카드가 있는 채팅을 따로 보여 주고, 나머지 채팅을 폴더와 툴 모델이 고른 보드 칸에 담는다. 사용자가 확인해야 카드가 생긴다. 원본은 누른 보드에 채팅을 바로 넣는다. 원본이 여러 보드로 나눠 제안하게 되면 원본 코드로 바꾸고 이 항목을 지운다.

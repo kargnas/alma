@@ -639,7 +639,8 @@ func (a *App) hdsGroupHeader(c *ui.Context, p *theme.Palette, sel hdsSel, key st
 			w := *singleWS
 			wsCopy = &w
 		}
-		a.hdsOpenCtx(sel, &hdsCtxMenu{
+		a.hdsOpenCtx(&hdsCtxMenu{
+			host:      hdsHostID(sel),
 			group:     &gCopy,
 			groupTabs: tabs,
 			groupWS:   wsCopy,

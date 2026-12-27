@@ -128,7 +128,7 @@ func TestE2EHdWorktrees(t *testing.T) {
 	e.idle(400 * time.Millisecond)
 	for _, id := range []string{"w1", "w2"} {
 		w := space(id)
-		a.hdsOpenCtx(a.hdsSelected(), &hdsCtxMenu{ws: &w, x: 60, y: 200})
+		a.hdsOpenCtx(&hdsCtxMenu{ws: &w, x: 60, y: 200})
 		tt.Frame() // nothing else asks for one
 		e.idle(400 * time.Millisecond)
 		if !tt.HasText("Rename workspace…") {

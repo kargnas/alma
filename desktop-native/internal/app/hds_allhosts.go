@@ -1,7 +1,9 @@
 package app
 
 import (
+	"slices"
 	"sort"
+	"strings"
 
 	"github.com/egoist/mygo/ui"
 
@@ -20,6 +22,10 @@ const (
 	// A computer's settled chats beyond this fold into "N more", which
 	// shows that computer alone.
 	hdsAllHostsCap = 8
+	// hdsAllID is the host the workspace filter names under All computers:
+	// all of them. A workspace there goes by its computer's id and its own
+	// (hdsLastKey), for two computers can share either its name or its id.
+	hdsAllID = "*"
 )
 
 // hdsAllHostsOn reports whether the sidebar lists every computer.
@@ -32,6 +38,132 @@ func (a *App) hdsAllHostsOn(sel hdsSel) bool {
 		s.allHosts = v == "1"
 	}
 	return s.allHosts && len(sel.Hosts.Hosts) > 1
+}
+
+// hdsAllOn is hdsAllHostsOn without a selection at hand.
+func (a *App) hdsAllOn() bool {
+	return a.hds.reg != nil && a.hdsAllHostsOn(hdsSel{Hosts: a.hds.reg.State()})
+}
+
+// hdsSelOf is computer id and what it shows, whichever one is selected.
+func (a *App) hdsSelOf(sel hdsSel, id string) hdsSel {
+	out := hdsSel{Reg: sel.Reg, Hosts: sel.Hosts}
+	for i := range sel.Hosts.Hosts {
+		if h := sel.Hosts.Hosts[i]; h.ID == id {
+			out.Host = &h
+			out.Store, out.Activity = a.hdsWatch(id)
+			out.State = out.Store.State()
+		}
+	}
+	return out
+}
+
+// hdsOnHost is sel, or computer id's when that is another one: what a menu
+// or a dialog opened from its row acts on. "" is sel's.
+func (a *App) hdsOnHost(sel hdsSel, id string) hdsSel {
+	if id == "" || sel.Host != nil && sel.Host.ID == id {
+		return sel
+	}
+	return a.hdsSelOf(sel, id)
+}
+
+// hdsOwner is the computer a workspace of the filter is on, and its id there.
+func (a *App) hdsOwner(sel hdsSel, id string) (hdsSel, string) {
+	if id == "" || sel.Host == nil || sel.Host.ID != hdsAllID {
+		return sel, id
+	}
+	host, ws, _ := strings.Cut(id, "\x00")
+	return a.hdsSelOf(sel, host), ws
+}
+
+// hdsListed is whether hs has chats to list by now.
+func hdsListed(hs hdsSel) bool {
+	st := hs.State
+	return hs.Store != nil && hs.Host != nil && st.Available == herdr.AvailYes && st.HerdrOnline &&
+		(len(st.Snapshot.Workspaces) > 0 || st.Live)
+}
+
+// hdsAllMemo is every computer's snapshot in one, and what it was made of.
+type hdsAllMemo struct {
+	from []hdsAllFrom
+	snap herdr.Snapshot
+}
+
+type hdsAllFrom struct {
+	store *herdr.Store
+	seq   uint64
+	name  string
+}
+
+// hdsFilterSel is what the workspace filter shows: sel, or under All
+// computers every computer's workspaces together, on hdsAllID.
+func (a *App) hdsFilterSel(sel hdsSel) hdsSel {
+	if !a.hdsAllHostsOn(sel) {
+		return sel
+	}
+	var from []hdsAllFrom
+	var hss []hdsSel
+	muted := map[string]bool{}
+	for _, h := range sel.Hosts.Hosts {
+		hs := a.hdsSelOf(sel, h.ID)
+		if !hdsListed(hs) {
+			continue
+		}
+		hss = append(hss, hs)
+		from = append(from, hdsAllFrom{hs.Store, hs.State.Seq, hdsHostName(hs.Host)})
+		for id, on := range hs.State.Muted {
+			muted[hdsLastKey(h.ID, id)] = on
+		}
+	}
+	m := &a.hds.allSnap
+	if !slices.Equal(m.from, from) {
+		m.from, m.snap = from, hdsAllSnapshot(hss)
+	}
+	return hdsSel{Reg: sel.Reg, Hosts: sel.Hosts, Host: &herdr.Host{ID: hdsAllID}, State: herdr.State{Snapshot: m.snap, Muted: muted}}
+}
+
+// hdsAllSnapshot is hss's snapshots in one, each workspace tagged with its
+// computer.
+func hdsAllSnapshot(hss []hdsSel) herdr.Snapshot {
+	var out herdr.Snapshot
+	for _, hs := range hss {
+		key := func(id string) string { return hdsLastKey(hs.Host.ID, id) }
+		for _, w := range hs.State.Snapshot.Workspaces {
+			also := make([]string, len(w.Also))
+			for i, id := range w.Also {
+				also[i] = key(id)
+			}
+			w.ID, w.Also = key(w.ID), also
+			if w.Machine != "" { // one that computer reaches over SSH
+				w.Machine = " · " + w.Machine
+			}
+			w.Machine = hdsHostName(hs.Host) + w.Machine
+			out.Workspaces = append(out.Workspaces, w)
+		}
+		for _, t := range hs.State.Snapshot.Tabs {
+			t.ID, t.WorkspaceID = key(t.ID), key(t.WorkspaceID)
+			out.Tabs = append(out.Tabs, t)
+		}
+		for _, p := range hs.State.Snapshot.Panes {
+			p.ID, p.TabID, p.WorkspaceID = key(p.ID), key(p.TabID), key(p.WorkspaceID)
+			out.Panes = append(out.Panes, p)
+		}
+	}
+	return out
+}
+
+// hdsAllShown is the computers All computers lists: the one the workspace
+// picked in the filter is on, else every one.
+func (a *App) hdsAllShown(sel hdsSel) []hdsSel {
+	if w := a.hdsProjectOf(a.hdsFilterSel(sel)); w != nil {
+		host, _, _ := strings.Cut(w.ID, "\x00")
+		return []hdsSel{a.hdsSelOf(sel, host)}
+	}
+	hss := make([]hdsSel, len(sel.Hosts.Hosts))
+	for i, h := range sel.Hosts.Hosts {
+		hss[i] = a.hdsSelOf(sel, h.ID)
+	}
+	return hss
 }
 
 func (a *App) hdsSetAllHosts(on bool) {
@@ -53,27 +185,32 @@ type hdsAllRows struct {
 	list, pinned, later []herdr.Conversation
 	laterMap            map[string]int64
 	activeTab           string
+	oneWs               bool // only the workspace picked in the filter
 }
 
 func (a *App) hdsAllList(c *ui.Context, p *theme.Palette, sel hdsSel) {
 	a.hdsPrefs()
 	now := c.Now().UnixMilli()
-	hosts := sel.Hosts.Hosts
-	hss := make([]hdsSel, len(hosts))
-	rows := make([]hdsAllRows, len(hosts))
-	for i := range hosts {
-		h := hosts[i]
-		st, act := a.hdsWatch(h.ID)
-		hss[i] = hdsSel{Reg: sel.Reg, Hosts: sel.Hosts, Host: &h, Store: st, Activity: act, State: st.State()}
+	a.hds.folding = false
+	if all := a.hdsFilterSel(sel); len(all.State.Snapshot.Workspaces) > 0 && !a.hdsTreeOn() {
+		hdsWorkspaceBarHead(c, p)
+		a.hdsWorkspaces(c, p, all, hdsWsID(a.hdsProjectOf(all)))
+	}
+	for _, h := range sel.Hosts.Hosts {
+		a.hdsPollWsIcons(a.hdsSelOf(sel, h.ID))
+	}
+	hss := a.hdsAllShown(sel)
+	rows := make([]hdsAllRows, len(hss))
+	for i := range hss {
 		rows[i] = a.hdsAllRowsOf(hss[i], now)
 	}
 	// Every computer's pinned chats in one Pinned section on top, as the
 	// phone shows them (Discord: oreoft); each row still opens on its own
 	// computer.
 	a.hdsAllPinned(c, p, hss, rows, now)
-	for i := range hosts {
+	for i := range hss {
 		hs, r := hss[i], rows[i]
-		ui.Column(c.Key("all:"+hosts[i].ID)).Shrink(0).FillWidth().Padding(w3Num(10, 7), 0, 0, 0).Children(func() {
+		ui.Column(c.Key("all:"+hs.Host.ID)).Shrink(0).FillWidth().Padding(w3Num(10, 7), 0, 0, 0).Children(func() {
 			a.hdsAllHost(c, p, hs, r, now)
 		})
 	}
@@ -83,12 +220,12 @@ func (a *App) hdsAllList(c *ui.Context, p *theme.Palette, sel hdsSel) {
 // hdsAllRowsOf is hs's chats, pinned ones apart (hds_pinned.go).
 func (a *App) hdsAllRowsOf(hs hdsSel, now int64) hdsAllRows {
 	st := hs.State
-	if hs.Store == nil || hs.Host == nil || st.Available != herdr.AvailYes || !st.HerdrOnline ||
-		(len(st.Snapshot.Workspaces) == 0 && !st.Live) {
+	if !hdsListed(hs) {
 		return hdsAllRows{}
 	}
 	act := hs.Activity.State()
-	list := a.hdsConversations(hs, &act, "")
+	pid := hdsWsID(a.hdsProjectOf(hs))
+	list := a.hdsConversations(hs, &act, pid)
 	_, list = hdsSplitSnoozed(list, now)
 	laterMap := a.hdsLaterTabs(hs.Host.ID)
 	laterRows, list := hdsSplitLater(laterMap, list, now)
@@ -101,7 +238,7 @@ func (a *App) hdsAllRowsOf(hs hdsSel, now int64) hdsAllRows {
 		list = hdsUnreadOf(list, activeTab)
 	}
 	pinned, list := hdsSplitPinned(a.hdsPinnedTabs(hs.Host.ID), list)
-	return hdsAllRows{list: list, pinned: pinned, later: laterRows, laterMap: laterMap, activeTab: activeTab}
+	return hdsAllRows{list: list, pinned: pinned, later: laterRows, laterMap: laterMap, activeTab: activeTab, oneWs: pid != ""}
 }
 
 // hdsAllLater is the combined Later section at the bottom of All computers.
@@ -128,7 +265,7 @@ func (a *App) hdsAllLater(c *ui.Context, p *theme.Palette, hss []hdsSel, rows []
 					s.laterRowMap = r.laterMap
 					s.accW = hdsLaterAccWidth(c, units, r.laterMap, now)
 					ui.Column(c.Key("lt:"+hs.Host.ID)).Shrink(0).FillWidth().Children(func() {
-						a.hdsRenderBlocks(c, p, hs, "lt:"+hs.Host.ID, units, true, r.activeTab, now, true, false)
+						a.hdsRenderBlocks(c, p, hs, "lt:"+hs.Host.ID, units, !r.oneWs, r.activeTab, now, true, false)
 					})
 					s.laterRowMap = prevLater
 					s.accW = w
@@ -167,7 +304,7 @@ func (a *App) hdsAllPinned(c *ui.Context, p *theme.Palette, hss []hdsSel, rows [
 					// share: each computer's pins get their own column.
 					hs, r := hss[i], r
 					ui.Column(c.Key("pn:"+hs.Host.ID)).Shrink(0).FillWidth().Children(func() {
-						a.hdsRenderBlocks(c, p, hs, "pn:"+hs.Host.ID, hdsUnits(r.pinned), true, r.activeTab, now, false, false)
+						a.hdsRenderBlocks(c, p, hs, "pn:"+hs.Host.ID, hdsUnits(r.pinned), !r.oneWs, r.activeTab, now, false, false)
 					})
 				}
 			})
@@ -233,6 +370,11 @@ func (a *App) hdsAllHost(c *ui.Context, p *theme.Palette, hs hdsSel, rows hdsAll
 	}
 
 	list, activeTab := rows.list, rows.activeTab
+	if a.hdsTreeOn() && (len(list) > 0 || !s.unreadOnly && hdsAnyEmptySpace(st.Snapshot)) {
+		s.accW = hdsAccWidth(c, list, now)
+		a.hdsTree(c, p, hs, list, activeTab, now)
+		return
+	}
 	if len(list) == 0 {
 		if len(rows.pinned) > 0 || len(rows.later) > 0 {
 			return // all of them are in Pinned or Later
@@ -270,7 +412,7 @@ func (a *App) hdsAllHost(c *ui.Context, p *theme.Palette, hs hdsSel, rows hdsAll
 				open = true
 			}
 		}
-		if r.rank == 2 && shown >= hdsAllHostsCap && !open {
+		if r.rank == 2 && shown >= hdsAllHostsCap && !open && !rows.oneWs {
 			hidden++
 			continue
 		}
@@ -281,7 +423,7 @@ func (a *App) hdsAllHost(c *ui.Context, p *theme.Palette, hs hdsSel, rows hdsAll
 	ui.Column(c.Key("rows")).Shrink(0).FillWidth().Padding(2, 0, 0, 0).Children(func() {
 		for rank, keys := range [3]string{"ny", "wk", "st"} {
 			if len(groups[rank]) > 0 {
-				a.hdsRenderBlocks(c, p, hs, keys, groups[rank], true, activeTab, now, rank == 1, false)
+				a.hdsRenderBlocks(c, p, hs, keys, groups[rank], !rows.oneWs, activeTab, now, rank == 1, false)
 			}
 		}
 	})

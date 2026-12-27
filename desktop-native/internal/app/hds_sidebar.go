@@ -5,6 +5,7 @@ package app
 // (HerdrSidebar.tsx, motion.tsx).
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -240,7 +241,7 @@ func hdsActivePane(sel hdsSel, route string) string {
 // hdsProjectOf is the workspace the sidebar shows, nil for all: one
 // closed since shows everything again.
 func (a *App) hdsProjectOf(sel hdsSel) *herdr.Workspace {
-	if sel.Host == nil || sel.Store == nil || a.hdsTreeOn() {
+	if sel.Host == nil || sel.Store == nil && sel.Host.ID != hdsAllID || a.hdsTreeOn() {
 		return nil // folders show every workspace
 	}
 	id := a.hdsProject(sel.Host.ID)
@@ -254,16 +255,18 @@ func (a *App) hdsProjectOf(sel hdsSel) *herdr.Workspace {
 
 func (a *App) hdsHeader(c *ui.Context, p *theme.Palette, sel hdsSel) {
 	s := &a.hds
-	snap := sel.State.Snapshot
 	project := a.hdsProjectOf(sel)
 	unread := 0
-	if sel.Store != nil {
-		act := sel.Activity.State()
-		pid := ""
-		if project != nil {
-			pid = project.ID
+	filter, listed := a.hdsFilterSel(sel), []hdsSel{sel}
+	if a.hdsAllHostsOn(sel) {
+		listed = slices.DeleteFunc(a.hdsAllShown(sel), func(hs hdsSel) bool { return !hdsListed(hs) })
+	}
+	for _, hs := range listed {
+		if hs.Store == nil {
+			continue
 		}
-		list := s.convs.view(sel, &act, pid) // the list's own (hds_convmemo.go)
+		act := hs.Activity.State()
+		list := s.convs.view(hs, &act, hdsWsID(a.hdsProjectOf(hs))) // the list's own (hds_convmemo.go)
 		for i := range list {
 			if list[i].Unread {
 				unread++
@@ -308,8 +311,8 @@ func (a *App) hdsHeader(c *ui.Context, p *theme.Palette, sel hdsSel) {
 			a.navigate("/agents")
 		})
 		a.hdsRemoteDesktopKey(c, sel)
-		if s.barGone && len(snap.Workspaces) > 1 {
-			a.hdsSpaceSwitcher(c, p, sel, project)
+		if s.barGone && len(filter.State.Snapshot.Workspaces) > 0 {
+			a.hdsSpaceSwitcher(c, p, filter, a.hdsProjectOf(filter))
 		}
 		ui.Box(c).Grow(1)
 
@@ -719,11 +722,11 @@ func (a *App) hdsMoreMenu(c *ui.Context, p *theme.Palette, anchor ui.Element, se
 			}
 			if hdsPopItem(c, p, "folders", cmpFolderOpen, i18n.T("herdr.menu.folders", "Folders…"), p.Foreground, false).Clicked() && s.moreMenu {
 				s.moreMenu = false
-				a.hdsOpenFolders(ws)
+				a.hdsOpenFolders("", ws)
 			}
 			if ws.GitRepo && hdsPopItem(c, p, "worktree", hdciGitBranch, i18n.T("herdr.menu.worktree", "Worktree…"), p.Foreground, false).Clicked() && s.moreMenu {
 				s.moreMenu = false
-				a.hdsOpenWorktree(ws)
+				a.hdsOpenWorktree("", ws)
 			}
 			if sel.State.Muted != nil {
 				muted := sel.State.Muted[ws.ID]
@@ -771,7 +774,7 @@ func (a *App) hdsMoreMenu(c *ui.Context, p *theme.Palette, anchor ui.Element, se
 				hdsPrefFlag("alma.herdr.groupByWorkspace", s.byWorkspace)
 			}
 		}
-		if len(sel.State.Snapshot.Workspaces) > 1 || a.hdsTreeOn() {
+		if len(a.hdsFilterSel(sel).State.Snapshot.Workspaces) > 0 || a.hdsTreeOn() {
 			hdsPopSep(c, p)
 			a.hdsWsStyleItems(c, p)
 			hdsPopSep(c, p)
@@ -1205,7 +1208,7 @@ func (a *App) hdsList(c *ui.Context, p *theme.Palette, sel hdsSel) {
 	}
 
 	tree := a.hdsTreeOn()
-	if len(snap.Workspaces) > 1 && !tree {
+	if !tree {
 		hdsWorkspaceBarHead(c, p)
 		a.hdsWorkspaces(c, p, sel, pid)
 	}
@@ -1250,8 +1253,6 @@ func (a *App) hdsList(c *ui.Context, p *theme.Palette, sel hdsSel) {
 		return
 	}
 	c.After(time.Minute - time.Duration(now.UnixNano())%time.Minute)
-	// Only a header with nothing above it sits close to the top.
-	first := len(urgent) == 0 && len(pinned) == 0 && len(snoozed) == 0 && len(snap.Workspaces) <= 1
 	if s.byWorkspace || tree {
 		if len(snoozed) > 0 {
 			a.hdsSnoozedSection(c, p, sel, snoozed, project == nil, activeTab, nowMs)
@@ -1259,7 +1260,7 @@ func (a *App) hdsList(c *ui.Context, p *theme.Palette, sel hdsSel) {
 		if tree {
 			a.hdsTree(c, p, sel, shown, activeTab, nowMs)
 		} else {
-			a.hdsSpaces(c, p, sel, project, shown, activeTab, first, nowMs)
+			a.hdsSpaces(c, p, sel, project, shown, activeTab, false, nowMs)
 		}
 		if len(laterRows) > 0 {
 			a.hdsLaterSection(c, p, sel, laterRows, laterMap, project == nil, activeTab, nowMs)
@@ -2286,7 +2287,7 @@ func (a *App) hdsRowFoldable(c *ui.Context, p *theme.Palette, sel hdsSel, cv her
 	if b.RightClicked() {
 		bb := b.Bounds()
 		x, y, _ := b.PointerPosition()
-		a.hdsOpenCtx(a.hdsTabCtxMenu(sel, cv, fold, bb.X+x, bb.Y+y, now))
+		a.hdsOpenCtx(sel, a.hdsTabCtxMenu(sel, cv, fold, bb.X+x, bb.Y+y, now))
 	}
 	return b
 }
@@ -2432,7 +2433,10 @@ func hdsLeaf(c *ui.Context, p *theme.Palette) ui.Element {
 
 // ---- context menus ----
 
-func (a *App) hdsOpenCtx(m *hdsCtxMenu) {
+func (a *App) hdsOpenCtx(sel hdsSel, m *hdsCtxMenu) {
+	if sel.Host != nil {
+		m.host = sel.Host.ID
+	}
 	a.hds.ctxMenu = m
 	a.hds.ctxSubOpen = ""
 	a.hds.ctxCoyote.reset()
@@ -2449,6 +2453,7 @@ func (a *App) hdsCtxMenuView(c *ui.Context, p *theme.Palette, sel hdsSel) {
 		return
 	}
 	m := s.ctxShown
+	sel = a.hdsOnHost(sel, m.host)
 	const w = 169
 	ui.Overlay(c, func() {
 		panel := ctxMenuPanel(c, "hds-ctx", p, w)
@@ -2476,9 +2481,9 @@ func (a *App) hdsCtxMenuView(c *ui.Context, p *theme.Palette, sel hdsSel) {
 			}
 			pend := func(kind string) *hdsPending {
 				if m.ws != nil {
-					return &hdsPending{kind: kind + "Workspace", ws: *m.ws}
+					return &hdsPending{kind: kind + "Workspace", ws: *m.ws, host: m.host}
 				}
-				return &hdsPending{kind: kind + "Tab", tab: *m.tab}
+				return &hdsPending{kind: kind + "Tab", tab: *m.tab, host: m.host}
 			}
 			a.hdsSplitMenuItems(c, p, sel, m, open) // hdc_split.go
 			if m.ws != nil && sel.Host != nil {
@@ -2598,11 +2603,11 @@ func (a *App) hdsCtxMenuView(c *ui.Context, p *theme.Palette, sel hdsSel) {
 			if m.ws != nil && sel.Store != nil {
 				if sbMenuItem(c, p, "folders", cmpFolderOpen, p.Foreground, i18n.T("herdr.menu.folders", "Folders…"), p.Foreground, nil).Clicked() && open {
 					s.ctxMenu = nil
-					a.hdsOpenFolders(*m.ws)
+					a.hdsOpenFolders(m.host, *m.ws)
 				}
 				if m.ws.GitRepo && sbMenuItem(c, p, "worktree", hdciGitBranch, p.Foreground, i18n.T("herdr.menu.worktree", "Worktree…"), p.Foreground, nil).Clicked() && open {
 					s.ctxMenu = nil
-					a.hdsOpenWorktree(*m.ws)
+					a.hdsOpenWorktree(m.host, *m.ws)
 				}
 				if offer, custom := a.hdsWsIconMenu(sel, m.ws); offer { // hds_wsicons.go
 					if sbMenuItem(c, p, "ws-icon", luImage, p.Foreground, i18n.T("herdr.menu.changeIcon", "Change icon…"), p.Foreground, nil).Clicked() && open {
@@ -2648,13 +2653,13 @@ func (a *App) hdsCtxMenuView(c *ui.Context, p *theme.Palette, sel hdsSel) {
 			if m.del != nil && m.tab != nil && sel.Host != nil {
 				if sbMenuItem(c, p, "delete", luTrash2, p.Destructive, i18n.T("herdr.menu.delete", "Delete…"), p.Destructive, nil).Clicked() && open {
 					s.ctxMenu = nil
-					a.hdsAsk(&hdsPending{kind: "deleteChat", tab: *m.tab, pane: *m.del})
+					a.hdsAsk(&hdsPending{kind: "deleteChat", tab: *m.tab, pane: *m.del, host: m.host})
 				}
 			}
 			if m.ws != nil && m.ws.WorktreeOf != "" {
 				if sbMenuItem(c, p, "remove-worktree", luTrash2, p.Destructive, i18n.T("herdr.menu.removeWorktree", "Remove worktree…"), p.Destructive, nil).Clicked() && open {
 					s.ctxMenu = nil
-					a.hdsAsk(&hdsPending{kind: "closeWorktree", ws: *m.ws})
+					a.hdsAsk(&hdsPending{kind: "closeWorktree", ws: *m.ws, host: m.host})
 				}
 			}
 			if sbMenuItem(c, p, "close", hdsIX, p.Destructive, closeL, p.Destructive, nil).Margin(0).Clicked() && open {

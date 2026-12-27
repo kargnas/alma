@@ -72,6 +72,10 @@ func (a *App) hdsChatDialogs(c *ui.Context, p *theme.Palette, sel hdsSel) {
 		s.pendingShown = s.pending
 	}
 	pd := s.pendingShown
+	here := sel
+	if pd != nil {
+		sel = a.hdsOnHost(sel, pd.host)
+	}
 	renaming := s.pending != nil && (strings.HasPrefix(s.pending.kind, "rename") || s.pending.kind == "newGroup")
 	closing := s.pending != nil && strings.HasPrefix(s.pending.kind, "close")
 	// The one last asked about stays shown while it leaves.
@@ -90,6 +94,7 @@ func (a *App) hdsChatDialogs(c *ui.Context, p *theme.Palette, sel hdsSel) {
 	if pd != nil && strings.HasPrefix(pd.kind, "moveAll") {
 		a.hdsMoveAllDialog(c, p, sel, *pd, s.pending != nil && strings.HasPrefix(s.pending.kind, "moveAll"))
 	}
+	sel = here
 	a.hdsNewWorkspaceDialog(c, p, sel)
 	a.hdsFoldersDialog(c, p, sel)
 	a.hdsWorktreeDialog(c, p, sel)

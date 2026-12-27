@@ -117,6 +117,7 @@ func (a *App) hdsPollWsIcons(sel hdsSel) {
 // hdsWsIcon is a space's logo, nil for none: its own workspace's, else one
 // folded into it (same name, another id).
 func (a *App) hdsWsIcon(sel hdsSel, id string) ui.ImageSource {
+	sel, id = a.hdsOwner(sel, id)
 	if sel.Host == nil || id == "" {
 		return nil
 	}

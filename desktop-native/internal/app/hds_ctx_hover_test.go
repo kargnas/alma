@@ -19,7 +19,7 @@ func TestHdsCtxMenuSubmenuAim(t *testing.T) {
 	a := New()
 	p := theme.Light()
 	sel := hdsSel{Host: &herdr.Host{ID: "h1", Label: "mac1"}}
-	a.hdsOpenCtx(&hdsCtxMenu{tab: &herdr.Tab{ID: "t1"}, laterTabID: "t1", canMu: true, x: 20, y: 20})
+	a.hdsOpenCtx(hdsSel{}, &hdsCtxMenu{tab: &herdr.Tab{ID: "t1"}, laterTabID: "t1", canMu: true, x: 20, y: 20})
 	tt := ui.NewTester(func(c *ui.Context) {
 		ui.Column(c).Fill()
 		a.hdsCtxMenuView(c, p, sel)

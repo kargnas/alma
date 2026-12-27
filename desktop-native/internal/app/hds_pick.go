@@ -13,6 +13,7 @@ import (
 // project, then its most recent conversation. A project with none shows
 // the empty page, never another project's chat. All keeps what is open.
 func (a *App) hdsPickProject(sel hdsSel, id string) {
+	sel, id = a.hdsOwner(sel, id)
 	if sel.Host == nil {
 		return
 	}
@@ -30,7 +31,13 @@ func (a *App) hdsPickProject(sel hdsSel, id string) {
 	}
 	act := sel.Activity.State()
 	list := a.hdsConversations(sel, &act, id)
+	// Under All computers it may be on another one than the open chat, whose
+	// pane can go by the same id there.
+	other := sel.Hosts.Selected != "" && sel.Hosts.Selected != host
 	shown := a.hds.shownPane
+	if other {
+		shown = ""
+	}
 	if shown == "" && isPane && routeHost == host && routePane != "" && routePane != "screen" {
 		if p := sel.State.Snapshot.FindPane(routePane); p != nil {
 			shown = p.ID
@@ -45,8 +52,14 @@ func (a *App) hdsPickProject(sel hdsSel, id string) {
 	case keep:
 	case pane != "":
 		a.hdsOpenPane(host, pane)
-	case route != "/agents":
-		a.navigate("/agents")
+	default:
+		if other {
+			a.hds.reg.Select(host)
+			a.rcFollow(host)
+		}
+		if route != "/agents" {
+			a.navigate("/agents")
+		}
 	}
 }
 

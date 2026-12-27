@@ -73,7 +73,7 @@ func TestE2EHdWorktrees(t *testing.T) {
 	// The dialog's list: one that's open goes to its workspace.
 	open := func(id string) {
 		t.Helper()
-		a.hdsOpenWorktree(space(id))
+		a.hdsOpenWorktree("", space(id))
 		e.wait(t, "the list", func() bool { return tt.HasText("hotfix/crash-on-start") && tt.HasText("New worktree") })
 		e.idle(400 * time.Millisecond)
 	}
@@ -128,7 +128,7 @@ func TestE2EHdWorktrees(t *testing.T) {
 	e.idle(400 * time.Millisecond)
 	for _, id := range []string{"w1", "w2"} {
 		w := space(id)
-		a.hdsOpenCtx(&hdsCtxMenu{ws: &w, x: 60, y: 200})
+		a.hdsOpenCtx(a.hdsSelected(), &hdsCtxMenu{ws: &w, x: 60, y: 200})
 		tt.Frame() // nothing else asks for one
 		e.idle(400 * time.Millisecond)
 		if !tt.HasText("Rename workspace…") {

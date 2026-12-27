@@ -16,7 +16,7 @@ import (
 // Seq, and an activity's maps are replaced, never written, when it changes
 // (herdr/activity.go), so the same store, Seq and maps are the same list.
 type hdsConvMemo struct {
-	ent  [4]hdsConvEnt
+	ent  [8]hdsConvEnt
 	next int
 }
 

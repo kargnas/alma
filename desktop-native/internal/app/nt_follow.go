@@ -47,7 +47,7 @@ func (a *App) hdsFollowPane(host, pane string) {
 		return
 	}
 	cur := a.hdsProject(host)
-	if cur == "" {
+	if cur == "" && !(a.hdsAllOn() && a.hdsProject(hdsAllID) != "") {
 		return
 	}
 	if id, ok := hdsFollowSpace(a.hds.reg.Store(host).State().Snapshot, cur, pane); ok {

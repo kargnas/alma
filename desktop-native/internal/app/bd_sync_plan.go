@@ -222,7 +222,7 @@ func syncChats(cs []syncComputer, ask syncAsk, answer []syncSuggestion) []syncCh
 				chat.dest = syncDest{computer: on, board: board}
 			}
 		}
-		if !syncFits(cs, chat.key, chat.dest) {
+		if chat.dest != (syncDest{}) && !syncFits(cs, chat.key, chat.dest) {
 			chat.dest, chat.sure = syncDest{}, false
 		}
 		out = append(out, chat)

@@ -5,6 +5,7 @@ package app
 // of the window was last shown (hooks.ts, desktop-alerts.ts, App.tsx).
 
 import (
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -29,6 +30,7 @@ type hdsPending struct {
 	pr    hdsPR // mergePR: the PR, and the pane whose folder is on it
 	pane  herdr.Pane
 	group herdr.ThreadGroup
+	host  string // the computer it is on, "" for the selected one
 }
 
 // hdsCtxMenu is a row's or a chip's context menu.
@@ -38,6 +40,7 @@ type hdsCtxMenu struct {
 	group     *herdr.ThreadGroup
 	groupTabs []string
 	groupWS   *herdr.Workspace
+	host      string // the computer it is on
 	x, y      float32
 	muted     bool // tab/workspace muted now
 	canMu     bool // the host's Alma can mute it
@@ -166,6 +169,7 @@ type hdsState struct {
 	noDisplay                      map[string]bool   // per host: it said it has no desktop (hds_nodisplay.go)
 	unreadOnly                     bool
 	allHosts, allHostsRead         bool // All computers (hds_allhosts.go)
+	allSnap                        hdsAllMemo
 	folded, foldedRead             bool
 	// The attention layout (hds_attention.go): byWorkspace is the old
 	// grouping instead; the Working and Settled sections fold; pinTab is
@@ -709,8 +713,15 @@ func (a *App) hdsAlmaUnread() int {
 	return n
 }
 
-// hdsProject is the project the sidebar shows on host, "" for all.
+// hdsProject is the project the sidebar shows on host, "" for all. All
+// computers has a pick of its own, kept under hdsAllID.
 func (a *App) hdsProject(host string) string {
+	if host != hdsAllID && a.hdsAllOn() {
+		if on, id, _ := strings.Cut(a.hdsProject(hdsAllID), "\x00"); on == host {
+			return id
+		}
+		return ""
+	}
 	if a.hds.projects == nil {
 		a.hds.projects = map[string]string{}
 	}
@@ -724,6 +735,12 @@ func (a *App) hdsProject(host string) string {
 }
 
 func (a *App) hdsSetProject(host, id string) {
+	if host != hdsAllID && a.hdsAllOn() {
+		if id != "" {
+			id = hdsLastKey(host, id)
+		}
+		host = hdsAllID
+	}
 	if a.hds.projects == nil {
 		a.hds.projects = map[string]string{}
 	}

@@ -89,6 +89,17 @@
 - 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "board gather", "sync agents board", "gather", "sync from agents", "board suggest", "kanban"을 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
 - 확인: `(cd server-go && go test -count=1 ./internal/board) && (cd desktop-native && go test -count=1 ./internal/app -run TestSync) && (cd android-native && ./gradlew :app:testDebugUnitTest --tests '*BoardSyncTest*')`가 0으로 끝난다.
 
+### "모든 컴퓨터"와 워크스페이스가 하나인 컴퓨터에도 워크스페이스 필터가 있다
+
+- 목적: 원본의 Herdr 사이드바는 한 컴퓨터에 워크스페이스가 2개 이상일 때만 워크스페이스 필터와 메뉴의 "워크스페이스 스타일", "워크스페이스 정렬"을 보여 주고, "모든 컴퓨터"에는 필터가 없다. 포크는 1개일 때도 보여 주고, "모든 컴퓨터"에서는 모든 컴퓨터의 워크스페이스를 합쳐 보여 준다. 워크스페이스와 채팅의 메뉴는 선택된 컴퓨터가 아니라 그 항목이 있는 컴퓨터에서 실행된다. 원본이 "모든 컴퓨터"에 필터를 넣으면 원본 코드로 바꾸고 이 항목을 지운다.
+- 위치: `desktop-native/internal/app` 아래에 있다.
+  - `hds_allhosts.go`의 `hdsFilterSel`이 모든 컴퓨터의 스냅샷을 하나로 합치고, 필터 화면(`hds_wsstyle.go`, `hds_sidebar.go`의 `hdsWorkspaceBar`)은 원본 것을 그대로 쓴다. 합친 것의 컴퓨터 ID는 `hdsAllID`이고, 워크스페이스 ID는 컴퓨터 ID와 원래 ID를 묶은 것이다. `hdsOwner`가 이것을 다시 나눈다.
+  - `hds_state.go`의 `hdsProject`와 `hdsSetProject`가 "모든 컴퓨터"의 선택을 컴퓨터별 선택과 따로 저장한다. `hds_pick.go`와 `nt_follow.go`가 이것을 쓴다.
+  - `hdsCtxMenu`, `hdsPending`, `hdsFolders`, `hdsWorktreeDlg`의 `host`와 `hdsOnHost`가 메뉴와 대화 상자를 실행할 컴퓨터를 정한다. 원본이 이런 메뉴를 추가하면 `host`도 넣는다.
+  - 트리 스타일은 필터 없이 컴퓨터마다 폴더 트리를 보여 준다. `hds_tree.go`의 `hdsTreeMade`가 컴퓨터별 트리를 보관한다.
+- 원본 검색(2026-12-28): `yetone/alma`와 `yetone/alma-releases`에서 "all computers", "workspace style", "workspace filter", "sidebar workspace", "all hosts", "remote workspace", "所有电脑", "工作区"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
+- 확인: `(cd desktop-native && go test -count=1 ./internal/app -run 'TestHdsAllComputers|TestHdsOneWorkspace')`가 0으로 끝난다.
+
 ### 다른 컴퓨터에서 일하는 채팅이 일하는 중으로 보인다
 
 - 목적: herdr-core로 연결된 다른 컴퓨터의 채팅이 일하는 중에 유휴나 빈 셸로 보이지 않는다. 터미널 제목을 끈 Claude는 herdr-core에 상태를 알리지 않으므로 세션 파일의 상태를 쓴다. 윈도우 셸 안에서 일하는 에이전트는 herdr-core가 알린 상태를 버리지 않는다. 원본이 같은 문제를 고치면 원본 코드로 바꾸고 이 항목을 지운다.

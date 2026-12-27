@@ -108,6 +108,15 @@ func (a *App) hdsPinnedWorkspaces(host string) []string {
 	if host == "" {
 		return nil
 	}
+	if host == hdsAllID {
+		var all []string
+		for _, h := range a.hds.reg.State().Hosts {
+			for _, id := range a.hdsPinnedWorkspaces(h.ID) {
+				all = append(all, hdsLastKey(h.ID, id))
+			}
+		}
+		return all
+	}
 	st, pins := a.hdsWsPinStore(host)
 	if st == nil {
 		return a.hdsLocalWsPins(host)

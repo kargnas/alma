@@ -640,6 +640,7 @@ func (a *App) hdsGroupHeader(c *ui.Context, p *theme.Palette, sel hdsSel, key st
 			wsCopy = &w
 		}
 		a.hdsOpenCtx(&hdsCtxMenu{
+			host:      hdsHostID(sel),
 			group:     &gCopy,
 			groupTabs: tabs,
 			groupWS:   wsCopy,
@@ -720,7 +721,7 @@ func (a *App) hdsGroupCtxMenuItems(c *ui.Context, p *theme.Palette, sel hdsSel, 
 	}
 	if sbMenuItem(c, p, "grp-rename", hdsIPencil, p.Foreground, i18n.T("herdr.groups.rename", "Rename group…"), p.Foreground, nil).Clicked() && open {
 		s.ctxMenu = nil
-		a.hdsAsk(&hdsPending{kind: "renameGroup", group: g})
+		a.hdsAsk(&hdsPending{kind: "renameGroup", group: g, host: m.host})
 	}
 	if len(m.groupTabs) > 0 {
 		allPinned := true
@@ -779,7 +780,7 @@ func (a *App) hdsGroupSubmenu(c *ui.Context, p *theme.Palette, sel hdsSel, m hds
 		}
 		if sbMenuItem(c, p, "g-new", luFolderPlus, p.Foreground, i18n.T("herdr.groups.newGroup", "New group…"), p.Foreground, nil).Clicked() && open {
 			s.ctxMenu, s.ctxSubOpen = nil, ""
-			a.hdsAsk(&hdsPending{kind: "newGroup", tab: *m.tab})
+			a.hdsAsk(&hdsPending{kind: "newGroup", tab: *m.tab, host: m.host})
 		}
 		if hasCur {
 			if sbMenuItem(c, p, "g-remove", luFolderMinus, p.Foreground, i18n.T("herdr.groups.removeFromGroup", "Remove from group"), p.Foreground, nil).Margin(0).Clicked() && open {

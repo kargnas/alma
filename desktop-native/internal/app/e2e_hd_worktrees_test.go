@@ -73,7 +73,7 @@ func TestE2EHdWorktrees(t *testing.T) {
 	// The dialog's list: one that's open goes to its workspace.
 	open := func(id string) {
 		t.Helper()
-		a.hdsOpenWorktree(space(id))
+		a.hdsOpenWorktree("", space(id))
 		e.wait(t, "the list", func() bool { return tt.HasText("hotfix/crash-on-start") && tt.HasText("New worktree") })
 		e.idle(400 * time.Millisecond)
 	}

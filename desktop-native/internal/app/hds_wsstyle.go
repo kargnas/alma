@@ -409,12 +409,17 @@ func (a *App) hdsWsMenu(sel hdsSel, b ui.Element, ws *herdr.Workspace) {
 	if ws == nil || !b.RightClicked() {
 		return
 	}
+	if on, id := a.hdsOwner(sel, ws.ID); id != ws.ID {
+		if sel, ws = on, on.State.Snapshot.FindWorkspace(id); ws == nil {
+			return
+		}
+	}
 	bb := b.Bounds()
 	x, y, _ := b.PointerPosition()
 	w := *ws
 	muted := sel.State.Muted != nil && sel.State.Muted[ws.ID]
 	pinned := sel.Host != nil && a.hdsIsWorkspacePinned(sel.Host.ID, *ws)
-	a.hdsOpenCtx(&hdsCtxMenu{ws: &w, x: bb.X + x, y: bb.Y + y, muted: muted, canMu: sel.State.Muted != nil, pinned: pinned})
+	a.hdsOpenCtx(&hdsCtxMenu{ws: &w, host: hdsHostID(sel), x: bb.X + x, y: bb.Y + y, muted: muted, canMu: sel.State.Muted != nil, pinned: pinned})
 }
 
 // hdsWsPress is a card's press: a little smaller while held.
@@ -671,7 +676,13 @@ func (a *App) hdsWsCard(c *ui.Context, p *theme.Palette, sel hdsSel, ws *herdr.W
 	// The sidebar's own way of showing the open one: a --pill card until
 	// chosen, then the open page's look (--card and its hairline ring). The
 	// letter's tile swaps the other way: --card on the pill, --pill on the card.
-	b := ui.ButtonBase(c.Key("wscard:"+id)).MinWidth(0).Height(hdsWsCardH).Radius(10).
+	// Under All computers every card names its computer, on a line of its
+	// own: beside the tabs it would push their count out.
+	across, h := sel.Host != nil && sel.Host.ID == hdsAllID, float32(hdsWsCardH)
+	if across {
+		h += 14
+	}
+	b := ui.ButtonBase(c.Key("wscard:"+id)).MinWidth(0).Height(h).Radius(10).
 		Padding(0, 10, 0, 9).Gap(9).AlignItems(ui.Center).Label(title)
 	// Dark raises by lightening, so there the steps run --card, --pill,
 	// --pill-hover: the chosen card is still the one lifted off the rest.
@@ -753,9 +764,12 @@ func (a *App) hdsWsCard(c *ui.Context, p *theme.Palette, sel hdsSel, ws *herdr.W
 					hdsWsBell(c, p)
 				}
 			})
+			if across && machine != "" {
+				ui.Text(c, machine).MinWidth(0).FontSize(10.5).LineHeight(1.35).TextColor(p.Foreground.Alpha(0.38)).MaxLines(1).Ellipsis("…")
+			}
 			ui.Row(c).MinWidth(0).Gap(5).AlignItems(ui.Center).Children(func() {
 				sub := hdsWsTabs(st.tabs)
-				if machine != "" {
+				if machine != "" && !across {
 					sub = machine + " · " + sub
 				}
 				ui.Text(c, sub).Shrink(1).MinWidth(0).FontSize(10.5).LineHeight(1.35).TextColor(p.Foreground.Alpha(0.38)).MaxLines(1).Ellipsis("…")

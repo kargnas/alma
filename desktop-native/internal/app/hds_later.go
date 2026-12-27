@@ -82,6 +82,15 @@ func (a *App) hdsLaterTabs(host string) map[string]int64 {
 	if host == "" {
 		return nil
 	}
+	if host == hdsAllID {
+		all := map[string]int64{}
+		for _, h := range a.hds.reg.State().Hosts {
+			for id, until := range a.hdsLaterTabs(h.ID) {
+				all[hdsLastKey(h.ID, id)] = until
+			}
+		}
+		return all
+	}
 	st, later := a.hdsLaterStore(host)
 	if st == nil {
 		return a.hdsLocalLater(host)

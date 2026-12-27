@@ -24,14 +24,18 @@ const (
 
 // hdsTreeState is the tree as last worked out, and which folders are closed.
 type hdsTreeState struct {
-	rows   []herdr.TreeRow
-	spaces []herdr.TreeSpace
-	byName bool
-	top    *herdr.TreeFolder
+	made map[string]*hdsTreeMade // by computer: All computers draws each one's
 
 	folded []string // host + "\x00" + the folder's key
 	loaded bool
 	active string // the open conversation last frame, to show it when it changes
+}
+
+type hdsTreeMade struct {
+	rows   []herdr.TreeRow
+	spaces []herdr.TreeSpace
+	byName bool
+	top    *herdr.TreeFolder
 }
 
 // hdsTreeOn is whether the list is a tree of folders.
@@ -60,14 +64,18 @@ func (t *hdsTreeState) set(key string, closed bool) {
 	artPrefSet(hdsTreeFoldPref, t.folded)
 }
 
-// tree is the folder tree of what the list holds, worked out again only
+// tree is the folder tree of what host's list holds, worked out again only
 // when a conversation, its folder or a workspace is another.
-func (t *hdsTreeState) tree(rows []herdr.TreeRow, spaces []herdr.TreeSpace, byName bool) *herdr.TreeFolder {
-	if t.top == nil || t.byName != byName || !slices.Equal(t.rows, rows) || !slices.Equal(t.spaces, spaces) {
-		t.rows, t.spaces, t.byName = rows, spaces, byName
-		t.top = herdr.FolderTree(rows, spaces, byName)
+func (t *hdsTreeState) tree(host string, rows []herdr.TreeRow, spaces []herdr.TreeSpace, byName bool) *herdr.TreeFolder {
+	m := t.made[host]
+	if m == nil || m.byName != byName || !slices.Equal(m.rows, rows) || !slices.Equal(m.spaces, spaces) {
+		m = &hdsTreeMade{rows: rows, spaces: spaces, byName: byName, top: herdr.FolderTree(rows, spaces, byName)}
+		if t.made == nil {
+			t.made = map[string]*hdsTreeMade{}
+		}
+		t.made[host] = m
 	}
-	return t.top
+	return m.top
 }
 
 // hdsTree is the list as folders.
@@ -119,7 +127,7 @@ func (a *App) hdsTree(c *ui.Context, p *theme.Palette, sel hdsSel, shown []herdr
 	if sel.Host != nil {
 		host = sel.Host.ID
 	}
-	top := s.tree.tree(rows, spaces, s.spaceSort == hdsSortName)
+	top := s.tree.tree(host, rows, spaces, s.spaceSort == hdsSortName)
 	// A conversation opened from elsewhere is shown: its folders open.
 	if now := host + "\x00" + open; open != "" && now != s.tree.active {
 		if s.tree.active != "" {

@@ -53,7 +53,7 @@ func (a *App) hdsRowActions(c *ui.Context, p *theme.Palette, sel hdsSel, cv herd
 		b.Children(func() { ui.Icon(c, luCircleX).Size(14, 14).TextColor(col) })
 		if b.Clicked() {
 			clicked = true
-			a.hdsAsk(&hdsPending{kind: "deleteChat", tab: cv.Tab, pane: cv.Pane})
+			a.hdsAsk(&hdsPending{kind: "deleteChat", tab: cv.Tab, pane: cv.Pane, host: sel.Host.ID})
 		}
 	})
 	return clicked

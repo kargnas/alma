@@ -400,34 +400,24 @@ fun AgentsHomeView(
         setLocalLaterUntil(emptyMap())
     }
     // Whether the computer shown has boards, for the Boards row and the
-    // menu's: the computer listed, or among several the one whose board was
-    // opened last, else the one on screen.
+    // menu's: the computer listed, or among several the one on screen.
     // Asked until it answers, and again whenever it may have changed its
     // mind: back in the foreground, its link back (X: @JonahFu).
-    val primaryComputer = agents?.primary?.scope
-    val boardComputers = if (isActive) app.boardComputers else emptyList()
-    val boardsComputer = app.boards.computer.takeIf { on -> boardComputers.any { app.boardScope(it.first) == on } } ?: primaryComputer
-    val boardsLinkUp = isActive && app.agents(boardsComputer)?.connected == true
+    val boardsComputer = agents?.primary?.scope
+    val boardsLinkUp = agents?.primary?.model?.connected == true
     LaunchedEffect(isActive, workspaceID, app.connectionGeneration, boardsComputer, app.foregroundTick, boardsLinkUp) {
         if (!isActive || workspaceID != null) return@LaunchedEffect
-        app.showBoards(boardsComputer)
+        app.boards.show(boardsComputer, boardsComputer ?: app.pairing?.id)
         app.boards.probe { app.api(boardsComputer) }
     }
-    val otherBoardComputers = boardComputers.map { it.first }.filter { app.boardScope(it) != boardsComputer }
-    for (id in otherBoardComputers) key(id) {
-        LaunchedEffect(workspaceID, app.connectionGeneration, app.foregroundTick, app.agents(app.boardScope(id))?.connected) {
-            if (workspaceID == null) app.refreshBoardsElsewhere(id)
-        }
-    }
-    // Offered while a computer shown has them, as it last said: a fetch
+    // Offered while the computer shown has them, as it last said: a fetch
     // that failed hides nothing.
-    val boardsShown = workspaceID == null && app.settings.shows(Feature.Boards) &&
-        (app.boards.supported == true && app.boards.computer == boardsComputer || otherBoardComputers.any { app.boards.boardsOf(it) != null })
+    val boardsShown = workspaceID == null && app.settings.shows(Feature.Boards) && app.boards.supported == true && app.boards.computer == boardsComputer
     // How many squads this computer has, for the Legion row (Discord: jym).
     var legionSquads by remember { mutableStateOf<Int?>(null) }
-    LaunchedEffect(isActive, workspaceID, app.connectionGeneration, app.legionTick, primaryComputer) {
+    LaunchedEffect(isActive, workspaceID, app.connectionGeneration, app.legionTick, boardsComputer) {
         if (!isActive) return@LaunchedEffect
-        val b = if (workspaceID == null && primaryComputer == null) app.backend(null) else null
+        val b = if (workspaceID == null && boardsComputer == null) app.backend(null) else null
         if (b == null) { legionSquads = null; return@LaunchedEffect }
         runCatching { me.yetone.alma.networking.LegionApi(b).squads() }.getOrNull()?.let { legionSquads = it.size }
     }
@@ -1400,7 +1390,7 @@ fun AgentsHomeView(
         }
         // Under the spaces: the boards and the legion, while the computer has
         // some of each. On the cards' last line, else in a row of their own.
-        val boardCount = (app.boards.knownCount ?: 0) + otherBoardComputers.sumOf { app.boards.boardsOf(it)?.size ?: 0 }
+        val boardCount = app.boards.knownCount ?: 0
         val links = if (editing) emptyList() else listOfNotNull(
             if (boardsShown && boardCount > 0) ListLink("Boards", "checklist", boardCount) { nav?.push(AgentRoute.BOARDS) } else null,
             legionSquads?.takeIf { legionShown }?.let { ListLink(me.yetone.alma.legion.LegionL.title, "person.2", it) { nav?.push(AgentRoute.LEGION) } },

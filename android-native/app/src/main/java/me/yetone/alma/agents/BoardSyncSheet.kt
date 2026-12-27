@@ -72,7 +72,7 @@ class PairedComputers(private val app: AppModel, private val board: String) : Bo
     override suspend fun gather(id: String, body: JsonValue): BoardGather {
         val made = api(id).gather(body)
         val on = app.boardScope(id)
-        if (on == app.boards.computer) app.boards.changed(board, app.boardsApi, on) else app.refreshBoardsElsewhere(id)
+        if (on == app.boards.computer) app.boards.changed(board, app.boardsApi, on)
         return made
     }
 }

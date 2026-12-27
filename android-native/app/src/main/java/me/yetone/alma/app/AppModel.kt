@@ -728,21 +728,8 @@ class AppModel {
     /** The API client of the computer whose boards are shown ([BoardStore.computer]). */
     val boardsApi: AlmaApi? get() = api(boards.computer)
 
-    /** The computers whose boards are listed together: every one under All Computers, else none. */
-    val boardComputers: List<Pair<String, String>>
-        get() = agentComputers.takeIf { it.size > 1 && agentsComputerShown.isEmpty() }.orEmpty()
-
-    /** A listed computer as [api] and [BoardStore.computer] name it: null for the one on screen. */
+    /** A paired computer as [api] and [BoardStore.computer] name it: null for the one on screen. */
     fun boardScope(id: String): String? = id.takeIf { it != (pairing?.id ?: "") }
-
-    /** Makes the boards of [computer] (null: the one on screen) the ones shown. */
-    fun showBoards(computer: String?) = boards.show(computer, computer ?: pairing?.id)
-
-    /** Asks a listed computer for its boards, unless they are the ones shown. */
-    suspend fun refreshBoardsElsewhere(id: String) {
-        val scope = boardScope(id)
-        if (scope != boards.computer) api(scope)?.let { boards.refreshElsewhere(id, it) }
-    }
 
     /** Whether any connected computer has an agent waiting on user input,
      *  without allocating an [AgentFleet] or merging snapshots. */

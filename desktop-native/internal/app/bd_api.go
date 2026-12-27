@@ -266,8 +266,8 @@ func (a *App) bdOf(host string) *bdState {
 const bdRemotePoll = 4 * time.Second
 
 // bdPollRemote refetches a remembered computer's boards while they are
-// listed (bdListed): the board shown on the board page, the list (the
-// entry's count, and a first answer once its tunnel is up) always.
+// the ones shown: the board on the board page, the list (the entry's
+// count, and a first answer once its tunnel is up) always.
 func (a *App) bdPollRemote(st *bdState) {
 	var tick func()
 	tick = func() {
@@ -275,8 +275,8 @@ func (a *App) bdPollRemote(st *bdState) {
 			return
 		}
 		a.update(func() {
-			if !st.probing && st.inflight == 0 && a.bdListed(st.host) {
-				if a.bd.cur == st && st.probed && st.avail && a.cvRoute() == bdRoute {
+			if a.bd.cur == st && !st.probing && st.inflight == 0 {
+				if st.probed && st.avail && a.cvRoute() == bdRoute {
 					a.bdFetchBoardOf(st)
 				}
 				a.bdRefreshListOf(st)

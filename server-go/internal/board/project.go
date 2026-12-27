@@ -26,7 +26,8 @@ const ProjectFileVersion = 1
 func ProjectFile(dir string) string { return filepath.Join(dir, ".alma", "boards.json") }
 
 // Workspace is a herdr workspace and the folder its code is in ("" for none).
-type Workspace struct{ ID, Label, Folder, Repo string }
+// Machine is the computer it is on, "" for this one.
+type Workspace struct{ ID, Label, Folder, Repo, Machine string }
 
 // workspaceHost is a Host that knows herdr's workspaces' folders.
 type workspaceHost interface{ Workspaces() []Workspace }

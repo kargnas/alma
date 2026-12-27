@@ -66,7 +66,7 @@ When the user wants the board to show what every coding agent is doing ("put all
 alma board gather "<board>"     # each agent chat of the board's project no card holds becomes a card (In progress / Review by its state); a chat then writes each card's title and body
 ```
 
-Run it again any time: chats already on a card are not added twice. Don't make those cards by hand with `alma board add`.
+Run it again any time: chats already on a card are not added twice. A board without a workspace or folder takes none; chats of other projects stay off it (the app's "Sync from agents" suggests a board for each). Don't make those cards by hand with `alma board add`.
 
 ## GitHub and Gitea issues
 

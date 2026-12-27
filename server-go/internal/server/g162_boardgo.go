@@ -56,7 +56,8 @@ func (s *Server) boardGoRegister(r *router.Registry) {
 	if s.Bridge != nil {
 		st.ResolveSystemProxy = s.systemProxy
 	}
-	ask := s.herdrAsk(&toolgen.Service{DB: s.DB, Net: st}, boardNameSystem, boardNameTimeout)
+	gen := &toolgen.Service{DB: s.DB, Net: st}
+	ask := s.herdrAsk(gen, boardNameSystem, boardNameTimeout)
 	s.boards = board.New(board.Options{
 		File: filepath.Join(dir, "boards.json"),
 		Host: func() board.Host { return boardHost{s, s.herdrRT, s.herdrSvc} },
@@ -66,6 +67,9 @@ func (s *Server) boardGoRegister(r *router.Registry) {
 				return "", err
 			}
 			return jsonx.TrimJS(titlequotes.UnquoteTitle(text)), nil
+		},
+		SortChats: func(ctx context.Context, prompt string) (string, error) {
+			return s.herdrAskCtx(ctx, gen, board.SortSystem, board.SortTimeout, prompt)
 		},
 		Changed: func(id string) {
 			if s.Threads == nil {
@@ -114,7 +118,7 @@ func (h boardHost) Online() bool { return h.rt.Hub.Online() }
 func (h boardHost) Workspaces() []board.Workspace {
 	var out []board.Workspace
 	for _, w := range herdr.WorkspaceFolders(h.rt.Hub.CurrentSnapshot()) {
-		out = append(out, board.Workspace{ID: w.ID, Label: w.Label, Folder: w.Folder, Repo: w.Repo})
+		out = append(out, board.Workspace{ID: w.ID, Label: w.Label, Folder: w.Folder, Repo: w.Repo, Machine: w.Machine})
 	}
 	return out
 }
@@ -140,6 +144,10 @@ func (h boardHost) Panes() map[string]*board.Pane {
 		if p.Agent != nil {
 			bp.Agent = *p.Agent
 		}
+		if p.Cwd != nil {
+			bp.Cwd = *p.Cwd
+		}
+		bp.Computer = herdr.ComputerOf(id)
 		out[id] = bp
 	}
 	return out
@@ -201,6 +209,32 @@ func (h boardHost) LastReply(pane string) (string, error) {
 	}
 	t, _ := res.Val("value").(string)
 	return t, nil
+}
+
+// Asked is what the person asked a chat. One on a computer whose files can't
+// be read from here (Windows) still shows on its screen that Sync from
+// agents opened it.
+func (h boardHost) Asked(pane string) ([]string, bool) {
+	if asked, known := h.rt.AskedOf(pane); known {
+		return asked, true
+	}
+	op := jsonx.NewObject()
+	op.Set("op", "call")
+	op.Set("method", "pane.read")
+	params := jsonx.NewObject()
+	params.Set("pane_id", pane)
+	params.Set("source", "recent")
+	params.Set("lines", 400)
+	op.Set("params", params)
+	res := h.svc.BoardOp(context.Background(), op)
+	v, _ := jsonx.AsObject(res.Val("value"))
+	if v == nil {
+		return nil, false
+	}
+	if text, _ := v.Val("text").(string); board.IsFiller(text) {
+		return []string{text}, true
+	}
+	return nil, false
 }
 
 func (h boardHost) MainThread() string {

@@ -133,7 +133,7 @@ describe('alma board gather', () => {
         svc.createBoard({ name: 'Agents' });
         const r = await alma('board', 'gather', 'Agents');
         expect(r.code, JSON.stringify(r)).toBe(1);
-        expect(r.stdout, JSON.stringify(r)).toContain('4 new cards from agent chats'); // every project's
+        expect(r.stdout, JSON.stringify(r)).toContain('0 new cards from agent chats');
         expect(r.stderr).toContain('set the board’s workspace or folder');
         expect(started).toHaveLength(0);
     });

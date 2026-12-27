@@ -153,7 +153,7 @@ describe('where a board’s chats run', () => {
         expect(await gathered({ workspace: 'app' })).toEqual(['in w1', 'in w3']);
         expect(await gathered({ workspace: 'fix' })).toEqual(['in w1', 'in w3']);
         expect(await gathered({ workspace: '', cwd: site })).toEqual(['in w2']);
-        expect(await gathered({ workspace: '' })).toEqual(['in w1', 'in w2', 'in w3', 'in w4']);
+        expect(await gathered({ workspace: '' })).toEqual([]);
         spaces = [];
         const b = board({ name: 'Old', workspace: 'gone' });
         spaces = open;

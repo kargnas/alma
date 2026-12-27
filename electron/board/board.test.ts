@@ -13,6 +13,7 @@ const userPart = (text: string) => text.split(BOARD_CONTEXT_MARKER)[0];
 
 interface Pane {
     pane_id: string;
+    workspace_id?: string;
     agent: string | null;
     agent_status: string;
     turn_title?: string;
@@ -528,12 +529,13 @@ describe('BoardService', () => {
 
     it('gathers the agent chats: one card each, in the column of its state, and once', async () => {
         const b = board();
+        herdr.host.snapshot = () => ({ panes: herdr.panes, workspaces: [{ workspace_id: 'w1', label: 'alma' }] });
         const own = (await svc.addCard(b.id, { title: 'Own', column: 'doing' })).card;
         const ownPane = svc.card(own.id).chat!.paneId;
         herdr.panes.push(
-            { pane_id: 'w2:p9', agent: 'codex', agent_status: 'idle', turn_title: 'Fix login' },
-            { pane_id: 'w2:p3', agent: 'claude', agent_status: 'working', turn_title: 'Port the server' },
-            { pane_id: 'w2:p5', agent: 'claude', agent_status: 'blocked' },
+            { pane_id: 'w2:p9', workspace_id: 'w1', agent: 'codex', agent_status: 'idle', turn_title: 'Fix login' },
+            { pane_id: 'w2:p3', workspace_id: 'w1', agent: 'claude', agent_status: 'working', turn_title: 'Port the server' },
+            { pane_id: 'w2:p5', workspace_id: 'w1', agent: 'claude', agent_status: 'blocked' },
             { pane_id: 'w2:p7', agent: null, agent_status: 'unknown' }
         );
         const first = await svc.gather('Alma');
@@ -542,14 +544,14 @@ describe('BoardService', () => {
         const cards = svc.get(b.id).cards.filter(c => c.id !== own.id);
         expect(cards.map(c => [c.chat!.paneId, c.column, c.title])).toEqual([
             ['w2:p3', 'doing', 'Port the server'],
-            ['w2:p5', 'doing', 'claude in herdr'],
+            ['w2:p5', 'doing', 'claude in alma'],
             ['w2:p9', 'review', 'Fix login'],
         ]);
         expect(first.cards).toEqual(cards.map(c => c.id));
         // The sent chat is told every gathered card, and nothing about the board's own.
         const sent = herdr.started.at(-1);
         expect(sent.title).toBe('Sync “Alma” from agents');
-        expect(sent.workspace).toBe('alma');
+        expect(sent.workspace).toBe('w1');
         for (const c of cards) expect(sent.text).toContain(`${c.id}  chat ${c.chat!.paneId}`);
         expect(sent.text).not.toContain(own.id);
         expect(sent.text).toContain('alma board edit');
@@ -566,7 +568,7 @@ describe('BoardService', () => {
 
         // Its chat done and a new agent chat opened: one more card, and the same chat is sent the board again.
         herdr.status(gatherPane, 'idle');
-        herdr.panes.push({ pane_id: 'w3:p1', agent: 'gemini', agent_status: 'working' });
+        herdr.panes.push({ pane_id: 'w3:p1', workspace_id: 'w1', agent: 'gemini', agent_status: 'working' });
         const third = await svc.gather(b.id);
         expect(third.added).toBe(1);
         expect(herdr.started.at(-1).pane).toBe(gatherPane);
@@ -578,19 +580,19 @@ describe('BoardService', () => {
         expect((await svc.gather(other.id)).added).toBe(0);
     });
 
-    it('gathers with nowhere to run: the cards still come, with why no chat was sent', async () => {
+    it('gathers nothing for a board of no place, and says why', async () => {
         const b = svc.createBoard({ name: 'Loose', parallel: 0 });
         herdr.panes.push({ pane_id: 'w2:p1', agent: 'claude', agent_status: 'working' });
         const r = await svc.gather(b.id);
-        expect(r.added).toBe(1);
-        expect(r.error).toMatch(/where it runs/);
+        expect(r.added).toBe(0);
+        expect(r.error).toMatch(/set the board’s workspace or folder/);
         expect(herdr.started).toHaveLength(0);
-        expect((await svc.gather(b.id)).added).toBe(0);
     });
 
     it('never archives a gathered chat: the board did not start it', async () => {
         const b = board({ archiveDone: true });
-        herdr.panes.push({ pane_id: 'w2:p1', agent: 'claude', agent_status: 'idle' });
+        herdr.host.snapshot = () => ({ panes: herdr.panes, workspaces: [{ workspace_id: 'w1', label: 'alma' }] });
+        herdr.panes.push({ pane_id: 'w2:p1', workspace_id: 'w1', agent: 'claude', agent_status: 'idle' });
         const { cards } = await svc.gather(b.id);
         await svc.updateCard(cards[0], { column: 'done' });
         await vi.advanceTimersByTimeAsync(10);

@@ -2058,14 +2058,14 @@
 "Couldn't start the chat" = "채팅을 시작하지 못했어요";
 
 /* Legion on the phone (LegionHomeView) */
-"legion.home.title" = "Legion";
+"legion.home.title" = "군단";
 "legion.home.active" = "작전 중";
 "legion.home.squads" = "스쿼드";
 "legion.home.inOperation" = "작전 중";
 "legion.home.members" = "멤버 %lld명";
-"legion.home.loadFailed" = "Legion을 불러오지 못했어요";
+"legion.home.loadFailed" = "군단을 불러오지 못했어요";
 "legion.home.empty" = "아직 스쿼드가 없어요";
-"legion.home.emptyHint" = "컴퓨터의 Legion에서 스쿼드를 만들면 여기에 표시돼요.";
+"legion.home.emptyHint" = "컴퓨터의 군단에서 스쿼드를 만들면 여기에 표시돼요.";
 "legion.deploy.task" = "스쿼드가 무엇을 할까요?";
 
 /* Archived chats page (ArchivedThreadsView.swift). */

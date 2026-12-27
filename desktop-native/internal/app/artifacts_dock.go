@@ -35,9 +35,9 @@ var artAllTabs = []artTab{
 	{artTabTerminal, "artifactsUi.tabTerminal", "Terminal", artITerminal},
 	{artTabPreview, "artifactsUi.tabBrowser", "Browser", artIGlobe},
 	{artTabOutputs, "outputs.files", "Outputs", outIPanel},
-	{artTabAgents, "outputs.subagents", "Subagents", hdciUsers}, // dock_agents.go
-	{artTabBoard, "board.title", "Boards", bdIKanban},           // bd_dock.go
-	{artTabLegion, "legion.tab", "Legion", lgIFlag},             // lg_battle.go
+	{artTabAgents, "outputs.subagents", "Subagents", hdciUsers},            // dock_agents.go
+	{artTabBoard, "board.title", "Boards", bdIKanban},                      // bd_dock.go
+	{artTabLegion, "legion.title", "Legion", lgIFlag},                      // lg_battle.go
 	{artTabSideChat, "chat.sideChat.label", "Side chat", piMessagesSquare}, // ux34_side_chat.go
 	{artTabMentions, "mentions.tab", "Mentions", artIAtSign},
 }
@@ -198,17 +198,17 @@ func (a *App) artDock(c *ui.Context, p *theme.Palette) {
 	a.artThreadSwitch()
 	a.artHealBinding()
 	a.artPoll()
-	a.artHdFrame()     // hd_art.go
+	a.artHdFrame() // hd_art.go
 	wasAgents := s.agentsVisible
 	a.artAgentsFrame() // dock_agents.go
 	if s.agentsVisible != wasAgents {
 		c.Invalidate()
 	}
-	a.artBoardFrame()  // bd_dock.go
-	a.lgDockFrame()    // lg_battle.go
-	a.ux34DockFrame()  // ux34_side_chat.go
-	a.artHdReap()      // hd_art.go
-	a.c1ArtFrame(c)    // c1_art_session.go
+	a.artBoardFrame() // bd_dock.go
+	a.lgDockFrame()   // lg_battle.go
+	a.ux34DockFrame() // ux34_side_chat.go
+	a.artHdReap()     // hd_art.go
+	a.c1ArtFrame(c)   // c1_art_session.go
 	now := c.Now()
 	if s.contentFlip {
 		s.contentFlip = false

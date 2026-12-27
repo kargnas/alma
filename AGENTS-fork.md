@@ -17,7 +17,7 @@
 
 ## 하지 않는 것
 
-- CLAUDE.md의 "Releasing"은 원본 관리자용이다. 포크에서는 `version`을 올리지 않고 태그와 릴리스를 만들지 않는다. `v*` 태그를 push하면 `release.yml`이 원본의 릴리스 저장소에 배포를 요청한다.
+- CLAUDE.md의 "Releasing"은 원본 관리자용이다. 이 저장소에서는 `package.json`의 `version`을 올리지 않고 `v*` 태그를 push하지 않는다. `v*` 태그를 push하면 `release.yml`이 원본의 릴리스 저장소에 배포를 요청한다. 포크의 릴리스는 아래 "릴리스와 자동 업데이트"대로 `kargnas/alma-releases`가 만든다.
 - 원본 저장소에는 PR, 이슈, 댓글을 올리지 않는다. 사용자가 그 건을 지목해 올리라고 했을 때만 올린다. `gh`는 기본으로 원본을 고르므로 항상 `--repo kargnas/alma`를 붙인다.
 - 이 저장소는 공개다. 커밋 이메일은 계정의 GitHub `noreply` 주소를 쓴다. 기기 이름, 내부 주소, 폰 정보, 키의 값은 커밋과 문서에 적지 않는다.
 - GitHub 웹이나 API로 머지하면 계정의 공개 이메일이 머지 커밋에 남는다. 머지 커밋은 로컬에서 만들어 push한다.
@@ -35,12 +35,12 @@
 
 원본을 합칠 때마다 아래 확인 명령을 저장소 맨 위에서 모두 실행한다.
 
-### 맥 앱은 스스로 업데이트하지 않는다
+### 맥과 윈도우 앱은 kargnas/alma-releases에서만 업데이트한다
 
-- 목적: 원본 배포판이 포크 앱을 덮어쓰지 않게 한다.
-- 위치: `desktop-native/cmd/almapack/main.go`의 `-feed-url`에 기본값이 없다. 주소가 없으면 `stage.go`가 `app-update.yml`을 만들지 않고, `internal/app/pkgupd_updater.go`가 업데이트 확인과 설치를 모두 거절한다.
-- 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "disable auto update", "fork build update feed", "app-update.yml"을 찾았고 관련 이슈와 PR이 없었다.
-- 확인: `timeout 10s grep -Fq '"feed-url", os.Getenv("ALMA_UPDATE_URL")' desktop-native/cmd/almapack/main.go && timeout 10s grep -Fq 'if p.feedURL != ""' desktop-native/cmd/almapack/stage.go`가 0으로 끝난다.
+- 목적: 설치된 포크 앱이 포크의 릴리스로 스스로 업데이트하고, 원본 배포판으로는 바뀌지 않게 한다. 포크가 자기 빌드를 배포하는 동안 유지한다.
+- 위치: `desktop-native/cmd/almapack/main.go`의 `-feed-url` 기본값이 `https://github.com/kargnas/alma-releases/releases/latest/download/`이다. 이 주소가 앱의 `app-update.yml`에 들어가고, 앱은 그 아래의 `latest-mac.yml`과 `latest.yml`만 읽는다. 포크의 릴리스 번호가 앱의 버전 비교(`internal/nupdate/feed.go`의 `Compare`)에서 계속 올라가는지는 `desktop-native/internal/nupdate/fork_version_test.go`가 확인한다.
+- 원본 검색(2026-12-28): `yetone/alma`와 `yetone/alma-releases`에서 "update url", "custom update server", "self-hosted update", "ALMA_UPDATE_URL", "fork release", "update feed"를 찾았고 포크가 자기 업데이트 주소를 쓰는 이슈와 PR이 없었다.
+- 확인: `timeout 10s grep -Fq '"https://github.com/kargnas/alma-releases/releases/latest/download/"' desktop-native/cmd/almapack/main.go && (cd desktop-native && go test -count=1 -run TestForkReleaseVersionsCompareUpward ./internal/nupdate)`가 0으로 끝난다.
 
 ### 안드로이드 앱의 ID와 이름이 다르다
 
@@ -121,6 +121,14 @@
 - 확인: `timeout 10s grep -c AGENTS-fork.md AGENTS.md CLAUDE.md`가 파일마다 1을 출력한다.
 - `scripts/fork/sync.sh`나 `claude-edit.sh`를 고치면 `node --test scripts/fork/sync.test.mjs`를 돌린다. 임시 저장소와 가짜 명령을 쓰므로 실제 push와 설치는 일어나지 않는다.
 
+## 릴리스와 자동 업데이트
+
+- [kargnas/alma-releases](https://github.com/kargnas/alma-releases)의 Release 워크플로가 30분마다 `fork`의 마지막 커밋을 본다. 마지막 릴리스를 만든 커밋과 다르면 맥(Apple Silicon)과 윈도우(x64) 앱을 빌드해 그 저장소의 Releases에 올린다. 원본을 합친 머지도 같은 방식으로 릴리스된다. 빌드나 검사가 하나라도 실패하면 아무것도 게시하지 않는다. 동작, 시크릿, 시험 방법은 그 저장소의 README에 있다.
+- 릴리스 번호는 `<package.json의 version>.<n>`이다. 예를 들어 `0.4.3098.2`는 원본 0.4.3098을 바탕으로 한 두 번째 릴리스다. 원본 버전이 올라가면 `0.4.3140.1`처럼 n이 1부터 다시 시작하고, 앱은 이것을 이전 번호보다 높게 비교한다. 그래서 `package.json`의 `version`은 원본 값 그대로 둔다.
+- 맥 앱은 개인 팀의 Developer ID로 서명하고 공증한다. 설치된 앱은 같은 팀(`TeamIdentifier`)으로 서명된 업데이트만 받는다(`internal/nupdate/update.go`). 윈도우 앱은 서명하지 않는다.
+- `app-update.yml`이 없는 앱(이 방식 이전의 빌드)은 스스로 업데이트하지 못한다. 릴리스의 dmg나 설치 파일로 한 번 직접 바꾼다.
+- Apple Development로 서명한 앱과 Developer ID로 서명한 앱은 팀이 같아서 서로 업데이트할 수 있다. 그러나 macOS가 앱을 알아보는 조건(designated requirement)이 달라서, 둘 사이에서 바뀔 때마다 키체인 창과 화면 기록 같은 권한을 한 번씩 다시 묻는다. Developer ID 릴리스끼리는 다시 묻지 않는다.
+
 ## 원본 합치기
 
 운영 맥의 예약 작업이 `~/alma-fork`에서 `scripts/fork/sync.sh`를 실행한다. 이 폴더는 자동 작업 전용이므로 직접 수정하지 않는다. 스크립트는 다음을 차례로 한다.
@@ -149,7 +157,7 @@
 3. 패치별 확인 명령을 실행한다. 원본이 새 문장을 추가했으면 같은 커밋에서 한국어로 번역한다.
 4. `.github/workflows/tests.yml`의 검사 명령을 직접 돌린다. 포크에서는 이 워크플로가 실행되지 않을 수 있다. `desktop-native`에서 `go test ./cmd/almapack ./internal/nupdate`도 돌린다. 한꺼번에 돌리면 시간 초과로 실패하는 검사가 있으므로, 실패한 것만 따로 다시 돌린다. 그래도 실패하면 합친 태그를 그대로 체크아웃한 폴더에서 같은 명령을 돌려 비교한다. 원본에서도 실패하는 검사가 있다.
 5. `kargnas/alma`의 `fork`로 PR을 연다. 검사가 통과하면 다시 fetch해서 `origin/fork`가 그대로인지 보고, `fork`에서 `git merge --no-ff -m "chore: 원본 <태그> 병합 (#<PR 번호>)" <작업 브랜치>`로 머지하고 push한다.
-6. 운영 맥의 앱은 다음 예약 실행이 빌드해 설치한다. 다른 맥과 안드로이드 앱은 `fork`에서 직접 빌드해 설치한다.
+6. 맥과 윈도우 앱은 `kargnas/alma-releases`가 머지한 `fork`를 릴리스하면 그 릴리스로 스스로 업데이트한다. 안드로이드 앱은 `fork`에서 직접 빌드해 설치한다.
 
 ## 맥 앱 빌드와 설치
 
@@ -179,7 +187,8 @@ scripts/fork/install-mac.sh desktop-native/build/package/app/darwin-arm64/Alma.a
 
 - `~/Documents`처럼 파일 제공자가 관리하는 폴더에서는 빌드하지 않는다. 그 폴더가 앱에 붙이는 확장 속성 때문에 서명이 실패한다.
 - `install-local.sh`는 별도 launchd 작업으로 앱을 바꾸므로, Alma 안의 에이전트가 실행해도 된다. 새 앱의 서버가 응답하지 않으면 이전 앱으로 되돌린다. 결과는 `~/Library/Logs/alma-fork/swap.log`에, 이전 앱과 데이터는 `~/backups/alma-fork/<날짜>-<시각>/`에 최근 3개까지 남는다.
-- 개인 팀의 Apple Development 인증서로만 서명한다. 회사 인증서는 쓰지 않는다. 같은 인증서로 서명해야 사용자가 허용한 키체인과 권한이 다음 빌드에도 남는다. ad hoc 서명은 빌드할 때마다 다시 묻는다.
+- 로컬 빌드는 개인 팀의 Apple Development 인증서로만 서명한다. 회사 인증서는 쓰지 않는다. 같은 인증서로 서명해야 사용자가 허용한 키체인과 권한이 다음 빌드에도 남는다. ad hoc 서명은 빌드할 때마다 다시 묻는다.
+- 로컬 빌드에도 업데이트 주소가 들어간다. 설치한 뒤 더 높은 릴리스가 있으면 그 릴리스로 스스로 바뀐다.
 - 번들 ID는 원본과 같은 `com.yetone.alma`를 유지한다. 저장된 비밀 값을 여는 키가 키체인에 번들 ID 이름으로 들어 있어, ID를 바꾸면 그 값을 열 수 없다.
 - `install-mac.sh`는 서명과 CDHash를 확인하고, Alma가 켜져 있으면 앱을 바꾸지 않고 끝난다. 이전 앱, 적용되지 않은 업데이트, 데이터 폴더는 대상 맥의 `~/backups/alma-<날짜>/`에 둔다. 교체에 실패하면 이전 앱을 되돌린다.
 - 앱을 꺼도 켜져 있다고 나오면 Alma의 백그라운드 서버가 돌고 있는 것이다. 사용자에게 확인한 뒤 그 맥에서 `launchctl bootout gui/$(id -u)/com.yetone.alma.server`로 끈다.
@@ -190,7 +199,7 @@ scripts/fork/install-mac.sh desktop-native/build/package/app/darwin-arm64/Alma.a
 ```sh
 codesign --verify --deep --strict /Applications/Alma.app && codesign -dvvv /Applications/Alma.app 2>&1 | grep -E '^(Identifier|CDHash|TeamIdentifier)='
 plutil -extract CFBundleShortVersionString raw /Applications/Alma.app/Contents/Info.plist
-ls /Applications/Alma.app/Contents/Resources/app-update.yml   # 없어야 한다
+grep '^url:' /Applications/Alma.app/Contents/Resources/app-update.yml   # kargnas/alma-releases 주소여야 한다
 ```
 
 되돌릴 때는 Alma를 끄고, 설치한 맥에서 백업한 앱을 제자리에 옮긴다.

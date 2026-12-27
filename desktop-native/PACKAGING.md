@@ -34,7 +34,7 @@ build/.pack/<goos>-<goarch>/         the generated mygo project (mygo.json + res
 | `-node` | `ALMA_NODE` | `node` on PATH (required when cross packaging) |
 | `-version` | `ALMA_NATIVE_VERSION` | the repo's `package.json` version |
 | `-channel` | `ALMA_UPDATE_CHANNEL` | `latest` (Electron's: feeds `latest-mac.yml`, `latest.yml`, `latest-linux[-arm64].yml`) |
-| `-feed-url` | `ALMA_UPDATE_URL` | none: no `app-update.yml`, so the app does not update itself |
+| `-feed-url` | `ALMA_UPDATE_URL` | `https://github.com/kargnas/alma-releases/releases/latest/download/` (the fork's releases) |
 | `-out` | | `build/package` |
 | `-notes FILE` | | release notes (Markdown) for the feed |
 | `-rebuild-server` | | run `pnpm build:server` first (otherwise only when `bin/server.mjs` or a worker bundle beside it is missing) |

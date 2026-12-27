@@ -37,8 +37,7 @@ const upstreamFiles = {
     'CLAUDE.md': '# Claude\n',
     'desktop-native/go.mod': '',
     'desktop-native/third_party/mygo/go.mod': '',
-    'desktop-native/cmd/almapack/main.go': '"feed-url", os.Getenv("ALMA_UPDATE_URL")\n',
-    'desktop-native/cmd/almapack/stage.go': 'if p.feedURL != ""\n',
+    'desktop-native/cmd/almapack/main.go': '"https://github.com/kargnas/alma-releases/releases/latest/download/"\n',
     'server-go/upstream_test.go': 'func TestUpstream(t *testing.T) {}\n',
 };
 

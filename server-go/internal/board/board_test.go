@@ -37,6 +37,7 @@ type fakeHerdr struct {
 	archived  []string
 	offline   bool
 	spaces    []Workspace
+	asked     map[string][]string // what a chat was asked; none: it can't be read
 }
 
 func newFake() *fakeHerdr {
@@ -109,6 +110,13 @@ func (f *fakeHerdr) LastReply(pane string) (string, error) {
 }
 
 func (f *fakeHerdr) MainThread() string { return "main-thread" }
+
+func (f *fakeHerdr) Asked(pane string) ([]string, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	asked, known := f.asked[pane]
+	return asked, known
+}
 
 func (f *fakeHerdr) Workspaces() []Workspace {
 	f.mu.Lock()

@@ -25,6 +25,10 @@ type Pane struct {
 	AgentStatus           string
 	TurnTitle             string
 	TerminalTitleStripped string
+	// Cwd is the folder its agent works in, as its computer names it.
+	Cwd string
+	// Computer is the computer it runs on, "" for this one.
+	Computer string
 }
 
 // HubEvent is one hub message: a status change, or a new snapshot.
@@ -68,6 +72,9 @@ type Options struct {
 	Host func() Host
 	// NameCard names a card from its details (the tool model), or "".
 	NameCard func(ctx context.Context, details string) (string, error)
+	// SortChats asks the tool model, told SortSystem, which board each chat
+	// fits (suggest.go); nil, or an empty answer: none is set.
+	SortChats func(ctx context.Context, prompt string) (string, error)
 	// Changed: a board (or, with "", the list) changed.
 	Changed func(boardID string)
 	Now     func() time.Time

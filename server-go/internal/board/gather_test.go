@@ -1,6 +1,7 @@
 package board
 
 import (
+	"context"
 	"strings"
 	"testing"
 
@@ -9,7 +10,7 @@ import (
 
 func (r *rig) gather(board string) (*jsonx.Object, []string) {
 	r.t.Helper()
-	res, err := r.svc.Gather(board, From{})
+	res, err := r.svc.Gather(context.Background(), board, From{})
 	if err != nil {
 		r.t.Fatal(err)
 	}
@@ -31,17 +32,20 @@ func (f *fakeHerdr) push(p *Pane) {
 // its state, and once.
 func TestGather(t *testing.T) {
 	r := newRig(t, Options{})
+	r.open(Workspace{ID: "w1", Label: "alma", Folder: "/src/alma"})
 	b := r.board()
 	own, _ := r.add(b, "title", "Own", "column", "doing")
 	ownID := str(own, "id")
 	ownPane := str(r.card(ownID).Val("chat").(*jsonx.Object), "paneId")
-	r.herdr.push(&Pane{PaneID: "w2:p9", Agent: "codex", AgentStatus: "idle", TurnTitle: "Fix login"})
-	r.herdr.push(&Pane{PaneID: "w2:p3", Agent: "claude", AgentStatus: "working", TurnTitle: "Port the server"})
-	r.herdr.push(&Pane{PaneID: "w2:p5", Agent: "claude", AgentStatus: "blocked"})
+	r.herdr.push(&Pane{PaneID: "w2:p9", Cwd: "/src/alma", Agent: "codex", AgentStatus: "idle", TurnTitle: "Fix login"})
+	r.herdr.push(&Pane{PaneID: "w2:p3", Cwd: "/src/alma/web", Agent: "claude", AgentStatus: "working", TurnTitle: "Port the server"})
+	r.herdr.push(&Pane{PaneID: "w2:p5", Cwd: "/src/alma", Agent: "claude", AgentStatus: "blocked"})
 	r.herdr.push(&Pane{PaneID: "w2:p7", AgentStatus: "unknown"})
+	r.herdr.push(&Pane{PaneID: "w9:p1", Cwd: "/src/other", Agent: "claude", AgentStatus: "working"})
 	first, ids := r.gather("Alma")
 	eq(t, first.Val("added"), any(3))
 	eq(t, first.Val("error"), nil)
+	eq(t, first.Val("left"), any(1)) // another project's
 	var got []string
 	var mine []string
 	for _, c := range r.cards(b) {
@@ -57,7 +61,7 @@ func TestGather(t *testing.T) {
 	eqList(t, ids, mine...)
 	sent := r.herdr.last()
 	eq(t, str(sent, "title"), "Sync “Alma” from agents")
-	eq(t, str(sent, "workspace"), "alma")
+	eq(t, str(sent, "workspace"), "w1")
 	text := str(sent, "text")
 	for i, c := range []string{"w2:p3", "w2:p5", "w2:p9"} {
 		if !strings.Contains(text, mine[i]+"  chat "+c) {
@@ -83,7 +87,7 @@ func TestGather(t *testing.T) {
 	// Its chat done and a new agent chat opened: one more card, and the same
 	// chat is sent the board again.
 	r.herdr.status(gatherPane, "idle")
-	r.herdr.push(&Pane{PaneID: "w3:p1", Agent: "gemini", AgentStatus: "working"})
+	r.herdr.push(&Pane{PaneID: "w3:p1", Cwd: "/src/alma", Agent: "gemini", AgentStatus: "working"})
 	third, _ := r.gather(b)
 	eq(t, third.Val("added"), any(1))
 	eq(t, str(r.herdr.last(), "pane"), gatherPane)
@@ -100,8 +104,9 @@ func TestGather(t *testing.T) {
 	eq(t, res.Val("added"), any(0))
 }
 
-// board.test.ts: gathers with nowhere to run: the cards still come, with
-// why no chat was sent.
+// A board of no place has no chats that are surely its own: they are not
+// put on it unasked. Picked for it, their cards come, with why no chat was
+// sent to word them.
 func TestGatherNowhere(t *testing.T) {
 	r := newRig(t, Options{})
 	b, err := r.svc.CreateBoard(in("name", "Loose", "parallel", 0))
@@ -110,20 +115,21 @@ func TestGatherNowhere(t *testing.T) {
 	}
 	r.herdr.push(&Pane{PaneID: "w2:p1", Agent: "claude", AgentStatus: "working"})
 	res, _ := r.gather(str(b, "id"))
+	eq(t, res.Val("added"), any(0))
+	eq(t, res.Val("left"), any(1))
+	res = r.pick(str(b, "id"), in("paneId", "w2:p1", "board", str(b, "id")))
 	eq(t, res.Val("added"), any(1))
 	if e, _ := res.Val("error").(string); !strings.Contains(e, "where it runs") {
 		t.Fatal(e)
 	}
 	eq(t, len(r.herdr.starts()), 0)
-	again, _ := r.gather(str(b, "id"))
-	eq(t, again.Val("added"), any(0))
 }
 
 // board.test.ts: never archives a gathered chat: the board did not start it.
 func TestGatherNoArchive(t *testing.T) {
 	r := newRig(t, Options{})
-	b := r.board("archiveDone", true)
-	r.herdr.push(&Pane{PaneID: "w2:p1", Agent: "claude", AgentStatus: "idle"})
+	b := r.board("archiveDone", true, "workspace", "", "cwd", "/src/alma")
+	r.herdr.push(&Pane{PaneID: "w2:p1", Cwd: "/src/alma", Agent: "claude", AgentStatus: "idle"})
 	_, ids := r.gather(b)
 	r.update(ids[0], "column", "done")
 	eq(t, len(r.herdr.archived), 0)
@@ -133,8 +139,8 @@ func TestGatherNoArchive(t *testing.T) {
 func TestGatherKept(t *testing.T) {
 	dir := t.TempDir()
 	r := newRig(t, Options{File: dir + "/boards.json"})
-	b := r.board()
-	r.herdr.push(&Pane{PaneID: "w2:p1", Agent: "claude", AgentStatus: "working"})
+	b := r.board("workspace", "", "cwd", "/src/alma")
+	r.herdr.push(&Pane{PaneID: "w2:p1", Cwd: "/src/alma", Agent: "claude", AgentStatus: "working"})
 	res, ids := r.gather(b)
 	again := New(Options{File: dir + "/boards.json", Host: func() Host { return r.herdr }})
 	g, err := again.Get(b)

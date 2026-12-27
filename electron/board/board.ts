@@ -1128,7 +1128,7 @@ export class BoardService {
     // ── From the agents ────────────────────────────────────────────
 
     /**
-     * Fills the board in from every agent chat on this computer: each chat no card holds yet becomes a card here,
+     * Fills the board in from the agent chats of its project on this computer: each one no card holds yet becomes a card here,
      * in the column of its state (working or waiting on the user → In progress, else Review), followed like a
      * card's own chat from then on; then a chat is sent to read the chats and word their cards (`gatherPrompt`).
      * Again later: no chat gets a second card, and the chat sent before is used again (left alone while it works).
@@ -1149,7 +1149,7 @@ export class BoardService {
         const wrong = here && 'error' in here ? here.error : undefined;
         let added = 0;
         for (const p of panes) {
-            if (held.has(p.pane_id) || senders.has(p.pane_id) || (here && ('error' in here || !here.has(p.workspace_id ?? '')))) continue;
+            if (held.has(p.pane_id) || senders.has(p.pane_id) || !here || 'error' in here || !here.has(p.workspace_id ?? '')) continue;
             const status = p.agent_status || 'unknown';
             const column: Column = status === 'working' || status === 'blocked' ? 'doing' : 'review';
             const workspaceId = p.workspace_id ?? '';
@@ -1182,7 +1182,8 @@ export class BoardService {
         const mine = this.cardsOf(board.id).filter(c => c.tracked && c.chat && live.has(c.chat.paneId));
         const cards = mine.map(c => ({ id: c.id, paneId: c.chat!.paneId, agent: c.chat!.agent, status: live.get(c.chat!.paneId)!.agent_status || 'unknown' }));
         const done = (more: { paneId?: string; error?: string } = {}) => ({ board: this.boardView(board, this.panes()), added, cards: cards.map(c => c.id), ...more });
-        if (!cards.length) return done(wrong ? { error: wrong } : {});
+        const error = wrong || (noPlace(boardPlace(board)) ? 'Say whose chats it takes: set the board’s workspace or folder.' : '');
+        if (!cards.length) return done(error ? { error } : {});
         // The chat sent before, still open: busy, it is left to finish; else it is sent the board again.
         const before = board.gather ? live.get(board.gather.paneId) : undefined;
         if (before && (before.agent_status === 'working' || before.agent_status === 'blocked')) return done({ paneId: before.pane_id });

@@ -63,7 +63,9 @@ DELETE /api/boards/cards/:cardId        → { ok: true }
 POST   /api/boards/cards/:cardId/run    { pane? } → { card, error? }   start now (a new chat, or continue free chat `pane`)
 POST   /api/boards/cards/:cardId/send   { text } → { card, error? }    send its chat a follow-up ("not yet: …"); card → doing
 POST   /api/boards/cards/:cardId/issue  → { card }                     open an issue from the card and link them (see Issues)
-POST   /api/boards/:boardId/gather    → { board, added, cards: [id], paneId?, error? }   its project's agent chats on the board, filled in by a chat (see From the agents)
+POST   /api/boards/:boardId/gather    → { board, added, left, cards: [id], paneId?, error? }   its project's agent chats on the board, filled in by a chat (see From the agents)
+POST   /api/boards/gather/suggest     { chats?: [paneId], boards?: [{ id, name, folder?, cards?: [title] }] } → { chats: Suggestion[], judged }   which board each agent chat fits; changes nothing
+POST   /api/boards/gather             { board?, picks: [{ paneId, title?, board | newBoard }] } → { added, cards: [id], paneId?, error? }   the chats a person picked, on their boards
 POST   /api/boards/:boardId/issues/sync → { board }                    sync the board's issues now
 GET    /api/boards/:boardId/projects[?owner=O] → { projects }          the owner's projects (see Projects)
 POST   /api/boards/:boardId/project/sync → { board }                   sync the board with its project now
@@ -357,26 +359,48 @@ project URL, or `{ owner, number, repo?, field?, map? }`; `false` unlinks),
 ## From the agents
 
 `POST /api/boards/:boardId/gather` (`alma board gather`, the apps' "Sync from
-agents") fills a board in from the coding-agent chats of its project on this computer:
+agents") fills boards in from the coding-agent chats that no card (on any
+board) holds. A chat Alma itself sent to fill a board in never becomes a card,
+whichever computer sent it.
 
-1. **Deterministic, by Alma:** each herdr pane with an agent that no card (on
-   any board) holds and that is no board's gather chat becomes a card here
-   when it is in the board's place: its workspace, one whose folder is that
-   folder or inside it (or holds it), or a worktree of its repository. A
-   board without a place takes them all. They come
-   in pane-id order: `doing` when it works or waits on the user, else
-   `review`; titled by the pane's turn title (else terminal title, else
-   "<agent> in <workspace>"), `chat` set to that pane, `tracked: true`. From
-   then on the board follows it like any card's chat. A chat already on a
-   card is never added again, so running it again adds no duplicates.
-2. **Worded by an agent:** when the board has tracked cards whose chats are
-   open, a chat is sent (`gatherPrompt`) to read each one
-   (`alma herdr read --pane P`) and `alma board edit` its card's title and
-   body. It opens in the board's workspace or folder with its agent and model;
-   later runs send the same chat again, or leave it alone while it works.
-   With nowhere to run (no workspace or folder) the cards still come and
-   `error` says so. `added` counts new cards, `cards` the ones handed to the
-   chat, `paneId` that chat.
+1. **Which board (`gather/suggest`):** a chat whose folder is one board's
+   folder, in it, or in a worktree of its repository, is surely that board's.
+   The folder is the chat's own (`cwd`), not its tab's workspace's. Every other
+   chat, and one whose words can't be read, is asked about: the tool model gets
+   the boards (name, folder, some cards) and the chats (title, folder, what the
+   person asked), and says a board, a name for a new one, or that there is no
+   work in it. `Suggestion` is `{ paneId, title, board? | newBoard? | skip?,
+   empty?, sure }`: `empty` is a chat nothing was asked in, `sure: false` a
+   guess, and none of the three means only the person can tell. Without a tool
+   model, or when it fails or takes over `SortTimeout`, `judged` is false and
+   only the folders decide.
+2. **The person checks it:** the desktop and Android apps show the
+   suggestions, with each computer's boards, and nothing changes until
+   they are confirmed (`gather` with `picks`). Each pick becomes a card:
+   `doing` when its chat works or waits on the user, else `review`; `chat` set
+   to that pane, `tracked: true`. From then on the board follows it like any
+   card's chat. `newBoard` makes a board of that name once, in its chats'
+   project. A chat that is on a card by now, or closed, is passed over, so
+   the same request twice makes nothing twice.
+3. **Worded by an agent:** one chat is sent (`gatherPrompt`), however many
+   boards there are, to read each tracked card's chat
+   (`alma herdr read --pane P`) and `alma board edit` its title and body. It
+   opens in a board's workspace or folder, on this computer if one is; later
+   runs send the same chat again, or leave it alone while it works. With
+   nowhere to run the cards still come and `error` says so. `added` counts new
+   cards, `cards` the ones handed to the chat, `paneId` that chat.
+
+`/api/boards/:boardId/gather` (`alma board gather`, iOS) has nobody check, so
+it takes only the chats that are surely that board's; `left` counts the others.
+
+An app that sees several computers asks each for its boards and cards first:
+a chat is the same one where the `machine_id` of its pane and the last part of
+its `terminal_id` agree, whatever its pane id is there. One that a card on any
+computer holds is shown with that board and not asked about. Each other chat
+is asked of one computer that sees it, with the boards of the rest in
+`boards`, and its card is made by the computer its board is on. `GET
+/api/boards` answers `suggest: true` where these routes are; a computer
+without it is checked for cards, and nothing is put on its boards.
 
 `gather: { paneId, at }` on the board (this computer's only) is the chat sent
 last; `tracked` is this computer's too. Neither goes in the project file.
@@ -423,7 +447,7 @@ alma board set <board> [--parallel N] [--follow on|off] [--project on|off] [--wo
                          [--issues on|off] [--issue-label L|off] [--close-issues on|off]
                          [--sync-project <ref>|off] [--project-field F|off] [--project-map todo=X,…|off]
 alma board sync <board>                      sync its issues and project now
-alma board gather <board>                    each agent chat of its project (no place: of any) no card holds becomes a card; a chat fills them in
+alma board gather <board>                    each agent chat of its project no card holds becomes a card; a chat fills them in
 alma board issue <card>                      open an issue from a card and link them
 alma board projects <board> [--owner O]      the GitHub / Gitea projects it can sync with
 alma board item <card>                       add a card to the board's project

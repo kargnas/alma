@@ -112,6 +112,14 @@
 - 원본 PR: [yetone/alma#260](https://github.com/yetone/alma/pull/260). 원본이 머지하면 다음에 원본을 합칠 때 이 항목을 지운다. 그때까지 포크의 `feat/korean-ui`와 `assets/korean-ui` 브랜치를 지우지 않는다. PR과 그 그림이 이 브랜치에 있다.
 - 확인: `(cd desktop-native && go test ./internal/i18n && go test ./internal/app -run Korean) && (cd android-native && ./gradlew :app:testDebugUnitTest --tests '*L10nTest*')`가 0으로 끝난다.
 
+### Legion 계급은 영어로 표시한다
+
+- 목적: 한국어 화면에서도 Legion의 계급 이름 여덟 개를 영어 그대로 보여 준다. 한국어 계급 이름은 조금 어색하다.
+- 위치: `shared/locales/ko.json`의 `legion.rank`와 `docs/translating.md`의 "Its ranks" 행. `desktop-native/internal/i18n/locales/ko.json`은 `sync-locales.sh`가 만드는 사본이다.
+- 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "legion", "rank", "ranks", "recruit", "colonel", "korean", "ko.json"을 찾았고 계급 이름을 다룬 이슈와 PR이 없었다.
+- 원본 PR: [yetone/alma#540](https://github.com/yetone/alma/pull/540). 원본이 머지하면 다음에 원본을 합칠 때 이 항목을 지운다. 그때까지 포크의 `fix/korean-legion-ranks` 브랜치를 지우지 않는다. PR이 이 브랜치에 있다.
+- 확인: `diff <(jq .legion.rank shared/locales/en.json) <(jq .legion.rank shared/locales/ko.json) && (cd desktop-native && go test -count=1 ./internal/i18n)`가 0으로 끝난다.
+
 ### 포크 전용 파일
 
 - `AGENTS-fork.md`와 `scripts/fork/`는 원본에 없다. `AGENTS.md`와 `CLAUDE.md`의 둘째 줄이 이 문서를 가리킨다.

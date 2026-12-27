@@ -186,7 +186,7 @@ Apple Silicon 맥, Xcode, Go, pnpm 10, Node 22가 필요하다. Node 26에서는
 
 ```sh
 export PATH="$HOME/.nvm/versions/node/v22.23.4/bin:$PATH" ALMA_SKIP_NOTARIZE=1
-export ALMA_MAC_SIGN_IDENTITY="$(security find-identity -v -p codesigning | sed -nE 's/.*"(Apple Development: [^"]+)".*/\1/p' | head -1)"
+export ALMA_MAC_SIGN_IDENTITY="$(security find-identity -v -p codesigning | sed -nE 's/.*"(Apple Development: SANG RAK CHOI [^"]+)".*/\1/p' | head -1)"
 : "${ALMA_MAC_SIGN_IDENTITY:?}"
 pnpm install --frozen-lockfile
 desktop-native/scripts/package.sh -rebuild-server -skip-feed -self-test

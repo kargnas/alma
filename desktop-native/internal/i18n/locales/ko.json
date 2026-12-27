@@ -8170,14 +8170,14 @@
             "assault": "돌격"
         },
         "rank": {
-            "recruit": "Recruit",
-            "corporal": "Corporal",
-            "sergeant": "Sergeant",
-            "secondLieutenant": "Second Lieutenant",
-            "lieutenant": "Lieutenant",
-            "captain": "Captain",
-            "major": "Major",
-            "colonel": "Colonel"
+            "recruit": "이병",
+            "corporal": "상병",
+            "sergeant": "병장",
+            "secondLieutenant": "소위",
+            "lieutenant": "중위",
+            "captain": "대위",
+            "major": "소령",
+            "colonel": "대령"
         },
         "view": {
             "squad": "스쿼드",

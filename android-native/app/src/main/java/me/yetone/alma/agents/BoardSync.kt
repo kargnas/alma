@@ -52,12 +52,15 @@ data class SyncPane(
     val peer: String?,
     val title: String,
     val folder: String,
+    /** Null for a shell: one, or another computer's chat whose idle agent that
+     *  computer put to sleep. */
+    val agent: String?,
 ) {
     companion object {
         fun of(p: HerdrPane, snapshot: HerdrSnapshot): SyncPane {
             val w = snapshot.workspaces.firstOrNull { p.workspaceID in it.ids }
             val mesh = p.meshKey
-            return SyncPane(p.id, p.machineID?.takeIf { it.isNotEmpty() }, mesh?.first, w?.machine, snapshot.name(p), p.cwd?.takeIf { it.isNotEmpty() } ?: w?.folder.orEmpty())
+            return SyncPane(p.id, p.machineID?.takeIf { it.isNotEmpty() }, mesh?.first, w?.machine, snapshot.name(p), p.cwd?.takeIf { it.isNotEmpty() } ?: w?.folder.orEmpty(), p.agent)
         }
     }
 }
@@ -139,12 +142,12 @@ class SyncPlan(val computers: List<SyncComputer>, private val first: String) {
             }
         }
         for (c in computers) for (p in c.panes) {
-            if (p.peer != null && p.machine != null && owners.add(p.machine) && off.none { it.equals(p.peer, ignoreCase = true) }) off += p.peer
+            if (p.agent != null && p.peer != null && p.machine != null && owners.add(p.machine) && off.none { it.equals(p.peer, ignoreCase = true) }) off += p.peer
         }
         unchecked = off
         asks = takers.mapNotNull { c ->
             val panes = LinkedHashMap<String, String>()
-            for (p in c.panes) c.key(p).let { if (done.add(it)) panes[p.id] = it }
+            for (p in c.panes) if (p.agent != null && done.add(c.key(p))) panes[p.id] = c.key(p)
             if (panes.isEmpty()) return@mapNotNull null
             val others = takers.filter { it !== c }.flatMap { o ->
                 o.boards.map { b ->
@@ -186,10 +189,20 @@ class SyncPlan(val computers: List<SyncComputer>, private val first: String) {
         }
     }
 
-    /** The new board a chat can go to: named for its folder, on the first computer that lists it. */
+    /** Chats suggested for new boards of one name go on one board, whichever computers they were suggested by. */
+    fun join(chats: List<SyncChat>): List<SyncChat> {
+        val first = HashMap<String, SyncDest>()
+        return chats.map { chat ->
+            val name = chat.dest?.fresh?.lowercase() ?: return@map chat
+            val d = first.getOrPut(name) { chat.dest }
+            if (fits(chat.key, d)) chat.copy(dest = d) else chat
+        }
+    }
+
+    /** The new board a chat can go to: named for its folder, on the first computer that sees its agent. */
     fun fresh(chat: SyncChat): SyncDest? {
         val name = chat.folder.replace('\\', '/').trimEnd('/').substringAfterLast('/').ifEmpty { chat.title }
-        return takers.firstOrNull { it.pane(chat.key) != null }?.let { SyncDest(it.id, fresh = name) }
+        return takers.firstOrNull { it.pane(chat.key)?.agent != null }?.let { SyncDest(it.id, fresh = name) }
     }
 
     /** What each computer is told to make. The board the sync was asked on
@@ -199,7 +212,10 @@ class SyncPlan(val computers: List<SyncComputer>, private val first: String) {
             val picks = chats.filter { !it.skip && it.dest?.computer == c.id }.mapNotNull { chat ->
                 val pane = c.pane(chat.key) ?: return@mapNotNull null
                 val to = if (chat.dest?.fresh != null) "newBoard" to chat.dest.fresh else "board" to chat.dest?.board
-                JsonValue.of("paneId" to pane.id, "title" to chat.title, to)
+                // Asleep on its own computer, it is a shell here: whose chat it is goes along.
+                val asleep = if (pane.agent == null) computers.firstNotNullOfOrNull { it.pane(chat.key)?.agent } else null
+                if (asleep != null) JsonValue.of("paneId" to pane.id, "title" to chat.title, "agent" to asleep, to)
+                else JsonValue.of("paneId" to pane.id, "title" to chat.title, to)
             }
             val asked = c.id == first && c.boards.any { it.id == board }
             if (picks.isEmpty() && !asked) continue
@@ -272,7 +288,7 @@ class BoardSync(private val link: BoardSyncLink, val computer: String, val board
                 p.chats(ask, list)
             }
         }.awaitAll()
-        chats.addAll(sorted.flatten())
+        chats.addAll(p.join(sorted.flatten()))
         step = Step.Ready
     }
 

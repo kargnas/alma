@@ -37,7 +37,7 @@ class BoardSyncShotTest {
 
     private fun pane(core: String, on: String, id: String, title: String, folder: String): SyncPane {
         val peer = on.takeIf { core != it }
-        return SyncPane("hc:" + (peer?.let { "$it/" } ?: "") + id, on, "$on|$id", peer, title, folder)
+        return SyncPane("hc:" + (peer?.let { "$it/" } ?: "") + id, on, "$on|$id", peer, title, folder, "claude")
     }
 
     private fun panes(core: String) = listOf(

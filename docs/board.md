@@ -65,7 +65,7 @@ POST   /api/boards/cards/:cardId/send   { text } → { card, error? }    send it
 POST   /api/boards/cards/:cardId/issue  → { card }                     open an issue from the card and link them (see Issues)
 POST   /api/boards/:boardId/gather    → { board, added, left, cards: [id], paneId?, error? }   its project's agent chats on the board, filled in by a chat (see From the agents)
 POST   /api/boards/gather/suggest     { chats?: [paneId], boards?: [{ id, name, folder?, cards?: [title] }] } → { chats: Suggestion[], judged }   which board each agent chat fits; changes nothing
-POST   /api/boards/gather             { board?, picks: [{ paneId, title?, board | newBoard }] } → { added, cards: [id], paneId?, error? }   the chats a person picked, on their boards
+POST   /api/boards/gather             { board?, picks: [{ paneId, title?, agent?, board | newBoard }] } → { added, cards: [id], paneId?, error? }   the chats a person picked, on their boards
 POST   /api/boards/:boardId/issues/sync → { board }                    sync the board's issues now
 GET    /api/boards/:boardId/projects[?owner=O] → { projects }          the owner's projects (see Projects)
 POST   /api/boards/:boardId/project/sync → { board }                   sync the board with its project now
@@ -398,8 +398,10 @@ a chat is the same one where the `machine_id` of its pane and the last part of
 its `terminal_id` agree, whatever its pane id is there. One that a card on any
 computer holds is shown with that board and not asked about. Each other chat
 is asked of one computer that sees it, with the boards of the rest in
-`boards`, and its card is made by the computer its board is on. `GET
-/api/boards` answers `suggest: true` where these routes are; a computer
+`boards`, and its card is made by the computer its board is on. A chat whose
+idle agent its own computer put to sleep looks like a shell from the others:
+the app still knows it by those ids, and its pick names the `agent`.
+`GET /api/boards` answers `suggest: true` where these routes are; a computer
 without it is checked for cards, and nothing is put on its boards.
 
 `gather: { paneId, at }` on the board (this computer's only) is the chat sent

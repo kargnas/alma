@@ -2,6 +2,7 @@ package app
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -10,7 +11,7 @@ import (
 // The PC's Alma is a release without suggestions, with a board of its own.
 func syncDay() []syncComputer {
 	pane := func(peer, machine, id, title, folder string) syncPane {
-		p := syncPane{id: "hc:" + id, machine: machine, terminal: machine + "/" + id, peer: peer, title: title, folder: folder}
+		p := syncPane{id: "hc:" + id, machine: machine, terminal: machine + "/" + id, peer: peer, title: title, folder: folder, agent: "claude"}
 		if peer != "" {
 			p.id = "hc:" + peer + "/" + id
 		}
@@ -116,6 +117,47 @@ func TestSyncTwoComputers(t *testing.T) {
 	}
 	if want := (map[string]any{"picks": []map[string]any{{"paneId": "hc:t1n", "title": "Town hall lights", "board": "b_city"}}}); !reflect.DeepEqual(bodies[1], want) {
 		t.Errorf("tower gets %v", bodies[1])
+	}
+}
+
+// A chat its own computer put to sleep is a shell from the others: it is
+// still the one their cards hold, can go on their boards, and goes there with
+// its agent's name. A new board suggested by two computers is one.
+func TestSyncAsleep(t *testing.T) {
+	cs := syncDay()
+	air := syncComputer{id: "m4", name: "air", checked: true, suggest: true}
+	for i := range cs[0].panes {
+		if p := &cs[0].panes[i]; p.peer == "air-2" {
+			p.agent = ""
+			own := *p
+			own.id, own.peer, own.agent = "hc:"+p.id[len("hc:air-2/"):], "", "claude"
+			air.panes = append(air.panes, own)
+		}
+	}
+	cs = append(cs, air)
+	_, unchecked, asks := syncPlan(cs, "m3")
+	if len(unchecked) != 0 || len(asks) != 2 || !reflect.DeepEqual(asks[1].body["chats"], []string{"hc:t1h", "hc:t1g"}) {
+		t.Fatalf("unchecked %v, asks %+v", unchecked, asks)
+	}
+	chats := append(syncChats(cs, asks[0], []syncSuggestion{{PaneID: "hc:pc/t7", Title: "Idle frames", NewBoard: "Sprite art", Sure: true}}),
+		syncChats(cs, asks[1], []syncSuggestion{{PaneID: "hc:t1h", Title: "English labels", Board: "m3 b_alma", Sure: true}, {PaneID: "hc:t1g", Title: "Sprite sheet", NewBoard: "sprite art", Sure: true}})...)
+	chats = syncJoin(cs, chats)
+	if d := syncFresh(cs, "m3", &chats[1]); d.computer != "m4" {
+		t.Errorf("its new board would be on %q, which can't see its folder's workspace", d.computer)
+	}
+	to, bodies := syncPicks(cs, "m3", "", chats)
+	if !reflect.DeepEqual(to, []string{"m3"}) || !reflect.DeepEqual(bodies[0]["picks"], []map[string]any{
+		{"paneId": "hc:pc/t7", "title": "Idle frames", "newBoard": "Sprite art"},
+		{"paneId": "hc:air-2/t1h", "title": "English labels", "agent": "claude", "board": "b_alma"},
+		{"paneId": "hc:air-2/t1g", "title": "Sprite sheet", "agent": "claude", "newBoard": "Sprite art"},
+	}) {
+		t.Errorf("sent to %v: %v", to, bodies)
+	}
+
+	cs[0].boards[0].cards = []syncCard{{"Labels", "hc:air-2/t1h"}}
+	held, _, asks := syncPlan(cs, "m3")
+	if !slices.Contains(held, syncHeld{"Labels", "Notes App", "tower"}) || slices.Contains(asks[1].body["chats"].([]string), "hc:t1h") {
+		t.Errorf("held %v, asked %v", held, asks[1].body["chats"])
 	}
 }
 

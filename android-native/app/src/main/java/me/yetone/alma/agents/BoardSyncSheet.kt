@@ -64,7 +64,7 @@ class PairedComputers(private val app: AppModel, private val board: String) : Bo
                 }
             }.awaitAll()
         }
-        return SyncComputer(id, name, checked = true, suggest = list["suggest"]?.bool == true, boards, snapshot.panes.filter { it.agent != null }.map { SyncPane.of(it, snapshot) })
+        return SyncComputer(id, name, checked = true, suggest = list["suggest"]?.bool == true, boards, snapshot.panes.map { SyncPane.of(it, snapshot) })
     }
 
     override suspend fun suggest(id: String, body: JsonValue): JsonValue = api(id).gatherSuggest(body)

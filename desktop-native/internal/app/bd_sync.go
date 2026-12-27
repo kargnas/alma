@@ -132,9 +132,7 @@ func (a *App) bdSyncLook(ctx context.Context, st *bdState, store *herdr.Store, c
 	}
 	c.suggest = out.Suggest
 	for _, p := range snap.Panes {
-		if p.Agent != "" {
-			c.panes = append(c.panes, syncPaneOf(p, spaces[p.WorkspaceID], herdr.ConversationTitle(snap, p)))
-		}
+		c.panes = append(c.panes, syncPaneOf(p, spaces[p.WorkspaceID], herdr.ConversationTitle(snap, p)))
 	}
 	for _, bd := range *out.Boards {
 		var one struct {
@@ -169,7 +167,7 @@ func (a *App) bdSyncLook(ctx context.Context, st *bdState, store *herdr.Store, c
 
 // syncPaneOf is p, in workspace w, as a chat that is known on every computer.
 func syncPaneOf(p herdr.Pane, w herdr.Workspace, title string) syncPane {
-	out := syncPane{id: p.ID, machine: p.Machine, peer: w.Machine, title: title, folder: p.Cwd}
+	out := syncPane{id: p.ID, machine: p.Machine, peer: w.Machine, title: title, folder: p.Cwd, agent: p.Agent}
 	if out.folder == "" {
 		out.folder = w.Folder
 	}
@@ -207,7 +205,7 @@ func (a *App) bdSyncSort(run int) {
 				answers[i] = syncChats(s.computers, ask, out.Chats)
 				s.judged = s.judged && out.Judged
 				if left--; left == 0 {
-					s.chats, s.step = slices.Concat(answers...), bdSyncReady
+					s.chats, s.step = syncJoin(s.computers, slices.Concat(answers...)), bdSyncReady
 				}
 			})
 		}()

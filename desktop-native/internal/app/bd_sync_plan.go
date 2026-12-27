@@ -45,6 +45,9 @@ type syncPane struct {
 	peer   string
 	title  string
 	folder string
+	// agent is "" for a shell: one, or another computer's chat whose idle
+	// agent that computer put to sleep.
+	agent string
 }
 
 // syncDest is where a chat goes: a board there is, or a new one by name, on
@@ -87,6 +90,16 @@ func (c *syncComputer) pane(key string) *syncPane {
 		}
 	}
 	return nil
+}
+
+// syncAgent is whose chat key is, as a computer that sees its agent says.
+func syncAgent(cs []syncComputer, key string) string {
+	for i := range cs {
+		if p := cs[i].pane(key); p != nil && p.agent != "" {
+			return p.agent
+		}
+	}
+	return ""
 }
 
 func syncByID(cs []syncComputer, id string) *syncComputer {
@@ -148,7 +161,7 @@ func syncPlan(cs []syncComputer, first string) (held []syncHeld, unchecked []str
 	}
 	for i := range cs {
 		for _, p := range cs[i].panes {
-			if p.peer == "" || p.machine == "" || owners[p.machine] {
+			if p.agent == "" || p.peer == "" || p.machine == "" || owners[p.machine] {
 				continue
 			}
 			owners[p.machine] = true
@@ -162,7 +175,7 @@ func syncPlan(cs []syncComputer, first string) (held []syncHeld, unchecked []str
 		ask := syncAsk{computer: c.id, panes: map[string]string{}}
 		var ids []string
 		for _, p := range c.panes {
-			if key := c.keyOf(p); !done[key] {
+			if key := c.keyOf(p); p.agent != "" && !done[key] {
 				done[key] = true
 				ask.panes[p.id] = key
 				ids = append(ids, p.id)
@@ -239,6 +252,20 @@ func syncUnsorted(cs []syncComputer, ask syncAsk) []syncSuggestion {
 	return out
 }
 
+// syncJoin puts the chats suggested for new boards of one name on one board,
+// whichever computers they were suggested by.
+func syncJoin(cs []syncComputer, chats []syncChat) []syncChat {
+	for i := range chats {
+		for j := 0; j < i && chats[i].dest.fresh != ""; j++ {
+			if d := chats[j].dest; strings.EqualFold(d.fresh, chats[i].dest.fresh) && syncFits(cs, chats[i].key, d) {
+				chats[i].dest = d
+				break
+			}
+		}
+	}
+	return chats
+}
+
 // syncComputerOf is the name of the computer a chat runs on.
 func syncComputerOf(cs []syncComputer, c *syncComputer, p *syncPane) string {
 	if p.peer == "" {
@@ -261,14 +288,14 @@ func syncFits(cs []syncComputer, key string, dest syncDest) bool {
 }
 
 // syncFresh is the new board a chat can go to: named for its folder, on the
-// first computer that lists it.
+// first computer that sees its agent.
 func syncFresh(cs []syncComputer, first string, chat *syncChat) syncDest {
 	name := path.Base(strings.ReplaceAll(chat.folder, `\`, "/"))
 	if name == "." || name == "/" {
 		name = chat.title
 	}
 	for _, c := range syncOrder(cs, first) {
-		if c.pane(chat.key) != nil {
+		if p := c.pane(chat.key); p != nil && p.agent != "" {
 			return syncDest{computer: c.id, fresh: name}
 		}
 	}
@@ -284,7 +311,11 @@ func syncPicks(cs []syncComputer, first, board string, chats []syncChat) (to []s
 			if chat.skip || chat.dest.computer != c.id {
 				continue
 			}
-			pick := map[string]any{"paneId": c.pane(chat.key).id, "title": chat.title}
+			p := c.pane(chat.key)
+			pick := map[string]any{"paneId": p.id, "title": chat.title}
+			if p.agent == "" {
+				pick["agent"] = syncAgent(cs, chat.key)
+			}
 			if chat.dest.fresh != "" {
 				pick["newBoard"] = chat.dest.fresh
 			} else {

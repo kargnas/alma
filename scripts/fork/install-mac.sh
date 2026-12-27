@@ -11,10 +11,6 @@ if grep -q '^TeamIdentifier=not set$' <<<"$signature"; then
 	echo "This build is signed ad hoc. Set ALMA_MAC_SIGN_IDENTITY and package it again." >&2
 	exit 1
 fi
-if [ -e "$app/Contents/Resources/app-update.yml" ]; then
-	echo "This build updates itself (app-update.yml). Package it without -feed-url." >&2
-	exit 1
-fi
 cdhash=$(sed -n 's/^CDHash=//p' <<<"$signature")
 
 stage=$(ssh "$host" mktemp -d /Applications/.alma-fork.XXXXXX)

@@ -137,7 +137,10 @@
 - [kargnas/alma-releases](https://github.com/kargnas/alma-releases)의 Release 워크플로가 30분마다 `fork`의 마지막 커밋을 본다. 마지막 릴리스를 만든 커밋과 다르면 맥(Apple Silicon)과 윈도우(x64) 앱을 빌드해 그 저장소의 Releases에 올린다. 원본을 합친 머지도 같은 방식으로 릴리스된다. 빌드나 검사가 하나라도 실패하면 아무것도 게시하지 않는다. 동작, 시크릿, 시험 방법은 그 저장소의 README에 있다.
 - 릴리스 번호는 `<package.json의 version>.<n>`이다. 예를 들어 `0.4.3098.2`는 원본 0.4.3098을 바탕으로 한 두 번째 릴리스다. 원본 버전이 올라가면 `0.4.3140.1`처럼 n이 1부터 다시 시작하고, 앱은 이것을 이전 번호보다 높게 비교한다. 그래서 `package.json`의 `version`은 원본 값 그대로 둔다.
 - 맥 앱은 개인 팀의 Developer ID로 서명하고 공증한다. 설치된 앱은 같은 팀(`TeamIdentifier`)으로 서명된 업데이트만 받는다(`internal/nupdate/update.go`). 윈도우 앱은 서명하지 않는다.
-- `app-update.yml`이 없는 앱(이 방식 이전의 빌드)은 스스로 업데이트하지 못한다. 릴리스의 dmg나 설치 파일로 한 번 직접 바꾼다.
+- `app-update.yml`이 없는 앱(이 방식 이전의 빌드)과 원본 앱은 포크 릴리스로 스스로 바뀌지 않으므로 한 번 직접 바꾼다.
+  - 맥: 릴리스의 `alma-<버전>-mac-arm64.zip`을 임시 폴더에 `ditto -x -k`로 풀고, 그 맥에서 `scripts/fork/install-local.sh <임시 폴더>/Alma.app`을 실행한다. 이 스크립트는 `~/backups/alma-fork/`에 최근 백업 3개만 남기므로, 그 폴더에 지켜야 할 백업이 있으면 먼저 옮긴다.
+  - 윈도우: 설치된 버전이 릴리스보다 낮은지 먼저 본다. 원본 앱은 스스로 업데이트하므로 포크 릴리스보다 높아져 있을 수 있고, 설치 파일은 버전을 비교하지 않고 덮어쓴다. 설치 파일은 실행 중인 Alma를 끈다.
+- 서명 인증서가 끝나기 전에 바꾸는 방법은 `kargnas/alma-releases` README의 "인증서 바꾸기"에 있다.
 - Apple Development로 서명한 앱과 Developer ID로 서명한 앱은 팀이 같아서 서로 업데이트할 수 있다. 그러나 macOS가 앱을 알아보는 조건(designated requirement)이 달라서, 둘 사이에서 바뀔 때마다 키체인 창과 화면 기록 같은 권한을 한 번씩 다시 묻는다. Developer ID 릴리스끼리는 다시 묻지 않는다.
 
 ## 원본 합치기

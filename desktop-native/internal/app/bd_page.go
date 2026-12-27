@@ -99,7 +99,7 @@ func bdStatusMark(c *ui.Context, p *theme.Palette, status herdr.AgentStatus, id 
 // ---- the sidebar's entry ----
 
 // bdEntry is Boards at the top of the herdr sidebar's list: shown once
-// the server of a computer the sidebar shows has answered with boards
+// the server of the computer the sidebar shows has answered with boards
 // (a remembered computer's own Alma, through the tunnel).
 func (a *App) bdEntry(c *ui.Context, p *theme.Palette, sel hdsSel) {
 	if !a.featOn(featBoards) { // features_shown.go
@@ -113,8 +113,7 @@ func (a *App) bdEntry(c *ui.Context, p *theme.Palette, sel hdsSel) {
 	if !st.probed {
 		a.bdProbeOf(st)
 	}
-	computers := a.bdComputers(sel)
-	if !slices.ContainsFunc(computers, func(o bdComputer) bool { return o.st.avail }) {
+	if !st.avail {
 		return
 	}
 	active := a.cvRoute() == bdRoute
@@ -137,10 +136,8 @@ func (a *App) bdEntry(c *ui.Context, p *theme.Palette, sel hdsSel) {
 		b.TransformOrigin(.5, .5).Scale(sc, sc)
 	}
 	needs := 0
-	for _, o := range computers {
-		for _, bd := range o.st.boards {
-			needs += bd.Counts.NeedsYou
-		}
+	for _, bd := range st.boards {
+		needs += bd.Counts.NeedsYou
 	}
 	b.Children(func() {
 		if active && !w3On() {
@@ -156,10 +153,6 @@ func (a *App) bdEntry(c *ui.Context, p *theme.Palette, sel hdsSel) {
 	if b.Clicked() {
 		if id := bdBoardHere(st.boards, a.bdHere(st)); id != "" {
 			a.bdSelectOf(st, id)
-		} else if len(st.boards) == 0 {
-			if i := slices.IndexFunc(computers, func(o bdComputer) bool { return len(o.st.boards) > 0 }); i >= 0 {
-				a.bdGoHost(computers[i].st.host)
-			}
 		}
 		a.navigate(bdRoute)
 	}
@@ -189,17 +182,7 @@ func (a *App) bdPage(c *ui.Context, p *theme.Palette) {
 	if !st.probed {
 		a.bdProbe()
 	}
-	computers := a.bdComputers(a.hdsSelected())
-	computer := ""
-	for _, o := range computers {
-		if o.st == st {
-			computer = o.name
-		}
-	}
 	root.Children(func() {
-		if len(st.boards) > 0 || computer != "" { // the switcher leads to the other computers' boards
-			a.bdHeader(c, p, computers, computer)
-		}
 		switch {
 		case !st.probed:
 			hdsEmpty(c, p, nil, true, i18n.T("herdr.empty.connecting", "Connecting…"), "")
@@ -208,11 +191,12 @@ func (a *App) bdPage(c *ui.Context, p *theme.Palette) {
 		case len(st.boards) == 0:
 			a.bdNoBoards(c, p)
 		default:
+			a.bdHeader(c, p)
 			bdIssuesError(c, p, st.board())
 			a.bdColumns(c, p, root.LayoutBounds().W)
 		}
 	})
-	a.bdBoardDialog(c, p, computer)
+	a.bdBoardDialog(c, p)
 	a.bdDeleteBoardDialog(c, p)
 	a.bdSyncDialog(c, p)
 	a.bdCardDialog(c, p)
@@ -230,9 +214,9 @@ func (a *App) bdNoBoards(c *ui.Context, p *theme.Palette) {
 	})
 }
 
-// bdHeader is the board's strip: the switcher with its name (and its
-// computer's under All computers), and its settings.
-func (a *App) bdHeader(c *ui.Context, p *theme.Palette, computers []bdComputer, computer string) {
+// bdHeader is the board's strip: the switcher with its name, and its
+// settings.
+func (a *App) bdHeader(c *ui.Context, p *theme.Palette) {
 	st := a.bdSt()
 	bd := st.board()
 	ui.Row(c.Key("bd-head")).Height(39).Shrink(0).AlignItems(ui.Center).Gap(6.5).PaddingStart(16).PaddingEnd(18).Children(func() {
@@ -248,9 +232,6 @@ func (a *App) bdHeader(c *ui.Context, p *theme.Palette, computers []bdComputer, 
 		sw.Transition(colorFade(hoverDuration))
 		sw.Children(func() {
 			ui.Text(c, name).FontSize(13).LineHeight(16.25 / 13).FontWeight(500).TextColor(p.Foreground).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
-			if computer != "" {
-				ui.Text(c, computer).FontSize(13).LineHeight(16.25 / 13).TextColor(p.MutedForeground).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
-			}
 			rot := float32(0)
 			if st.switcher {
 				rot = 180
@@ -261,7 +242,7 @@ func (a *App) bdHeader(c *ui.Context, p *theme.Palette, computers []bdComputer, 
 		if sw.Clicked() {
 			st.switcher = !st.switcher
 		}
-		a.bdSwitcher(c, p, sw, computers)
+		a.bdSwitcher(c, p, sw)
 		if bd != nil && bd.Parallel > 0 {
 			z6Title(c, p, ui.Row(c.Key("bd-auto")).Shrink(0).Gap(4).AlignItems(ui.Center).Padding(0, 6.5).Height(20).Radius(10).
 				Background(p.Foreground.Alpha(.05)), i18n.T("board.autoRunTip", "Starts the cards in To do by itself")).Children(func() {
@@ -289,68 +270,38 @@ func (a *App) bdHeader(c *ui.Context, p *theme.Palette, computers []bdComputer, 
 				a.bdSyncOpen(st)
 			}
 		}
-		if bd != nil && g.build(c.Key("bd-settings"), p, bdISettings, i18n.T("board.settings", "Board settings")).Clicked() {
+		if g.build(c.Key("bd-settings"), p, bdISettings, i18n.T("board.settings", "Board settings")).Clicked() && bd != nil {
 			a.bdOpenSettings()
 		}
 	})
 }
 
-// bdSwitcher is the switcher's popover: every board, then New board, for
-// each of the computers.
-func (a *App) bdSwitcher(c *ui.Context, p *theme.Palette, anchor ui.Element, computers []bdComputer) {
+// bdSwitcher is the switcher's popover: every board, then New board.
+func (a *App) bdSwitcher(c *ui.Context, p *theme.Palette, anchor ui.Element) {
 	st := a.bdSt()
-	_, winH := c.Size()
 	hdsPopover(c, p, anchor, &st.switcher, &st.switcherPres, 240, false, func() {
-		ui.Scroll(c.Key("bd-sw-list")).FillWidth().MaxHeight(winH * 0.7).Children(func() {
-			for i, o := range computers {
-				ui.Column(c.Key("bd-sw-on:" + o.st.host)).FillWidth().Gap(1).Children(func() {
-					if o.name != "" {
-						if i > 0 {
-							hdsPopSep(c, p)
-						}
-						hdsSection(c, p, o.name, 3.25)
-					}
-					a.bdSwitcherBoards(c, p, st, o)
-				})
+		for _, bd := range st.boards {
+			bd := bd
+			it := hdsPopItem(c, p, "bd-sw:"+bd.ID, nil, bd.Name, p.Foreground, false)
+			it.Children(func() {
+				if bd.Counts.NeedsYou > 0 {
+					bdNeedsCount(c, p, bd.Counts.NeedsYou)
+				}
+				if bd.ID == st.boardID {
+					ui.Icon(c, bdICheck).Size(13, 13).Shrink(0).TextColor(p.Foreground)
+				}
+			})
+			if it.Clicked() {
+				st.switcher = false
+				a.bdSelect(bd.ID)
 			}
-		})
-	})
-}
-
-// bdSwitcherBoards is one computer's boards in the switcher of st's page.
-func (a *App) bdSwitcherBoards(c *ui.Context, p *theme.Palette, st *bdState, o bdComputer) {
-	if !o.st.avail {
-		note := i18n.T("board.unavailable", "Boards aren't available")
-		if !o.st.probed {
-			note = i18n.T("herdr.empty.connecting", "Connecting…")
 		}
-		hdsPopItem(c, p, "bd-sw-off", nil, note, p.MutedForeground, true)
-		return
-	}
-	for _, bd := range o.st.boards {
-		it := hdsPopItem(c, p, "bd-sw:"+bd.ID, nil, bd.Name, p.Foreground, false)
-		it.Children(func() {
-			if bd.Counts.NeedsYou > 0 {
-				bdNeedsCount(c, p, bd.Counts.NeedsYou)
-			}
-			if o.st == st && bd.ID == st.boardID {
-				ui.Icon(c, bdICheck).Size(13, 13).Shrink(0).TextColor(p.Foreground)
-			}
-		})
-		if it.Clicked() {
-			st.switcher = false
-			a.bdGoHost(o.st.host)
-			a.bdSelect(bd.ID)
-		}
-	}
-	if o.name == "" {
 		hdsPopSep(c, p)
-	}
-	if hdsPopItem(c, p, "bd-sw-new", bdIPlus, i18n.T("board.new", "New board"), p.Foreground, false).Clicked() {
-		st.switcher = false
-		a.bdGoHost(o.st.host)
-		a.bdOpenNewBoard()
-	}
+		if hdsPopItem(c, p, "bd-sw-new", bdIPlus, i18n.T("board.new", "New board"), p.Foreground, false).Clicked() {
+			st.switcher = false
+			a.bdOpenNewBoard()
+		}
+	})
 }
 
 // bdColumns lays the four columns side by side, sharing the width, and

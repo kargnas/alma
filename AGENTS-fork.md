@@ -95,15 +95,6 @@
 - 원본 PR: [yetone/alma#437](https://github.com/yetone/alma/pull/437). 원본이 머지하면 다음에 원본을 합칠 때 이 항목을 지운다. 그때까지 포크의 `fix/board-issue-typed-text` 브랜치를 지우지 않는다. PR이 이 브랜치에 있다.
 - 확인: `(cd desktop-native && go test -count=1 ./internal/app -run BdCreateSendsTypedText)`가 0으로 끝난다. 안드로이드는 에뮬레이터에서 `BoardCreateIssueTest`를 돌린다.
 
-### "모든 컴퓨터"에서 모든 컴퓨터의 보드를 관리한다
-
-- 목적: 에이전트 목록이 "모든 컴퓨터"일 때 각 컴퓨터의 보드를 한곳에서 열고, 만들고, 고친다. 원본은 이때도 선택된 컴퓨터 한 대의 보드만 보여 준다. 원본이 여러 컴퓨터의 보드를 함께 보여 주면 원본 코드로 바꾸고 이 항목을 지운다.
-- 위치: 보드는 컴퓨터마다 따로 저장되며, 보드를 고르면 그 컴퓨터가 선택된다.
-  - 데스크톱: `desktop-native/internal/app/bd_allhosts.go`, `bd_page.go`의 `bdEntry`, `bdPage`, `bdHeader`, `bdSwitcher`, `bd_api.go`의 `bdOf`와 `bdPollRemote`
-  - 안드로이드: `app/AppModel.kt`의 `boardComputers`, `agents/BoardModels.kt`의 `boardsOf`와 `refreshElsewhere`, `agents/BoardsView.kt`의 `BoardGroup`, `agents/AgentsHomeView.kt`의 `otherBoardComputers`
-- 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "board", "boards", "kanban", "看板", "all computers"를 찾았고 관련 이슈와 PR이 없었다.
-- 확인: `(cd desktop-native && go test -count=1 ./internal/app -run TestBd) && (cd android-native && ./gradlew :app:testDebugUnitTest --tests '*BoardAvailabilityTest*')`가 0으로 끝난다.
-
 ### 워크스페이스를 이름과 폴더로 구별한다
 
 - 목적: 이름이 같은 워크스페이스가 여럿이거나 닫혔다가 다시 열려도, 보드의 카드와 Legion이 다른 프로젝트에서 일을 시작하지 않는다. 아래의 보드 제안도 이 구별을 쓴다.

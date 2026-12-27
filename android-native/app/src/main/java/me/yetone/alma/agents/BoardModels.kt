@@ -677,9 +677,7 @@ class BoardStore(private val scope: CoroutineScope, private val memory: KeyValue
     /** How many boards it has: the list once fetched, else what it had last time. */
     var knownCount by mutableStateOf<Int?>(null); private set
     /** The pairing whose answers are kept. */
-    private var pairing by mutableStateOf<String?>(null)
-    /** The boards of the computers not shown, by pairing: All Computers lists them too. */
-    private val elsewhere = mutableStateMapOf<String, List<Board>>()
+    private var pairing: String? = null
     /** The boards shown, kept so a board opens on what it had. */
     val details = mutableStateMapOf<String, BoardDetail>()
     /** Bumped per board on each `board_changed`; screens refetch on it. */
@@ -712,31 +710,15 @@ class BoardStore(private val scope: CoroutineScope, private val memory: KeyValue
     fun show(computer: String?, pairing: String?) {
         if (computer == this.computer && pairing == this.pairing) return
         listJob?.cancel()
-        this.pairing?.let { if (boards.isNotEmpty()) elsewhere[it] = boards }
         this.computer = computer
         this.pairing = pairing
-        boards = pairing?.let { elsewhere[it] }.orEmpty()
+        boards = emptyList()
         details.clear()
         revisions.clear()
         models.clear()
         val kept = pairing?.let { memory?.get(memoryKey(it))?.toIntOrNull() }
         supported = kept?.let { it >= 0 }
         knownCount = kept?.takeIf { it >= 0 }
-    }
-
-    /** The boards of the computer paired as [id], shown or not; null until it answers with them. */
-    fun boardsOf(id: String): List<Board>? = if (id == pairing) boards.takeIf { supported == true } else elsewhere[id]
-
-    /** Asks a computer that is not shown; one that gives no answer keeps its last. */
-    suspend fun refreshElsewhere(id: String, api: AlmaApi) {
-        try {
-            elsewhere[id] = api.boards()
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (_: BoardsUnsupported) {
-            elsewhere.remove(id)
-        } catch (_: Throwable) {
-        }
     }
 
     /** -1: no boards on this computer's Alma; else how many it has. */
@@ -866,7 +848,6 @@ class BoardStore(private val scope: CoroutineScope, private val memory: KeyValue
         boards = emptyList()
         supported = null
         knownCount = null
-        elsewhere.clear()
         details.clear()
         revisions.clear()
         panes.clear()

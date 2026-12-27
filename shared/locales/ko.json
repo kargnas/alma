@@ -8116,14 +8116,14 @@
             "assault": "돌격"
         },
         "rank": {
-            "recruit": "신병",
-            "corporal": "상병",
-            "sergeant": "중사",
-            "secondLieutenant": "소위",
-            "lieutenant": "중위",
-            "captain": "대위",
-            "major": "소령",
-            "colonel": "대령"
+            "recruit": "Recruit",
+            "corporal": "Corporal",
+            "sergeant": "Sergeant",
+            "secondLieutenant": "Second Lieutenant",
+            "lieutenant": "Lieutenant",
+            "captain": "Captain",
+            "major": "Major",
+            "colonel": "Colonel"
         },
         "view": {
             "squad": "스쿼드",

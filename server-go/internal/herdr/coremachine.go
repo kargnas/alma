@@ -301,6 +301,10 @@ type FileStat struct {
 type ClaudeRemoteSession struct {
 	ID, Cwd, Dir string
 	HasCwd       bool
+	// Status is what it says it does ("busy", "idle"), "" from a Claude
+	// that doesn't say; StatusAt since when, on this computer's clock.
+	Status   string
+	StatusAt float64
 }
 
 // PiRemoteSession is what alma-live.ts reported for a pi process; TerminalID
@@ -557,6 +561,10 @@ func ParseLook(text, machine string, localNow float64, isSide func(file string) 
 			s := ClaudeRemoteSession{ID: sid, Dir: parts[2]}
 			if cwd, ok := j.Val("cwd").(string); ok {
 				s.Cwd, s.HasCwd = cwd, true
+			}
+			s.Status, _ = strAt(j, "status")
+			if at, ok := numAt(j, "statusUpdatedAt"); ok {
+				s.StatusAt = at - (remoteNow - localNow)
 			}
 			claude.Set(jsonx.StringToNumber(parts[1]), s)
 		}

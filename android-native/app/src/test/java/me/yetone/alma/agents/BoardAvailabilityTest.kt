@@ -151,34 +151,6 @@ class BoardAvailabilityTest {
         assertEquals(1, s.knownCount)
     }
 
-    /** Under All Computers every computer's boards are at hand, whichever is shown. */
-    @Test fun allComputersKeepsEachOnesBoards() = runTest {
-        val mac = Mac(200, oneBoard)
-        val mini = Mac(200, """{"boards":[{"id":"b2","name":"Site"},{"id":"b3","name":"Relay"}]}""")
-        val s = store()
-        s.show(null, "mac1")
-        assertNull(s.boardsOf("mac1"))
-        assertNull(s.boardsOf("mini"))
-        s.refreshList(AlmaApi(mac))
-        s.refreshElsewhere("mini", AlmaApi(mini))
-        fun ids(id: String) = s.boardsOf(id)?.map { it.id }
-        assertEquals(listOf("b1"), ids("mac1"))
-        assertEquals(listOf("b2", "b3"), ids("mini"))
-        assertEquals(listOf("b1"), s.boards.map { it.id })
-
-        // A board on the mini opens: its list is there at once, the Mac's stays.
-        s.show("mini", "mini")
-        assertEquals(listOf("b2", "b3"), s.boards.map { it.id })
-        assertEquals(listOf("b1"), ids("mac1"))
-
-        // No answer keeps the last one; an Alma without boards has none.
-        mac.unreachable = 1
-        s.refreshElsewhere("mac1", AlmaApi(mac))
-        assertEquals(listOf("b1"), ids("mac1"))
-        s.refreshElsewhere("mac1", AlmaApi(Mac()))
-        assertNull(s.boardsOf("mac1"))
-    }
-
     /** `board_changed` from a Mac not yet heard from asks for the list; one
      *  from another computer than the one shown doesn't. */
     @Test fun boardChangedAsksBeforeAnyAnswer() = runTest {

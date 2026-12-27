@@ -121,10 +121,18 @@
 
 ### Legion은 레기온으로 표시한다
 
-- 목적: 한국어 화면에서 Legion 기능의 이름을 "레기온"으로 보여 준다. 원본은 영어 `Legion`을 쓴다. 계급 이름은 원본처럼 한국어다. 원본이 "레기온"을 쓰면 원본 코드로 바꾸고 이 항목을 지운다.
+- 목적: 한국어 화면에서 Legion 기능의 이름을 "레기온"으로 보여 준다. 원본은 영어 `Legion`을 쓴다. 원본이 "레기온"을 쓰면 원본 코드로 바꾸고 이 항목을 지운다.
 - 위치: `shared/locales/ko.json`(사본은 `sync-locales.sh`가 만든다), iOS `ko.lproj`, 안드로이드 `assets/l10n/ko.strings`와 `legion/LegionModels.kt`의 `LegionL`, `docs/translating.md`의 용어집. `desktop-native/internal/app/artifacts_dock.go`의 Legion 탭은 원본이 없는 키 `legion.tab`을 쓰므로 `legion.title`을 쓰게 고쳤다. 명령어 `alma legion`은 그대로다.
 - 원본 검색(2026-12-28): `yetone/alma`와 `yetone/alma-releases`에서 "군단", "레기온", "legion korean", "legion name", "번역"을 찾았고 같은 요청을 다룬 이슈와 PR이 없었다.
 - 확인: `jq -e '.legion.title=="레기온"' shared/locales/ko.json && (cd desktop-native && go test -count=1 ./internal/i18n)`가 0으로 끝난다.
+
+### Legion 계급을 실제 계급 이름으로 표시한다
+
+- 목적: 한국어 화면에서 Legion의 `Recruit`를 "이병"으로, `Sergeant`를 "병장"으로 보여 준다. 원본의 "신병"은 계급 이름이 아니고, "중사"는 "상병"보다 세 단계 위다.
+- 위치: `shared/locales/ko.json`의 `legion.rank`(사본은 `sync-locales.sh`가 만든다)와 `docs/translating.md`의 "Its ranks" 행.
+- 원본 검색(2026-12-28): `yetone/alma`와 `yetone/alma-releases`에서 "계급", "병장", "rank", "sergeant"를 찾았고 아래 PR 말고는 관련 이슈와 PR이 없었다.
+- 원본 PR: [yetone/alma#540](https://github.com/yetone/alma/pull/540). 원본이 머지하면 다음에 원본을 합칠 때 이 항목을 지운다. 그때까지 포크의 `fix/korean-legion-ranks` 브랜치를 지우지 않는다. PR이 이 브랜치에 있다.
+- 확인: `jq -e '.legion.rank | .recruit=="이병" and .sergeant=="병장"' shared/locales/ko.json && (cd desktop-native && go test -count=1 ./internal/i18n)`가 0으로 끝난다.
 
 ### 포크 전용 파일
 

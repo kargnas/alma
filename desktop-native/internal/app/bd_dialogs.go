@@ -67,19 +67,17 @@ func bdDialog(c *ui.Context, p *theme.Palette, key string, pres *presence, open 
 				bg, fg, edge = ui.Hex("#262626"), ui.Hex("#f3f4f6"), ui.Hex("#404040").Alpha(0.5)
 				shadow = ui.RGBA(0, 0, 0, 0.3)
 			}
-			panel := ui.Column(c.Key("panel"))
-			h := panel.LayoutBounds().H
-			panel.Absolute().Left((ww-w)/2).Top((wh-h)/2).Width(w).MaxHeight(wh*0.9).Radius(radiusXl).Border(1, edge).Background(bg).
-				TextColor(fg).Shadow(n1DlgShadow(p.Dark, shadow)).TransformOrigin(0.5, 0.5).Clip()
-			if h == 0 {
-				c.After(time.Millisecond)
-			}
-			if v < 1 {
-				sc := .96 + .04*v
-				panel.Opacity(v).Scale(sc, sc)
-			}
-			panel.Children(func() {
-				ui.Scroll(c.Key("scroll")).Shrink(1).MinHeight(0).Children(fn)
+			ui.Column(c.Key("middle")).Absolute().Left(0).Top(0).Right(0).Bottom(0).AlignItems(ui.Center).Justify(ui.Center).PassThrough().Children(func() {
+				panel := ui.Column(c.Key("panel"))
+				panel.Shrink(0).Width(w).MaxHeight(wh*0.9).Radius(radiusXl).Border(1, edge).Background(bg).
+					TextColor(fg).Shadow(n1DlgShadow(p.Dark, shadow)).TransformOrigin(0.5, 0.5).Clip()
+				if v < 1 {
+					sc := .96 + .04*v
+					panel.Opacity(v).Scale(sc, sc)
+				}
+				panel.Children(func() {
+					ui.Scroll(c.Key("scroll")).Shrink(1).MinHeight(0).Children(fn)
+				})
 			})
 		})
 	})

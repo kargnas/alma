@@ -197,3 +197,28 @@
 "No chats here" = "여기에는 채팅이 없어요";
 "Clear or switch the filter to see other chats." = "다른 채팅을 보려면 필터를 지우거나 바꾸세요.";
 "1 chat" = "채팅 1개";
+
+/* Sync from Agents: the sheet that suggests a board for each chat (BoardSyncSheet.kt) */
+"Checking %@…" = "%@ 검사 중…";
+"%@ checked, 1 board" = "%@ 검사함, 보드 1개";
+"%@ checked, %lld boards" = "%@ 검사함, 보드 %lld개";
+"%@ checked, but its Alma is too old to take cards" = "%@ 검사함, Alma가 오래되어 카드를 넣을 수 없음";
+"%@ isn't connected and couldn't be checked" = "%@ 연결 안 됨, 검사하지 못함";
+"A chat may already have a card on a computer that wasn't checked." = "검사하지 못한 컴퓨터에 이미 카드가 있을 수도 있어요.";
+"Finding a board for each chat…" = "채팅마다 알맞은 보드를 찾는 중…";
+"None of these computers can take cards. Update Alma on them." = "카드를 넣을 수 있는 컴퓨터가 없어요. 그 컴퓨터의 Alma를 업데이트하세요.";
+"No new chats to add" = "새로 넣을 채팅이 없어요";
+"The tool model didn't answer, so only chats whose folder is a board's were sorted." = "툴 모델이 답하지 않아서, 폴더로 보드를 알 수 있는 채팅만 나눴어요.";
+"Needs a board" = "보드 선택 필요";
+"New board “%@”" = "새 보드 ‘%@’";
+"Already on a card" = "이미 카드가 있음";
+"%@ board on %@" = "%2$@의 ‘%1$@’ 보드";
+"Leave out" = "넣지 않음";
+"not sure" = "확실하지 않음";
+"Empty chat" = "빈 채팅";
+"Move to %@" = "‘%@’ 칸으로 옮기기";
+"Tap a chat to move it" = "채팅을 누르면 다른 칸으로 옮길 수 있어요";
+"Tap where it goes" = "옮길 칸을 누르세요";
+"Make 1 card" = "카드 1장 만들기";
+"Make %lld cards" = "카드 %lld장 만들기";
+"Reword the board's cards" = "보드의 카드 내용 다시 쓰기";

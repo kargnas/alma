@@ -224,8 +224,8 @@ class BoardUi(column: BoardColumn = BoardColumn.Todo) {
     var switcher by mutableStateOf(false)
     /** The board's More menu. */
     var more by mutableStateOf(false)
-    /** Sync from Agents is under way. */
-    var gathering by mutableStateOf(false)
+    /** Sync from Agents, while its sheet is open. */
+    var syncing by mutableStateOf<BoardSync?>(null)
     var deleting by mutableStateOf<String?>(null)
     /** Why the last action failed: a title and the computer's words. */
     var alert by mutableStateOf<Pair<String, String>?>(null)
@@ -241,6 +241,7 @@ fun BoardView(boardId: String) {
         openPane = { nav?.push(AgentRoute.pane(HerdrScope.scoped(it, app.boards.computer))) },
         openBoard = { id -> nav?.let { n -> n.set(n.ids.dropLast(1) + AgentRoute.board(id)) } },
         closed = { nav?.pop() },
+        sync = { BoardSync(PairedComputers(app, boardId), app.boards.computer ?: app.pairing?.id.orEmpty(), boardId) },
     )
 }
 
@@ -275,6 +276,8 @@ internal fun BoardScreen(
     openBoard: (String) -> Unit,
     closed: () -> Unit,
     ui: BoardUi = remember(boardId) { BoardUi() },
+    /** A sync asked for on this board; null where there is none to make. */
+    sync: (() -> BoardSync)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val nav = LocalNav.current
@@ -347,33 +350,6 @@ internal fun BoardScreen(
                 throw e
             } catch (e: Throwable) {
                 fail(failTitle, e)
-            }
-        }
-    }
-
-    // Sync from Agents (X: @Orz_C): every agent chat no card holds comes
-    // onto the board; the chat sent to word them may fail, the cards still came.
-    fun gather() {
-        val a = api ?: return
-        Haptics.impact(Haptics.Impact.Light)
-        ui.gathering = true
-        scope.launch {
-            try {
-                val r = a.gather(boardId)
-                store.load(a, boardId)
-                val why = r.error
-                if (why != null) {
-                    Haptics.notify(Haptics.Notify.Error)
-                    ui.alert = "Couldn't sync from agents" to why
-                } else {
-                    Haptics.notify(Haptics.Notify.Success)
-                }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Throwable) {
-                fail("Couldn't sync from agents", e)
-            } finally {
-                ui.gathering = false
             }
         }
     }
@@ -504,7 +480,7 @@ internal fun BoardScreen(
                             ui.more, { ui.more = false },
                             listOf(
                                 MenuItem("Board Settings", "gearshape", enabled = detail != null) { ui.settings = true },
-                                MenuItem("Sync from Agents", "arrow.triangle.2.circlepath", enabled = detail != null && !ui.gathering) { gather() },
+                                MenuItem("Sync from Agents", "arrow.triangle.2.circlepath", enabled = detail != null && sync != null) { ui.syncing = sync?.invoke() },
                                 MenuItem("New Board", "plus.square") { ui.creating = true },
                             ),
                             offset = DpOffset(0.dp, 1.dp),
@@ -563,6 +539,7 @@ internal fun BoardScreen(
             },
         )
     }
+    ui.syncing?.let { BoardSyncSheet(it) { ui.syncing = null } }
     if (d != null && ui.settings) {
         BoardSettingsSheet(
             d.board, snapshot,
@@ -1045,7 +1022,7 @@ private fun NeedsYouBadge(count: Int?) {
 
 /** User text, drawn as is: never looked up in the UI language's table. */
 @Composable
-private fun Raw(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VALUE) =
+internal fun Raw(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, maxLines: Int = Int.MAX_VALUE) =
     Text(text, modifier, color = color, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 
 // MARK: - Sheets

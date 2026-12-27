@@ -83,25 +83,16 @@ class BoardModelsTest {
     }
 
     /** Sync from Agents (X: @Orz_C): a card put on the board from a running
-     *  chat says so; the gather answer keeps its cards and the chat's error. */
+     *  chat says so; the gather answer keeps its count and the chat's error. */
     @Test fun parsesGather() {
         assertTrue(card("t1", "doing", 0.0, "tracked" to true).tracked)
         assertTrue(!card("t2", "doing", 0.0).tracked)
-        val g = BoardGather.from(
-            JsonValue.of(
-                "board" to JsonValue.of("id" to "b1", "name" to "Alma"), "added" to 2,
-                "cards" to listOf("c1", "c2"), "paneId" to "p9",
-            ),
-        )
-        assertEquals("b1", g.board!!.id)
+        val g = BoardGather.from(JsonValue.of("added" to 2, "cards" to listOf("c1", "c2"), "paneId" to "p9"))
         assertEquals(2, g.added)
-        assertEquals(listOf("c1", "c2"), g.cards)
-        assertEquals("p9", g.paneId)
         assertNull(g.error)
-        val failed = BoardGather.from(JsonValue.of("board" to JsonValue.of("id" to "b1"), "added" to 1, "cards" to listOf("c3"), "error" to "herdr is not running"))
+        val failed = BoardGather.from(JsonValue.of("added" to 1, "cards" to listOf("c3"), "error" to "herdr is not running"))
         assertEquals("herdr is not running", failed.error)
-        assertNull(failed.paneId)
-        assertEquals(0, BoardGather.from(JsonValue.of("board" to JsonValue.of("id" to "b1"))).added)
+        assertEquals(1, failed.added)
     }
 
     private val detail = BoardDetail(

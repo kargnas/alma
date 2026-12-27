@@ -104,6 +104,13 @@
 - 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "board", "boards", "kanban", "看板", "all computers"를 찾았고 관련 이슈와 PR이 없었다.
 - 확인: `(cd desktop-native && go test -count=1 ./internal/app -run TestBd) && (cd android-native && ./gradlew :app:testDebugUnitTest --tests '*BoardAvailabilityTest*')`가 0으로 끝난다.
 
+### 보드 동기화가 그 보드의 프로젝트 채팅만 가져온다
+
+- 목적: 보드에서 "에이전트에서 동기화"를 누르면 그 보드의 워크스페이스나 폴더에서 도는 채팅만 카드가 된다. 이전에는 컴퓨터의 모든 채팅이 한 보드로 들어갔다. 워크스페이스는 이름과 폴더로 구별한다. 워크스페이스나 폴더를 정하지 않은 보드는 원본처럼 모든 채팅을 가져온다.
+- 위치: 원본 커밋 `abf36ed91`과 그 커밋이 기대는 `ca66ecb00`을 고치지 않고 그대로 가져왔다. 서버는 `server-go/internal/board/place.go`와 `gather.go`, 배경은 `postmortem/648-the-board-only-knew-the-workspaces-name.md`다.
+- 지울 조건: 원본의 v0.4.3113 이후 릴리스에 두 커밋이 들어 있다. 그 릴리스를 합칠 때 원본 코드를 쓰고 이 항목을 지운다.
+- 확인: `(cd server-go && go test -count=1 ./internal/board ./internal/legion) && (cd desktop-native && go test -count=1 ./internal/app -run 'TestBd|TestLg')`가 0으로 끝난다.
+
 ### 한국어로 볼 수 있다
 
 - 목적: 사용자가 앱을 한국어로 쓴다. 용어와 문체는 [docs/translating.md](docs/translating.md)를 따른다.

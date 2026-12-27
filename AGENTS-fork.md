@@ -63,37 +63,22 @@
 - 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "tool model", "haiku", "luna", "gpt-4o-mini", "auto-detect"를 찾았고 관련 이슈와 PR이 없었다.
 - 확인: `(cd server-go && go test -count=1 ./internal/toolmodel) && pnpm exec vitest run electron/tool-model.test.ts`가 0으로 끝난다.
 
-### 맥 앱에서 조합하던 글자가 다시 입력되지 않는다
+### 맥 앱에서 이어서 친 한글이 한 번에 취소된다
 
-- 목적: 한국어, 중국어, 일본어 입력기가 글자를 조합하는 중에 `Cmd+Shift+←`, 클릭, 붙여넣기 등으로 선택이나 내용이 바뀌어도, 조합하던 글자가 한 번 더 입력되거나 다른 글자를 덮어쓰지 않는다. 방향키와 Enter처럼 글자를 입력하지 않는 키는 입력기가 먼저 받고, 앱이 스스로 조합을 끝내면 입력기에도 알린다. 이어서 친 한글은 `Cmd+Z` 한 번에 취소된다. 원본이 같은 문제를 고치면 원본 코드로 바꾸고 이 항목을 지운다.
-- 위치: `desktop-native/third_party/mygo` 아래의 다섯 곳이다.
-  - `internal/darwin/surface.go`의 `keyDown:`과 `SetTextInput`
-  - `internal/darwin/surface_input.go`의 `passKey`, `interpretKeys`, `insertText`, `leftTyped`
-  - `ui/input.go`의 `updateTextInput`과 `endCompose`. 조합이 끝났는지는 `platform.TextInputState`의 `Composing`으로 전달한다.
-  - `ui/textinput.go`, `ui/text_input_client.go`, `ui/editor`, `ui/richtext`에서 조합을 끝내는 부분
-  - `ui/editor_input.go`에서 이어서 친 한글을 실행 취소 한 단계로 묶는 부분. 테스트는 `TestKoreanTypingUndoes`다.
-- 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "IME", "composition", "korean", "hangul", "marked", "input method", "pinyin", "输入法", "한글"을, `egoist/mygo`에서 "IME", "input method", "Korean", "composition", "marked text", "interpretKeyEvents", "preedit"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
-- 원본 PR: [yetone/alma#422](https://github.com/yetone/alma/pull/422). `ui/editor_input.go`의 실행 취소 부분은 별개의 변경이라 넣지 않았다. 원본이 머지하면 다음에 원본을 합칠 때 이 항목에는 실행 취소 부분만 남긴다. 그때까지 포크의 `fix/ime-composition-ends`와 `pr-assets/ime-composition` 브랜치를 지우지 않는다. PR과 그 GIF가 이 브랜치에 있다.
-- 확인: `(cd desktop-native/third_party/mygo && go test -count=1 ./internal/darwin ./ui ./ui/editor ./ui/richtext)`가 0으로 끝난다.
+- 목적: 조합 없이 앞 글자를 바꿔 가며 입력한 한글을 `Cmd+Z` 한 번에 취소한다. 원본은 자모를 하나씩 되돌린다. 원본이 같은 문제를 고치면 원본 코드로 바꾸고 이 항목을 지운다.
+- 위치: `desktop-native/third_party/mygo/ui/editor_input.go`에서 이어서 친 한글을 실행 취소 한 단계로 묶는 부분. 테스트는 `ui/ime_end_test.go`의 `TestKoreanTypingUndoes`다.
+- 원본 검색(2026-12-26): `yetone/alma`와 `yetone/alma-releases`에서 "IME", "composition", "korean", "hangul", "marked", "input method", "pinyin", "输入法", "한글"을, `egoist/mygo`에서 "IME", "input method", "Korean", "composition", "marked text", "interpretKeyEvents", "preedit"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다. 조합하던 글자가 다시 입력되는 문제는 [yetone/alma#422](https://github.com/yetone/alma/pull/422)로 원본에 들어갔고, 실행 취소 부분은 별개의 변경이라 그 PR에 넣지 않았다.
+- 확인: `(cd desktop-native/third_party/mygo && go test -count=1 ./ui -run TestKoreanTypingUndoes)`가 0으로 끝난다.
 - 입력기로 직접 확인할 때: 2벌식은 로그인한 뒤 처음에는 밑줄 없이 조합한다. Alma를 켜고 처음 친 글자 바로 뒤에 `Cmd+K`, `Esc`를 누르면 그 뒤로 Alma에서 밑줄로 조합한다. 두 방식의 호출이 다르므로 가상 머신에서 둘 다 확인한다. 가상 머신을 다시 시작하면 처음 방식으로 돌아간다. 입력기 프로세스만 다시 띄우면 돌아가지 않는다.
 
 ### 봇 제안을 그 대화에서 승인한다
 
-- 목적: 봇이 `alma bot propose`로 올린 제안을 그 대화의 입력창 위와 사이드바에서 바로 찾아 승인하거나 무시한다. 원본은 설정의 "봇과 룸"에서만 승인할 수 있고, 봇이 바뀌었다는 신호를 열린 앱에 보내지 않는다. 원본이 대화 안에서 승인하게 만들면 원본 코드로 바꾸고 이 항목을 지운다.
+- 목적: 봇이 `alma bot propose`로 올린 제안을 그 대화의 입력창 위와 사이드바에서 바로 찾아 승인하거나 무시한다. 원본은 설정의 "봇과 룸"에서만 승인할 수 있다. 원본이 대화 안에서 승인하게 만들면 원본 코드로 바꾸고 이 항목을 지운다.
 - 위치:
   - `desktop-native/internal/app/bots_proposals.go`에 카드, 사이드바 행, 결정 함수가 있다. `messages_edit.go`의 `msgAboveComposer`, `bots_chat.go`의 `sbBotsGroups`, `settings_bots.go`가 이것을 부른다.
   - `server-go/internal/server/bots.go`의 `proposalThread`가 룸의 숨은 스레드를 그 룸으로 바꾼다. `server-go/internal/bots/routes.go`가 제안을 저장할 때와 읽을 때 이것을 부른다.
-  - 변경 신호 `bot_state_changed`는 [yetone/alma#69](https://github.com/yetone/alma/pull/69)의 커밋을 그대로 가져온 것이다. 원본이 그 PR을 머지하면 원본 코드를 쓴다.
 - 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "proposal", "propose", "bot approve", "pending bot"을 찾았고 #69 말고는 관련 이슈와 PR이 없었다.
 - 확인: `(cd server-go && go test -count=1 ./internal/server -run 'BotProposal|BotHTTPMutations') && (cd desktop-native && go test -count=1 ./internal/app -run 'BotProposal|SidebarProposal')`가 0으로 끝난다.
-
-### 카드에 입력한 내용이 이슈에 들어간다
-
-- 목적: 보드의 카드 창에서 제목이나 설명을 입력하고 바로 "이슈 만들기"나 "프로젝트에 추가"를 눌러도 입력한 내용이 들어간다. 원본은 창을 닫을 때에야 입력을 저장하므로 저장되기 전의 내용으로 이슈를 만든다. iOS 앱은 원본도 먼저 저장한다. 원본이 데스크톱과 안드로이드에서도 먼저 저장하면 원본 코드로 바꾸고 이 항목을 지운다.
-- 위치: `desktop-native/internal/app/bd_issues.go`의 `bdPostSavedCard`를 `bdCreateIssue`와 `bd_projects.go`의 `bdAddItem`이 부른다. 안드로이드는 `agents/BoardsView.kt`의 `CardSheet`에 있는 `saveChanges`다.
-- 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "board", "kanban", "create issue", "issue sync", "description", "unsaved", "gitea"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
-- 원본 PR: [yetone/alma#437](https://github.com/yetone/alma/pull/437). 원본이 머지하면 다음에 원본을 합칠 때 이 항목을 지운다. 그때까지 포크의 `fix/board-issue-typed-text` 브랜치를 지우지 않는다. PR이 이 브랜치에 있다.
-- 확인: `(cd desktop-native && go test -count=1 ./internal/app -run BdCreateSendsTypedText)`가 0으로 끝난다. 안드로이드는 에뮬레이터에서 `BoardCreateIssueTest`를 돌린다.
 
 ### "모든 컴퓨터"에서 모든 컴퓨터의 보드를 관리한다
 
@@ -103,13 +88,6 @@
   - 안드로이드: `app/AppModel.kt`의 `boardComputers`, `agents/BoardModels.kt`의 `boardsOf`와 `refreshElsewhere`, `agents/BoardsView.kt`의 `BoardGroup`, `agents/AgentsHomeView.kt`의 `otherBoardComputers`
 - 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "board", "boards", "kanban", "看板", "all computers"를 찾았고 관련 이슈와 PR이 없었다.
 - 확인: `(cd desktop-native && go test -count=1 ./internal/app -run TestBd) && (cd android-native && ./gradlew :app:testDebugUnitTest --tests '*BoardAvailabilityTest*')`가 0으로 끝난다.
-
-### 워크스페이스를 이름과 폴더로 구별한다
-
-- 목적: 이름이 같은 워크스페이스가 여럿이거나 닫혔다가 다시 열려도, 보드의 카드와 Legion이 다른 프로젝트에서 일을 시작하지 않는다. 아래의 보드 제안도 이 구별을 쓴다.
-- 위치: 원본 커밋 `abf36ed91`과 그 커밋이 기대는 `ca66ecb00`을 고치지 않고 그대로 가져왔다. 서버는 `server-go/internal/board/place.go`, 배경은 `postmortem/648-the-board-only-knew-the-workspaces-name.md`다.
-- 지울 조건: 원본의 v0.4.3113 이후 릴리스에 두 커밋이 들어 있다. 그 릴리스를 합칠 때 원본 코드를 쓰고 이 항목을 지운다. `server-go/internal/board/gather.go`는 포크가 다시 썼으므로 아래 항목의 동작을 남긴다.
-- 확인: `(cd server-go && go test -count=1 ./internal/board ./internal/legion) && (cd desktop-native && go test -count=1 ./internal/app -run 'TestBd|TestLg')`가 0으로 끝난다.
 
 ### 보드 동기화가 채팅마다 보드를 제안하고, 확인한 뒤에만 카드를 만든다
 
@@ -128,13 +106,16 @@
 - 원본 검색(2026-12-27): 두 저장소에서 "remote idle", "herdr status", "machine idle", "terminal title", "windows shell agent"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
 - 확인: `(cd server-go && go test -count=1 ./internal/herdr -run 'TestRemoteClaudeStatus|TestAgentAtWorkInARemoteWindowsShell')`가 0으로 끝난다.
 
-### 한국어로 볼 수 있다
+### 한국어 문장이 빠지지 않는다
 
-- 목적: 사용자가 앱을 한국어로 쓴다. 용어와 문체는 [docs/translating.md](docs/translating.md)를 따른다.
-- 위치: 데스크톱과 웹 UI는 `shared/locales/ko.json`, iOS는 `ko.lproj`, 안드로이드는 `assets/l10n/ko*.strings`와 `res/values-ko`에 문장이 있다. 코드 안에 있는 단어 표, 날짜, 글꼴, 줄바꿈(`third_party/mygo/internal/text/lang.go`의 `keepHangulWords`), 서버의 알림 문구도 한국어를 함께 다룬다.
-- 원본을 합친 뒤: 원본이 추가한 문장은 한국어가 없으므로 아래 검사가 빠진 키를 알려 준다. 그 문장을 번역하고 `sh desktop-native/scripts/sync-locales.sh`를 실행한다. 원본이 언어별 분기(`"zh"`, `"ja"`)를 새로 만들었으면 한국어도 넣는다. 안드로이드의 단어 표에 빠진 한국어는 컴파일 오류로만 드러나고 자동 작업은 안드로이드를 빌드하지 않으므로, 원본을 합친 뒤에는 `./gradlew :app:assembleRelease`까지 돌린다.
-- 원본 PR: [yetone/alma#260](https://github.com/yetone/alma/pull/260). 원본이 머지하면 다음에 원본을 합칠 때 이 항목을 지운다. 그때까지 포크의 `feat/korean-ui`와 `assets/korean-ui` 브랜치를 지우지 않는다. PR과 그 그림이 이 브랜치에 있다.
-- 확인: `(cd desktop-native && go test ./internal/i18n && go test ./internal/app -run Korean) && (cd android-native && ./gradlew :app:testDebugUnitTest --tests '*L10nTest*')`가 0으로 끝난다.
+- 목적: 사용자가 앱을 한국어로 쓴다. 원본은 한국어가 없는 문장을 영어로 보여 주고, 검사도 빠진 한국어를 허용한다. 포크는 빠진 한국어가 있으면 검사가 실패하게 하고, 원본을 합칠 때 원본이 추가한 문장을 모두 번역한다. 용어와 문체는 [docs/translating.md](docs/translating.md)를 따른다. 원본의 검사가 빠진 한국어를 잡게 되면 원본 코드로 바꾸고 이 항목을 지운다.
+- 위치:
+  - 검사: `desktop-native/internal/i18n/i18n_test.go`의 `TestKoreanIsWhole`이 원본의 `TestKoreanFitsEnglish` 자리에, `android-native/app/src/test/java/me/yetone/alma/support/L10nTest.kt`의 `koreanIsWhole`이 원본의 `koreanKeepsTheSlots` 자리에 있다. iOS의 `ko.lproj/Localizable.strings`는 안드로이드의 `ko.strings`와 같아야 하므로 안드로이드 검사가 함께 확인한다.
+  - 규칙: `AGENTS.md`와 `docs/translating.md`의 "writes its Korean in the same commit" 문장과, `docs/translating.md`의 "What checks them"에 적힌 검사 설명.
+  - 원본에 한국어가 없던 곳: `server-go/internal/bots/bots_locale.go`의 `"ko"`. 템플릿으로 만든 봇의 이름, 설명, SOUL이다.
+- 원본을 합친 뒤: 검사가 빠진 키를 알려 주면 그 문장을 번역하고 `sh desktop-native/scripts/sync-locales.sh`를 실행한다. 원본이 언어별 분기(`"zh"`, `"ja"`)를 새로 만들었으면 한국어도 넣는다. 안드로이드의 단어 표에 빠진 한국어는 컴파일 오류로만 드러나고 자동 작업은 안드로이드를 빌드하지 않으므로, 원본을 합친 뒤에는 `./gradlew :app:assembleRelease`까지 돌린다.
+- 원본 검색(2026-12-28): `yetone/alma`와 `yetone/alma-releases`에서 "korean template", "bot template language", "bots_locale", "korean fallback", "korean missing"을 찾았고, 한국어를 추가한 [yetone/alma#260](https://github.com/yetone/alma/pull/260) 말고는 관련 이슈와 PR이 없었다.
+- 확인: `(cd desktop-native && go test -count=1 ./internal/i18n && go test -count=1 ./internal/app -run Korean) && (cd server-go && go test -count=1 ./internal/bots -run TestLocalizedTemplate) && (cd android-native && ./gradlew :app:testDebugUnitTest --tests '*L10nTest*')`가 0으로 끝난다.
 
 ### Legion 계급은 영어로 표시한다
 

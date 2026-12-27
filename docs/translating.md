@@ -12,7 +12,7 @@ word for the same thing.
 | --- | --- | --- |
 | Desktop and browser Web UI | `shared/locales/<lang>.json`, copied into `desktop-native/internal/i18n/locales` by `desktop-native/scripts/sync-locales.sh` | Dates, notices and launch dialogs that branch on `i18n.Language()` in `desktop-native/internal/app` |
 | iOS | `ios-native/Alma/Resources/<lang>.lproj`, `ios-native/AlmaWidgets/<lang>.lproj` | Small word tables in Swift (`Chat/HoldToTalk.swift`, `App/AlmaIntents.swift`, `App/NotifyPrefs.swift`) |
-| Android | `assets/l10n/ko.strings` (a copy of iOS's `Localizable.strings`), `assets/l10n/ko.android.strings` (what only Android says), `res/values-ko` | Word tables in Kotlin (`LeadL`, `SwarmL`, `LegionL`, `ShortcutWords`, `HoldToTalk.Words`, `ReplyStep`) |
+| Android | `assets/l10n/ko.strings` (a copy of iOS's `Localizable.strings`), `assets/l10n/ko.android.strings` (what only Android says), `res/values-ko`; `zh-Hans.*` and `values-zh`, `zh-Hant.*` and `values-b+zh+Hant` in the same way | Word tables in Kotlin (`LeadL`, `SwarmL`, `LegionL`, `ShortcutWords`, `HoldToTalk.Words`, `ReplyStep`); their Traditional Chinese is in `assets/l10n/zh-Hant.inline.strings`, keyed by the Simplified |
 | Backend | None | `server-go` and its TypeScript twin in `electron/`: push notices, picker labels, tool step summaries, launch dialogs |
 
 - English is the source. A desktop key missing from a language falls back
@@ -23,8 +23,9 @@ word for the same thing.
 - Chinese, Japanese and Korean have no plural. Korean still says both
   `_one` and `_other`, with the same words, because a caller asks for
   `_one` by name.
-- The change that adds an English string writes its Korean in the same
-  commit.
+- A change that adds an English string adds the languages its author can
+  write well. The rest stay English until someone translates them, except
+  Korean: the change writes its Korean in the same commit.
 
 ## What checks them
 
@@ -32,7 +33,8 @@ word for the same thing.
   and Korean has every English key with its placeholders.
 - `cd android-native && ./gradlew :app:testDebugUnitTest --tests '*L10n*'`:
   Korean has every string Chinese has, with its slots, and Android's copy
-  of iOS's file is the same.
+  of iOS's file is the same. Traditional Chinese has no string Simplified lacks; one it
+  doesn't have yet reads in Simplified on Android, in English on iOS.
 
 ## Korean (ko)
 

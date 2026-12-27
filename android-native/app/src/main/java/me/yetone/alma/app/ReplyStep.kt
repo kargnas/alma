@@ -19,7 +19,7 @@ import me.yetone.alma.support.L10n
 internal data class ReplyStep(val kind: Kind, val detail: String = "") {
     enum class Kind { Thinking, Searching, Reading, Editing, Running, Delegating, Tool, Writing }
 
-    private fun p(lang: String, en: String, zh: String, ko: String) = when (lang) { "zh" -> zh; "ko" -> ko; else -> en }
+    private fun p(lang: String, en: String, zh: String, ko: String) = when (lang) { "zh" -> L10n.zh(zh); "ko" -> ko; else -> en }
 
     /** The chip's few letters: it has room for about four Chinese characters. */
     fun chip(lang: String = L10n.lang): String = when (kind) {

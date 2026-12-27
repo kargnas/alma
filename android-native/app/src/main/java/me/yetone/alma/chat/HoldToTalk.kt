@@ -178,7 +178,7 @@ object HoldToTalk {
     }
 
     object Words {
-        private fun p(en: String, zh: String, ko: String) = when (me.yetone.alma.support.L10n.lang) { "zh" -> zh; "ko" -> ko; else -> en }
+        private fun p(en: String, zh: String, ko: String) = when (me.yetone.alma.support.L10n.lang) { "zh" -> me.yetone.alma.support.L10n.zh(zh); "ko" -> ko; else -> en }
         val placeholder: String get() = p("Hold to talk", "按住 说话", "길게 눌러 말하기")
         val release: String get() = p("Release to send", "松开 发送", "손을 떼면 보내기")
         val releaseToCancel: String get() = p("Release to cancel", "松开 取消", "손을 떼면 취소")

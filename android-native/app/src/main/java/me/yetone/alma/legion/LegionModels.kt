@@ -193,11 +193,11 @@ object LegionL {
         L10n.korean -> 3
         else -> 0
     }
-    private fun p(en: String, zh: String, ja: String, ko: String) = when (lang) { 1 -> zh; 2 -> ja; 3 -> ko; else -> en }
+    private fun p(en: String, zh: String, ja: String, ko: String) = when (lang) { 1 -> L10n.zh(zh); 2 -> ja; 3 -> ko; else -> en }
 
     val briefing get() = p("Briefing", "简报", "ブリーフィング", "브리핑")
     val paused get() = p("Paused", "已暂停", "一時停止中", "일시 중지됨")
-    val toConfirm get() = p("To confirm", "待确认", "確認待ち", "확인 대기")
+    val toConfirm get() = p("To confirm", "待确认", "確認待ち", "확인 필요")
     val ownWords get() = p("Answer in your own words…", "用你自己的话回答…", "自分の言葉で答える…", "직접 답변 입력…")
     val other get() = p("Other…", "其他…", "その他…", "기타…")
     val answeredInChat get() = p("Already answered in the chat", "已在对话里回答过", "チャットで回答済み", "채팅에서 이미 답변함")

@@ -74,7 +74,7 @@ Steer, Goal, Loop, Kill, Outputs, Inbox, Worker, Coordinator.
 
 Alma's own feature names stay in English as well, written as the English
 writes them: Lead, Swarm, Crew, Crystal, Activity Recorder, Appshot,
-Herdr (`herdr` for the program). Legion is 군단.
+Herdr (`herdr` for the program). Legion is 레기온.
 
 - Capitalize one only in a menu, title, tab, button or column head, and
   there wherever it sits: `Provider`, `새 Provider 추가`. In a
@@ -305,7 +305,7 @@ The first table is magpie's. The second is Alma's own.
 | | Color Scheme, theme | 색상 테마, 테마 | Light 라이트, Dark 다크 | |
 | Apple's names | Home Screen, Lock Screen, Live Activity, widget | 홈 화면, 잠금 화면, 실시간 현황, 위젯 | | |
 | Crystals (`crystal.*`) | crystal, crystallize | Crystal, Crystal로 만들기 | seed 시드, nucleus 핵, dormant 휴면, backpack 배낭, slot 슬롯, appellation 호칭, formal 정식, candidate 후보 | 크리스털, 결정 (it reads as "decision") |
-| Legion (`legion.*`) | Legion, squad, barracks, base, roster | 군단, 스쿼드, 배럭, 기지, 명부 | operation 작전, deploy 투입, briefing 브리핑, debrief 결과 보고, commander 커맨더, scout 스카우트 (what it does: 정찰), unit 대원, callsign 호출 부호 | 분대, 막사, 출동, 정찰병, 지휘관 |
+| Legion (`legion.*`) | Legion, squad, barracks, base, roster | 레기온, 스쿼드, 배럭, 기지, 명부 | operation 작전, deploy 투입, briefing 브리핑, debrief 결과 보고, commander 커맨더, scout 스카우트 (what it does: 정찰), unit 대원, callsign 호출 부호 | 분대, 막사, 출동, 정찰병, 지휘관 |
 | Its ranks | Recruit … Colonel | 신병, 상병, 중사, 소위, 중위, 대위, 소령, 대령 | In the English order | |
 
 ### States

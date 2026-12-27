@@ -216,13 +216,13 @@ object LegionL {
     val failed get() = p("Couldn't reach the squad", "没能联系上小队", "部隊に届きませんでした", "스쿼드에 연결하지 못했어요")
     fun needsYou(n: Int) = p("$n needs you", "$n 个等你", "$n 件あなた待ち", "입력 필요 ${n}개")
     fun working(n: Int) = p("$n working", "$n 个进行中", "$n 件作業中", "${n}개 작업 중")
-    val title get() = p("Legion", "军团", "軍団", "군단")
+    val title get() = p("Legion", "军团", "軍団", "레기온")
     val inOperation get() = p("In operation", "作战中", "作戦中", "작전 중")
     val squads get() = p("Squads", "小队", "部隊", "스쿼드")
     fun members(n: Int) = p(if (n == 1) "1 member" else "$n members", "$n 名成员", "$n 人", "멤버 ${n}명")
-    val loadFailed get() = p("Couldn't load the legion", "没能载入军团", "軍団を読み込めませんでした", "군단을 불러오지 못했어요")
+    val loadFailed get() = p("Couldn't load the legion", "没能载入军团", "軍団を読み込めませんでした", "레기온을 불러오지 못했어요")
     val empty get() = p("No squads yet", "还没有小队", "部隊はまだありません", "아직 스쿼드가 없어요")
-    val emptyHint get() = p("Build a squad in Legion on your computer; it shows up here.", "在电脑上的军团里组建小队，这里就会出现。", "コンピュータの軍団で部隊を作ると、ここに表示されます。", "컴퓨터의 군단에서 스쿼드를 만들면 여기에 표시돼요.")
+    val emptyHint get() = p("Build a squad in Legion on your computer; it shows up here.", "在电脑上的军团里组建小队，这里就会出现。", "コンピュータの軍団で部隊を作ると、ここに表示されます。", "컴퓨터의 레기온에서 스쿼드를 만들면 여기에 표시돼요.")
     val taskPrompt get() = p("What should the squad do?", "要小队做什么？", "部隊に何をさせますか？", "스쿼드가 무엇을 할까요?")
 
     fun role(r: String) = when (r) {

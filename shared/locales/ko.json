@@ -1579,7 +1579,7 @@
                 "sendFile": "채팅에 파일과 위젯 보내기",
                 "swarm": "Swarm",
                 "lead": "Lead",
-                "legion": "군단",
+                "legion": "레기온",
                 "computerUse": "컴퓨터 사용"
             },
             "herdrRecaps": "에이전트 채팅으로 돌아오면 지난 내용 요약",
@@ -8083,8 +8083,8 @@
             "brief": "작전 브리핑",
             "update": "작전 소식"
         },
-        "title": "군단",
-        "unavailable": "군단을 쓰려면 더 새로운 버전의 Alma 서버가 필요해요",
+        "title": "레기온",
+        "unavailable": "레기온을 쓰려면 더 새로운 버전의 Alma 서버가 필요해요",
         "empty": {
             "title": "스쿼드를 편성하세요",
             "noProject": "먼저 프로젝트를 추가하세요. 스쿼드는 프로젝트 폴더에서 작업해요."
@@ -8295,7 +8295,7 @@
         "join": "{{name}}에 추가",
         "leave": "{{name}}에서 제외",
         "exported": "{{name}} 대원을 저장했어요",
-        "importBad": "군단 대원 파일이 아니에요",
+        "importBad": "레기온 대원 파일이 아니에요",
         "imported": "{{name}} 대원이 배럭에 합류했어요",
         "recruited": "{{name}} 대원이 배럭에 합류했어요",
         "bases": {

@@ -113,6 +113,11 @@ struct DevHerdrSurface: View {
             }
             let backend = FakeHerdrBackend(reachable: env["ALMA_DEV_HERDR_LINK"] != "reconnecting")
             app.useBackendForTesting(backend)
+            if FakeSideChatBackend.enabled {
+                let side = FakeSideChatBackend(behind: backend)
+                app.useBackendForTesting(side)
+                app.devListen(side)
+            }
             if !FakeHerdrBackend.macSettings.isEmpty { app.devSeedSettings(.object(FakeHerdrBackend.macSettings)) }
             app.devUseAgents(AgentsModel(backend: backend), snapshot: env["ALMA_DEV_HERDR_LINK"] == "reconnecting" ? DevHerdrFixture.snapshot : nil)
             // ALMA_DEV_HERDR_PEERS=Studio,Old iMac!: more paired computers

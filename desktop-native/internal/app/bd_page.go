@@ -214,6 +214,7 @@ func (a *App) bdPage(c *ui.Context, p *theme.Palette) {
 	})
 	a.bdBoardDialog(c, p, computer)
 	a.bdDeleteBoardDialog(c, p)
+	a.bdSyncDialog(c, p)
 	a.bdCardDialog(c, p)
 	a.bdDeleteCardDialog(c, p)
 	a.bdLightbox(c, p) // bd_files.go: a card's image, over all of it
@@ -284,12 +285,8 @@ func (a *App) bdHeader(c *ui.Context, p *theme.Palette, computers []bdComputer, 
 			}
 		}
 		if bd != nil {
-			gb := g.build(c.Key("bd-gather"), p, bdIBot, i18n.T("board.gather", "Sync from agents"))
-			if st.gathering {
-				gb.Opacity(.5)
-			}
-			if gb.Clicked() {
-				a.bdGather(st)
+			if g.build(c.Key("bd-gather"), p, bdIBot, i18n.T("board.gather", "Sync from agents")).Clicked() {
+				a.bdSyncOpen(st)
 			}
 		}
 		if bd != nil && g.build(c.Key("bd-settings"), p, bdISettings, i18n.T("board.settings", "Board settings")).Clicked() {

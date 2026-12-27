@@ -9,6 +9,7 @@ package app
 // boards are refetched every few seconds while shown.
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -59,6 +60,10 @@ type bdBoard struct {
 
 	ProjectSync      *bdProjectLink `json:"projectSync,omitempty"`      // the project its cards sync with (bd_projects.go); nil = none
 	ProjectSyncError string         `json:"projectSyncError,omitempty"` // why the last project sync failed, with the command that fixes it
+
+	Gather *struct {
+		PaneID string `json:"paneId"`
+	} `json:"gather,omitempty"` // the chat last sent to word its cards (docs/board.md, From the agents)
 
 	CreatedAt string `json:"createdAt"`
 	UpdatedAt string `json:"updatedAt"`
@@ -195,7 +200,6 @@ type bdState struct {
 	delPres    presence
 	acting     string // the action under way in the details
 	syncing    bool   // a sync of the board's issues and project on its way (bd_issues.go)
-	gathering  bool   // a sync from the agents on its way (bdGather)
 
 	// the card's text: its source being edited, the field to focus, and
 	// whether it had the focus last frame (bd_text.go)
@@ -217,8 +221,9 @@ type bdRect struct{ y, h float32 }
 // board lives on the computer whose herdr runs its chats, so a remembered
 // computer's boards are its own Alma's, reached through the tunnel.
 type bdHosts struct {
-	cur *bdState
-	by  map[string]*bdState
+	cur  *bdState
+	by   map[string]*bdState
+	sync bdSyncState // Sync from agents (bd_sync.go)
 }
 
 // bdSt is the boards of the computer the sidebar shows (this one until a
@@ -346,6 +351,10 @@ func bdErr(r herdr.Response, err error) error {
 // (nil for none). st.be is set on the UI thread (bdBackend) before any
 // call goes out, so a goroutine only reads it.
 func (a *App) bdCall(st *bdState, method, path string, body, out any) error {
+	return a.bdCallIn(a.ctx, st, method, path, body, out)
+}
+
+func (a *App) bdCallIn(ctx context.Context, st *bdState, method, path string, body, out any) error {
 	b := st.be
 	if b == nil {
 		return errors.New("not connected")
@@ -353,9 +362,9 @@ func (a *App) bdCall(st *bdState, method, path string, body, out any) error {
 	var r herdr.Response
 	var err error
 	if body == nil {
-		r, err = b.Request(a.ctx, method, path, nil, nil)
+		r, err = b.Request(ctx, method, path, nil, nil)
 	} else {
-		r, err = b.JSONRequest(a.ctx, method, path, body)
+		r, err = b.JSONRequest(ctx, method, path, body)
 	}
 	if err := bdErr(r, err); err != nil {
 		return err

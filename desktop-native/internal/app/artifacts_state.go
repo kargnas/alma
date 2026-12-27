@@ -108,6 +108,7 @@ type artState struct {
 
 	// badges
 	git        *api.ArtGitStatus
+	gitRepos   map[string]string // a workspace's chosen repository (artifacts_git_repos.go)
 	fileWrites []json.RawMessage // /api/threads/:id/file-writes rows
 	preview    *api.ArtPreviewInfo
 	pollAt     time.Time
@@ -185,14 +186,20 @@ type artState struct {
 	// The folder the chat's agent works in now (hd_workdir.go), for
 	// hdWantOwner; hdBad the ones that could not be opened, hdTrees the
 	// project's worktrees.
-	hdWant       string
-	hdWantOwner  string
-	hdWantSig    uint64
-	hdBad        map[string]bool
-	hdTrees      []string
-	hdTerms      map[string]artHdTerm // chats with terminals, by owner (artHdReap)
-	hdReapAt     time.Time
-	hdNoAutoTerm string // fresh lazy chat owner: never auto-open a saved Terminal tab on bind
+	hdWant      string
+	hdWantOwner string
+	hdWantSig   uint64
+	hdBad       map[string]bool
+	hdTrees     []string
+	hdTerms     map[string]artHdTerm // chats with terminals, by owner (artHdReap)
+	hdReapAt    time.Time
+
+	// New chats whose first message made them (artHdGuardNewChat), by owner:
+	// the Terminal never comes up beside one unasked. true until the dock
+	// has been on the chat's folder or the person picked a tab there.
+	// hdShown is the chat last on screen.
+	hdNew   map[string]bool
+	hdShown string
 }
 
 var (
@@ -420,7 +427,9 @@ func (a *App) artSetTab(tab string) {
 	s := a.artS()
 	s.tab = tab
 	s.tabMenuOpen = false
-	s.hdNoAutoTerm = ""
+	if s.hd {
+		a.artHdPicked(s, tab)
+	}
 	artSaveTab(s.wsID, tab)
 }
 
@@ -433,6 +442,9 @@ func (a *App) artSetOpen(open bool) {
 	s.open = open
 	if s.hd {
 		artPrefSet(artHdOpenPref, open)
+		if open {
+			delete(s.hdNew, a.artOwner()) // asked for: a chat like any other
+		}
 	}
 	a.c1ArtOpenChanged(open) // c1_art_session.go
 	// Content mounts 50ms after opening and unmounts 300ms after closing,
@@ -635,9 +647,16 @@ func (a *App) artPoll() {
 	}
 	s.polling = true
 	s.pollAt = time.Now().Add(artPollInterval)
-	ws, th := s.wsID, s.threadID
+	ws, th, repo := s.wsID, s.threadID, s.gitRepo(s.wsID)
+	// The Commit tab, while it shows, asks for the status twice as often and
+	// sets the badge too: the same git status need not run a third time.
+	fresh := s.gitp.ws == ws && s.gitp.status != nil && time.Now().Before(s.gitp.statusAt.Add(time.Second))
 	go func() {
-		g, gerr := c.ArtGitStatus(a.ctx, ws, false)
+		var g *api.ArtGitStatus
+		var gerr error
+		if !fresh {
+			g, gerr = c.InRepo(repo).ArtGitStatus(a.ctx, ws, false)
+		}
 		var fw []json.RawMessage
 		var ferr error
 		if artIsHd(th) {
@@ -651,7 +670,7 @@ func (a *App) artPoll() {
 			if s.wsID != ws {
 				return
 			}
-			if gerr == nil {
+			if g != nil && gerr == nil && s.gitRepo(ws) == repo {
 				s.git = g
 			}
 			if ferr == nil {

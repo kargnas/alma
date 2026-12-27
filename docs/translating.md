@@ -12,7 +12,7 @@ word for the same thing.
 | --- | --- | --- |
 | Desktop and browser Web UI | `shared/locales/<lang>.json`, copied into `desktop-native/internal/i18n/locales` by `desktop-native/scripts/sync-locales.sh` | Dates, notices and launch dialogs that branch on `i18n.Language()` in `desktop-native/internal/app` |
 | iOS | `ios-native/Alma/Resources/<lang>.lproj`, `ios-native/AlmaWidgets/<lang>.lproj` | Small word tables in Swift (`Chat/HoldToTalk.swift`, `App/AlmaIntents.swift`, `App/NotifyPrefs.swift`) |
-| Android | `assets/l10n/ko.strings` (a copy of iOS's `Localizable.strings`), `assets/l10n/ko.android.strings` (what only Android says), `res/values-ko` | Word tables in Kotlin (`LeadL`, `SwarmL`, `LegionL`, `ShortcutWords`, `HoldToTalk.Words`, `ReplyStep`) |
+| Android | `assets/l10n/ko.strings` (a copy of iOS's `Localizable.strings`), `assets/l10n/ko.android.strings` (what only Android says), `res/values-ko`; `zh-Hans.*` and `values-zh`, `zh-Hant.*` and `values-b+zh+Hant` in the same way | Word tables in Kotlin (`LeadL`, `SwarmL`, `LegionL`, `ShortcutWords`, `HoldToTalk.Words`, `ReplyStep`); their Traditional Chinese is in `assets/l10n/zh-Hant.inline.strings`, keyed by the Simplified |
 | Backend | None | `server-go` and its TypeScript twin in `electron/`: push notices, picker labels, tool step summaries, launch dialogs |
 
 - English is the source. A desktop key missing from a language falls back
@@ -23,8 +23,9 @@ word for the same thing.
 - Chinese, Japanese and Korean have no plural. Korean still says both
   `_one` and `_other`, with the same words, because a caller asks for
   `_one` by name.
-- The change that adds an English string writes its Korean in the same
-  commit.
+- A change that adds an English string adds the languages its author can
+  write well. The rest stay English until someone translates them, except
+  Korean: the change writes its Korean in the same commit.
 
 ## What checks them
 
@@ -32,7 +33,9 @@ word for the same thing.
   and Korean has every English key with its placeholders.
 - `cd android-native && ./gradlew :app:testDebugUnitTest --tests '*L10n*'`:
   Korean has every string Chinese has, with its slots, and Android's copy
-  of iOS's file is the same.
+  of iOS's file is the same. Traditional Chinese has no string Simplified
+  lacks; one it doesn't have yet reads in Simplified on Android, in English
+  on iOS.
 
 ## Korean (ko)
 
@@ -70,8 +73,8 @@ Endpoint, Upstream, Subagent, Instructions, Status line, Pane, Composer,
 Steer, Goal, Loop, Kill, Outputs, Inbox, Worker, Coordinator.
 
 Alma's own feature names stay in English as well, written as the English
-writes them: Lead, Legion, Swarm, Crew, Crystal, Activity Recorder,
-Appshot, Herdr (`herdr` for the program).
+writes them: Lead, Swarm, Crew, Crystal, Activity Recorder, Appshot,
+Herdr (`herdr` for the program). Legion is 군단.
 
 - Capitalize one only in a menu, title, tab, button or column head, and
   there wherever it sits: `Provider`, `새 Provider 추가`. In a
@@ -302,8 +305,8 @@ The first table is magpie's. The second is Alma's own.
 | | Color Scheme, theme | 색상 테마, 테마 | Light 라이트, Dark 다크 | |
 | Apple's names | Home Screen, Lock Screen, Live Activity, widget | 홈 화면, 잠금 화면, 실시간 현황, 위젯 | | |
 | Crystals (`crystal.*`) | crystal, crystallize | Crystal, Crystal로 만들기 | seed 시드, nucleus 핵, dormant 휴면, backpack 배낭, slot 슬롯, appellation 호칭, formal 정식, candidate 후보 | 크리스털, 결정 (it reads as "decision") |
-| Legion (`legion.*`) | squad, barracks, base, roster | 스쿼드, 배럭, 기지, 명부 | operation 작전, deploy 투입, briefing 브리핑, debrief 결과 보고, commander 커맨더, scout 스카우트 (what it does: 정찰), unit 대원, callsign 호출 부호 | 분대, 막사, 출동, 정찰병, 지휘관 |
-| Its ranks | Recruit … Colonel | Recruit, Corporal, Sergeant, Second Lieutenant, Lieutenant, Captain, Major, Colonel | They stay in English: the Korean names read a bit awkwardly | 신병, 상병, 중사, 소위, 중위, 대위, 소령, 대령 |
+| Legion (`legion.*`) | Legion, squad, barracks, base, roster | 군단, 스쿼드, 배럭, 기지, 명부 | operation 작전, deploy 투입, briefing 브리핑, debrief 결과 보고, commander 커맨더, scout 스카우트 (what it does: 정찰), unit 대원, callsign 호출 부호 | 분대, 막사, 출동, 정찰병, 지휘관 |
+| Its ranks | Recruit … Colonel | 신병, 상병, 중사, 소위, 중위, 대위, 소령, 대령 | In the English order | |
 
 ### States
 

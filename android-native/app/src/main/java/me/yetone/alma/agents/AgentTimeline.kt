@@ -17,7 +17,7 @@ import java.util.Locale
 /** The locale dates are written in: the app's language when it is set
  *  apart from the system's. */
 internal fun uiLocale(): Locale = when {
-    L10n.chinese -> Locale.SIMPLIFIED_CHINESE
+    L10n.chinese -> L10n.chineseLocale
     L10n.korean -> Locale.KOREA
     else -> Locale.getDefault()
 }

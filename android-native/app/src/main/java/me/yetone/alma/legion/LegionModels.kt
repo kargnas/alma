@@ -193,11 +193,11 @@ object LegionL {
         L10n.korean -> 3
         else -> 0
     }
-    private fun p(en: String, zh: String, ja: String, ko: String) = when (lang) { 1 -> zh; 2 -> ja; 3 -> ko; else -> en }
+    private fun p(en: String, zh: String, ja: String, ko: String) = when (lang) { 1 -> L10n.zh(zh); 2 -> ja; 3 -> ko; else -> en }
 
     val briefing get() = p("Briefing", "简报", "ブリーフィング", "브리핑")
     val paused get() = p("Paused", "已暂停", "一時停止中", "일시 중지됨")
-    val toConfirm get() = p("To confirm", "待确认", "確認待ち", "확인 대기")
+    val toConfirm get() = p("To confirm", "待确认", "確認待ち", "확인 필요")
     val ownWords get() = p("Answer in your own words…", "用你自己的话回答…", "自分の言葉で答える…", "직접 답변 입력…")
     val other get() = p("Other…", "其他…", "その他…", "기타…")
     val answeredInChat get() = p("Already answered in the chat", "已在对话里回答过", "チャットで回答済み", "채팅에서 이미 답변함")
@@ -216,13 +216,13 @@ object LegionL {
     val failed get() = p("Couldn't reach the squad", "没能联系上小队", "部隊に届きませんでした", "스쿼드에 연결하지 못했어요")
     fun needsYou(n: Int) = p("$n needs you", "$n 个等你", "$n 件あなた待ち", "입력 필요 ${n}개")
     fun working(n: Int) = p("$n working", "$n 个进行中", "$n 件作業中", "${n}개 작업 중")
-    val title get() = p("Legion", "军团", "軍団", "Legion")
+    val title get() = p("Legion", "军团", "軍団", "군단")
     val inOperation get() = p("In operation", "作战中", "作戦中", "작전 중")
     val squads get() = p("Squads", "小队", "部隊", "스쿼드")
     fun members(n: Int) = p(if (n == 1) "1 member" else "$n members", "$n 名成员", "$n 人", "멤버 ${n}명")
-    val loadFailed get() = p("Couldn't load the legion", "没能载入军团", "軍団を読み込めませんでした", "Legion을 불러오지 못했어요")
+    val loadFailed get() = p("Couldn't load the legion", "没能载入军团", "軍団を読み込めませんでした", "군단을 불러오지 못했어요")
     val empty get() = p("No squads yet", "还没有小队", "部隊はまだありません", "아직 스쿼드가 없어요")
-    val emptyHint get() = p("Build a squad in Legion on your computer; it shows up here.", "在电脑上的军团里组建小队，这里就会出现。", "コンピュータの軍団で部隊を作ると、ここに表示されます。", "컴퓨터의 Legion에서 스쿼드를 만들면 여기에 표시돼요.")
+    val emptyHint get() = p("Build a squad in Legion on your computer; it shows up here.", "在电脑上的军团里组建小队，这里就会出现。", "コンピュータの軍団で部隊を作ると、ここに表示されます。", "컴퓨터의 군단에서 스쿼드를 만들면 여기에 표시돼요.")
     val taskPrompt get() = p("What should the squad do?", "要小队做什么？", "部隊に何をさせますか？", "스쿼드가 무엇을 할까요?")
 
     fun role(r: String) = when (r) {

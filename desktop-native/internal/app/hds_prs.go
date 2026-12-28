@@ -255,7 +255,7 @@ func (a *App) hdsPRMenuItems(c *ui.Context, p *theme.Palette, sel hdsSel, m hdsC
 	if pr.canMerge() && sel.Store != nil {
 		if sbMenuItem(c, p, "pr-merge", artGIGitMerge, p.Foreground, i18n.T("herdr.pr.merge", "Merge PR…"), p.Foreground, nil).Clicked() && open {
 			s.ctxMenu = nil
-			a.hdsAsk(&hdsPending{kind: "mergePR", pr: pr, pane: pane, host: m.host})
+			a.hdsAsk(&hdsPending{kind: "mergePR", pr: pr, pane: pane})
 		}
 	}
 }

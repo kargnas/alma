@@ -2693,7 +2693,7 @@
             },
             "settleThread": {
                 "label": "완료로 표시하고 다음으로",
-                "description": "열린 채팅을 완료로 표시하고 다음 채팅을 열어요. 완료된 채팅에서 다시 누르면 원래대로 돌아가요"
+                "description": "열린 채팅(에이전트 채팅 포함)을 완료로 표시하고 다음 채팅을 열어요. 완료된 채팅에서 다시 누르면 원래대로 돌아가요"
             },
             "archiveConversation": {
                 "label": "채팅 아카이브",
@@ -7739,6 +7739,13 @@
             "backToList": "목록으로 되돌리기",
             "moved": "'나중에'로 옮겼어요 · {{when}}",
             "changeFailed": "'나중에' 목록을 업데이트하지 못했어요: {{error}}"
+        },
+        "done": {
+            "menu": "완료로 표시",
+            "section": "완료",
+            "back": "목록으로 되돌렸어요",
+            "busy": "이 채팅은 아직 끝나지 않았어요",
+            "changeFailed": "'완료' 목록을 업데이트하지 못했어요: {{error}}"
         },
         "widget": {
             "thisComputer": "이 컴퓨터",

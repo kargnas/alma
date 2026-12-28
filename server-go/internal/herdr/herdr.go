@@ -86,6 +86,12 @@ type Service struct {
 	// LaterChanged tells Node's herdr service or the Go Runtime's hub the
 	// updated tab→untilMs map (later.go); nil leaves the later routes to Node.
 	LaterChanged LaterChanged
+	// DoneChanged tells the Go Runtime's hub the updated tab→markedMs map
+	// (done.go); nil: no Done here.
+	DoneChanged DoneChanged
+	// MainChats is the panes of swarms' workers and leads' threads, each
+	// with its main chat's (tabwatch.go); nil: none.
+	MainChats func() map[string]string
 	// Crew ends the swarm the chat in pane coordinates and is its workers'
 	// panes, whose chats are archived after it; nil: archived alone.
 	Crew func(pane string) []string
@@ -119,6 +125,8 @@ type Service struct {
 	pins   pinState
 	groups groupState
 	later  laterState
+	done   doneState
+	watch  tabWatch
 	chat   chatState
 	b88State
 	launches launchState     // POST /api/herdr/launch (launch.go)
@@ -166,6 +174,10 @@ func (s *Service) Register(r *router.Registry) {
 	if s.LaterChanged != nil {
 		r.Handle(http.MethodGet, "/api/herdr/later", Group, false, s.getLater)
 		r.Handle(http.MethodPut, "/api/herdr/later", Group, true, s.putLater)
+	}
+	if s.DoneChanged != nil {
+		r.Handle(http.MethodGet, "/api/herdr/done", Group, false, s.getDone)
+		r.Handle(http.MethodPut, "/api/herdr/done", Group, true, s.putDone)
 	}
 	if s.PaneCwd != nil {
 		r.Handle(http.MethodGet, "/api/herdr/commands", Group, false, s.commands)

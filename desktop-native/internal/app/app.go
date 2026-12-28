@@ -819,9 +819,16 @@ func (a *App) openThread(id string) {
 }
 
 // fetchThread loads a thread and folds the snapshot in through the ledger.
-func (a *App) fetchThread(id string) {
+func (a *App) fetchThread(id string) { a.fetchThreadThen(id, nil) }
+
+// fetchThreadThen is fetchThread with then (nil for none) run once the answer
+// is in place, or failed.
+func (a *App) fetchThreadThen(id string, then func()) {
 	c := a.client
 	if c == nil || id == "" {
+		if then != nil {
+			then()
+		}
 		return
 	}
 	ts := a.state(id)
@@ -833,6 +840,9 @@ func (a *App) fetchThread(id string) {
 	go func() {
 		snap, err := c.ThreadWindow(a.ctx, id, ltTail, "", 0) // lt_window.go
 		a.update(func() {
+			if then != nil {
+				defer then()
+			}
 			elapsed := time.Since(started)
 			ts := a.states[id]
 			if ts == nil {

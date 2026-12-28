@@ -6,6 +6,8 @@ import SwiftUI
 /// ALMA_DEV_HERDR_LINK=reconnecting: the Mac doesn't answer, the list is
 /// last time's. ALMA_DEV_HERDR_OPEN=<pane>: opens that agent's page.
 /// ALMA_DEV_HERDR_LATER=<tab>: that chat is put off until tomorrow 9:00.
+/// ALMA_DEV_HERDR_DONE=<tab>[,…]: those chats are marked Done, the first one
+/// last; =none: the Mac is too old to keep any (404).
 /// ALMA_DEV_HERDR_SEARCH=<query>: the list opens with that search typed.
 /// ALMA_DEV_HERDR_NEWWS=1|browse|folders: New Workspace opens (walking the
 /// folders, or with More Folders open).
@@ -100,6 +102,8 @@ struct DevHerdrSurface: View {
             UserDefaults.standard.removeObject(forKey: MacScope.active("agents.workspace"))
             // …and on every computer.
             UserDefaults.standard.removeObject(forKey: "agents.computer")
+            // …with Done folded, as on a new phone.
+            UserDefaults.standard.removeObject(forKey: "agents.doneFolded")
             let env = ProcessInfo.processInfo.environment
             // ALMA_DEV_SCREEN_TEXT=reset: a pane's screen at the default text
             // size and layout; =fit|original|reflow: at that layout.
@@ -1156,6 +1160,13 @@ final class FakeHerdrBackend: Backend, @unchecked Sendable {
               let morning = Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: day) else { return [:] }
         return [tab: (morning.timeIntervalSince1970 * 1000).rounded()]
     }()
+    /// The chats marked Done on the Mac (tabId -> unix ms); nil: too old.
+    private var doneTabs: [String: Double]? = {
+        let set = ProcessInfo.processInfo.environment["ALMA_DEV_HERDR_DONE"] ?? ""
+        if set == "none" { return nil }
+        let now = (Date.now.timeIntervalSince1970 * 1000).rounded()
+        return Dictionary(set.split(separator: ",").enumerated().map { (String($1), now - Double($0) * 60_000) }, uniquingKeysWith: { a, _ in a })
+    }()
     /// The Mac's archived chats, newest first.
     private var archived: [JSONValue] = ProcessInfo.processInfo.environment["ALMA_DEV_HERDR_ARCHIVED"] == "0" ? [] : DevHerdrFixture.archived
     /// The archive's settings: when idle chats sleep (Settings → Advanced).
@@ -1591,6 +1602,7 @@ final class FakeHerdrBackend: Backend, @unchecked Sendable {
                 } else if let tab = put?["tab"]?.string, !tab.isEmpty {
                     if let ms = put?["until"]?.double, ms.isFinite, ms > nowMs {
                         laterTabs[tab] = ms.rounded()
+                        doneTabs?[tab] = nil
                     } else {
                         laterTabs.removeValue(forKey: tab)
                     }
@@ -1600,6 +1612,19 @@ final class FakeHerdrBackend: Backend, @unchecked Sendable {
                 return out
             }
             json = ["tabs": .object(tabsObj)]
+        } else if path.hasPrefix("/api/herdr/done") {
+            let put = method == "PUT" ? body.flatMap { JSONValue.parse($0) } : nil
+            let kept: [String: JSONValue]? = lock.withLock {
+                if let tab = put?["tab"]?.string, !tab.isEmpty, doneTabs != nil {
+                    let now = (Date.now.timeIntervalSince1970 * 1000).rounded()
+                    let at = put?["done"]?.double.map { min($0, now) } ?? (put?["done"]?.bool == true ? now : 0)
+                    doneTabs?[tab] = at > 0 ? at : nil
+                    if at > 0 { laterTabs.removeValue(forKey: tab) }
+                }
+                return doneTabs?.mapValues { .number($0) }
+            }
+            guard let kept else { return HTTPResponse(status: 404, headers: [:], body: Data()) }
+            json = ["tabs": .object(kept)]
         } else if path.hasPrefix("/api/herdr/archive") {
             json = archiveRoute(method, path, body: body.flatMap { JSONValue.parse($0) })
         } else if path.hasPrefix("/api/fs/mkdir") {

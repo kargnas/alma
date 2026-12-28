@@ -18,6 +18,9 @@ import (
 // hdsAsk opens the rename or close dialog for pd.
 func (a *App) hdsAsk(pd *hdsPending) {
 	s := &a.hds
+	if pd.host == "" {
+		pd.host = s.askHost
+	}
 	s.pending = pd
 	s.renameErr, s.renameBusy, s.renameSelected, s.closeSkip, s.deleteRecord = "", false, false, false, false
 	switch pd.kind {

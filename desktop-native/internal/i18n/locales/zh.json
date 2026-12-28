@@ -2691,7 +2691,7 @@
             },
             "settleThread": {
                 "label": "标记完成并前往下一个对话",
-                "description": "将当前对话标记为完成并打开下一个；对已完成的对话再按一次则恢复"
+                "description": "将当前对话（包括 Agent 对话）标记为完成并打开下一个；对已完成的对话再按一次则恢复"
             },
             "archiveConversation": {
                 "label": "归档对话",
@@ -7715,6 +7715,13 @@
             "backToList": "移回列表",
             "moved": "已移到稍后 · {{when}}",
             "changeFailed": "无法更新稍后状态：{{error}}"
+        },
+        "done": {
+            "menu": "完成",
+            "section": "已完成",
+            "back": "已移回列表",
+            "busy": "这个对话还没结束",
+            "changeFailed": "无法更新完成状态：{{error}}"
         },
         "widget": {
             "thisComputer": "这台电脑",

@@ -550,7 +550,7 @@
 "Session" = "会话";
 "Session Title" = "会话标题";
 "Settings" = "设置";
-"Settled" = "已完成";
+"Settled" = "已处理";
 "Shake" = "摇动";
 "Share" = "分享";
 "Share file" = "分享文件";
@@ -1067,6 +1067,9 @@
 "Back to List" = "移回列表";
 "Moved to Later · %@" = "已移到稍后 · %@";
 "Marked as handled" = "已标记为已处理";
+"herdr.done.section" = "已完成";
+"Marked as Done" = "已标记为完成";
+"This chat isn't finished yet" = "这个对话还没结束";
 "In 1 Hour" = "1 小时后";
 "This Evening · %@" = "今晚 · %@";
 "Tomorrow Morning · %@" = "明早 · %@";

@@ -2544,6 +2544,16 @@ data class ToolRowLabel(
 ) {
     companion object {
         private val toolNameSepRe = Regex("[_-]+")
+        private val spaces = Regex("\\s+")
+
+        /**
+         * mcp_list-files as words. A name that has spaces already is an ACP
+         * agent's title for the call, often a command: it only goes on one
+         * line, for split at its dashes `scp -o` read `scp  o`.
+         */
+        fun spoken(name: String): String =
+            if (name.any { it.isWhitespace() }) name.take(300).trim().replace(spaces, " ")
+            else name.replace(toolNameSepRe, " ")
 
         fun lines(s: String?): Int? {
             if (s.isNullOrEmpty()) return null
@@ -2604,7 +2614,7 @@ data class ToolRowLabel(
                 else -> {
                     // Unknown tools read as their name, plus the first short string
                     // argument as the object — the desktop's generic fallback.
-                    val verb = name.replace(toolNameSepRe, " ")
+                    val verb = spoken(name)
                     var obj = ""
                     input.obj?.let { o ->
                         for (k in o.keys.sorted()) {
@@ -2929,9 +2939,10 @@ fun Modifier.shimmer(active: Boolean, rest: Float = 1f): Modifier = composed {
     // a tool does redrew the window twice as often. Read only where it is
     // drawn, so a step redraws the row, never recomposes it.
     val phaseState = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val shown = me.yetone.alma.design.rememberOnScreen()
     androidx.compose.runtime.LaunchedEffect(Unit) {
         var start = -1L
-        me.yetone.alma.design.ambientFrames(me.yetone.alma.design.Ambient.Move) { t ->
+        me.yetone.alma.design.ambientFrames(shown, me.yetone.alma.design.Ambient.Move) { t ->
             if (start < 0) start = t
             phaseState.floatValue = ((t - start) / 1_000_000L % period).toFloat() / period
         }

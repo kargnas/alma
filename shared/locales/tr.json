@@ -2685,7 +2685,7 @@
       },
       "settleThread": {
         "label": "Bitti Olarak İşaretle ve Sonrakine Geç",
-        "description": "Açık konuyu Bitti olarak işaretle ve sonrakini aç; Bitti konusunda tekrar eski haline getirir"
+        "description": "Açık konuşmayı (ajan sohbeti de olabilir) Bitti olarak işaretle ve sonrakini aç; Bitti konuşmasında tekrar eski haline getirir"
       },
       "archiveConversation": {
         "label": "Konuşmayı Arşivle",
@@ -6971,7 +6971,7 @@
       "showAll": "Tümünü göster",
       "allRead": "Her şey güncel",
       "workingSection": "Çalışıyor",
-      "settled": "Tamamlandı",
+      "settled": "Boşta",
       "groupByWorkspace": "Çalışma alanına göre grupla",
       "groupByStatus": "Duruma göre grupla",
       "wsStyle": "Çalışma alanı stili",
@@ -7702,6 +7702,13 @@
       "backToList": "Listeye dön",
       "moved": "Sonraya taşındı · {{when}}",
       "changeFailed": "Sonra güncellenemedi: {{error}}"
+    },
+    "done": {
+      "menu": "Bitti",
+      "section": "Bitti",
+      "back": "Listeye döndü",
+      "busy": "Bu sohbet henüz bitmedi",
+      "changeFailed": "Bitti güncellenemedi: {{error}}"
     },
     "widget": {
       "thisComputer": "bu bilgisayar",

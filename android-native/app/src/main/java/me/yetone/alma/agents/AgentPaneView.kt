@@ -445,7 +445,7 @@ fun AgentPaneView(paneID: String) {
                         val screenW = LocalConfiguration.current.screenWidthDp
                         val headToggles = pane.opensInChat || restarting
                         val headFolded = screenW - 44 - 8 - 8 - (3 + (if (headToggles) 1 else 0)) * 44 - 4 < 220
-                        val titleMax = if (!headFolded) 200.dp
+                        val titleMax = if (me.yetone.alma.design.LocalPageRail.current != null) 560.dp else if (!headFolded) (if (me.yetone.alma.design.LocalLevelFoot.current) 280.dp else 200.dp)
                             else (screenW - 2 * (8 + 44 + 8) - (if (current == AgentPaneMode.Screen) 2 * 44 else 0)).coerceAtLeast(200).dp
                         TitleCapsule(
                             shown(pane)?.name ?: pane.displayName, titleMax,
@@ -508,24 +508,33 @@ fun AgentPaneView(paneID: String) {
                     // workspace's name to its first letter.
                     val toggles = pane.opensInChat || restarting
                     val folded = LocalConfiguration.current.screenWidthDp - 44 - 8 - 8 - (3 + (if (toggles) 1 else 0)) * 44 - 4 < 220
-                    NavButtonGroup {
+                    val inRail = me.yetone.alma.design.LocalInRail.current
+                    // On an opened foldable's page they stand as close as a Duo's.
+                    val packed = me.yetone.alma.design.LocalLevelFoot.current && !inRail
+                    val toolWidth = if (packed) 41.dp else 52.dp
+                    val find = @Composable {
                         if (current == AgentPaneMode.Chat && !folded) {
-                            NavGroupIcon("magnifyingglass", contentDescription = L10n.tr("Find in Chat")) {
+                            NavGroupIcon("magnifyingglass", contentDescription = L10n.tr("Find in Chat"), width = toolWidth) {
                                 Haptics.selection()
                                 findRequest += 1
                             }
                         }
+                    }
+                    val viewSwitch = @Composable {
                         if (toggles && !folded) {
                             NavGroupIcon(
                                 if (current == AgentPaneMode.Chat) "terminal" else "bubble.left.and.text.bubble.right",
                                 contentDescription = if (current == AgentPaneMode.Chat) "Show screen" else "Show chat",
+                                width = toolWidth,
                             ) {
                                 Haptics.selection()
                                 mode = if (current == AgentPaneMode.Chat) AgentPaneMode.Screen else AgentPaneMode.Chat
                             }
                         }
+                    }
+                    val apps = @Composable {
                         if (!folded) Box {
-                            NavGroupIcon("square.grid.2x2", contentDescription = L10n.tr("Apps")) {
+                            NavGroupIcon("square.grid.2x2", contentDescription = L10n.tr("Apps"), width = toolWidth) {
                                 Haptics.selection()
                                 appsMenu = true
                             }
@@ -536,9 +545,11 @@ fun AgentPaneView(paneID: String) {
                                 tint = Sys.label,
                             )
                         }
-                        // The pane's path and PR wait in More.
+                    }
+                    // The pane's path and PR wait in More.
+                    val more = @Composable {
                         Box {
-                            NavGroupIcon("ellipsis", contentDescription = "More") { moreMenu = true }
+                            NavGroupIcon("ellipsis", contentDescription = "More", width = toolWidth) { moreMenu = true }
                             IosMenu(
                                 moreMenu, { moreMenu = false },
                                 buildList {
@@ -613,6 +624,10 @@ fun AgentPaneView(paneID: String) {
                             )
                         }
                     }
+                    if (inRail) {
+                        NavButtonGroup { find(); apps() }
+                        NavButtonGroup { viewSwitch(); more() }
+                    } else NavButtonGroup(if (packed) 0.dp else 5.dp) { find(); viewSwitch(); apps(); more() }
                 },
             )
             GoalLoopOverlay(agents, pane, goalSheet, { goalSheet = it }, goalEditor, { goalEditor = it })

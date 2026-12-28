@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.focus.FocusRequester
@@ -1183,6 +1184,28 @@ fun AgentsHomeView(
         }
     }
 
+    // New tab: a menu of the agents to start, in the shown
+    // workspace or one picked from them. A spinner while the Mac
+    // opens it.
+    val newTab: @Composable () -> Unit = {
+        if (starting != null) {
+            Box(Modifier.size(width = 44.dp, height = 44.dp), contentAlignment = Alignment.Center) { Spinner() }
+        } else {
+            val ws = current(snapshot) ?: snapshot.workspaces.singleOrNull()
+            Box {
+                NavGroupIcon("plus", enabled = ws != null || snapshot.workspaces.isNotEmpty(), contentDescription = "New Tab", tint = Theme.accent, width = 44.dp) { newTabMenu = true; agents?.refreshAgents() }
+                IosMenu(
+                    newTabMenu, { newTabMenu = false },
+                    newTabItems(ws),
+                    offset = DpOffset(0.dp, (-1).dp),
+                    alignment = Alignment.TopEnd,
+                )
+            }
+        }
+    }
+    val fold = me.yetone.alma.threads.LocalFoldList.current
+    val raised = fold?.raised == true
+    if (raised) fold?.rail?.StandTools(leading = {}) { newTab() }
     AgentListPage(
         title = titleText,
         onRefresh = { agents?.kick() },
@@ -1203,7 +1226,7 @@ fun AgentsHomeView(
                 ) {
                     // A quiet second line: the link to the computer while it isn't up.
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        me.yetone.alma.app.RouteTitle(app, titleText, chevron = menuShown, mark = me.yetone.alma.R.drawable.herdr_mark)
+                        me.yetone.alma.app.RouteTitle(app, titleText, chevron = menuShown, mark = me.yetone.alma.R.drawable.herdr_mark, heading = fold != null)
                         var lastNote by remember { mutableStateOf("") }
                         linkNote?.let { lastNote = it }
                         AnimatedVisibility(linkNote != null, enter = fadeIn(Motion.snappy()), exit = fadeOut(Motion.snappy())) {
@@ -1247,6 +1270,11 @@ fun AgentsHomeView(
                 NavTextButton("Done") { editing = false }
             } else if (asSide) {
                 // At the foot, as the chats' (bottomBar).
+            } else if (raised) {
+                Box(Modifier.padding(end = 12.dp)) {
+                    NavGroupIcon("ellipsis", contentDescription = "More", width = 44.dp) { moreMenu = true }
+                    IosMenu(moreMenu, { moreMenu = false }, moreItems(), alignment = Alignment.TopEnd)
+                }
             } else {
                 // Two toolbar items share one glass capsule, glyphs in the
                 // accent (iOS draws bare-menu toolbar items tinted).
@@ -1265,23 +1293,7 @@ fun AgentsHomeView(
                     )
                 }
                 Spacer(Modifier.width(9.dp))
-                // New tab: a menu of the agents to start, in the shown
-                // workspace or one picked from them. A spinner while the Mac
-                // opens it.
-                if (starting != null) {
-                    Box(Modifier.size(width = 44.dp, height = 44.dp), contentAlignment = Alignment.Center) { Spinner() }
-                } else {
-                    val ws = current(snapshot) ?: snapshot.workspaces.singleOrNull()
-                    Box {
-                        NavGroupIcon("plus", enabled = ws != null || snapshot.workspaces.isNotEmpty(), contentDescription = "New Tab", tint = Theme.accent, width = 44.dp) { newTabMenu = true; agents?.refreshAgents() }
-                        IosMenu(
-                            newTabMenu, { newTabMenu = false },
-                            newTabItems(ws),
-                            offset = DpOffset(0.dp, (-1).dp),
-                            alignment = Alignment.TopEnd,
-                        )
-                    }
-                }
+                newTab()
                 }
             }
         },
@@ -1481,6 +1493,7 @@ fun AgentsHomeView(
             }
             TabListRow(
                 tab, snapshot,
+                picked = fold != null && route == openRoute,
                 separator = separator,
                 separatorStart = separatorStart,
                 parentFold = parentFold,
@@ -1781,7 +1794,7 @@ fun AgentsHomeView(
                     }
                 }
             }
-            item("pinned-end") { Spacer(foldingSection().height(18.dp)) }
+            item("pinned-end") { Spacer(foldingSection().height(SectionGap)) }
         }
 
         // The agents waiting on you, questions first, as rows like the
@@ -1831,7 +1844,7 @@ fun AgentsHomeView(
                         }
                     }
                 }
-                item("snoozed-end") { Spacer(foldingSection().height(18.dp)) }
+                item("snoozed-end") { Spacer(foldingSection().height(SectionGap)) }
             }
             if (folderTree != null) {
                 for (line in treeLines(folderTree, foldedFolders, snapshot, leadRows)) when (line) {
@@ -1854,7 +1867,7 @@ fun AgentsHomeView(
                     }
                 }
                 if (starting != null) item("tree-starting") { StartingRow() }
-                item("tree-end") { Spacer(foldingSection().height(18.dp)) }
+                item("tree-end") { Spacer(foldingSection().height(SectionGap)) }
             }
             // By computer, then by workspace: each computer's name heads its
             // first workspace.
@@ -1888,7 +1901,7 @@ fun AgentsHomeView(
                     if (starting == ws.id) {
                         item("ws-${ws.id}-starting") { StartingRow() }
                     }
-                    item("ws-${ws.id}-end") { Spacer(foldingSection().height(18.dp)) }
+                    item("ws-${ws.id}-end") { Spacer(foldingSection().height(SectionGap)) }
                 }
             }
         } else {
@@ -1910,7 +1923,7 @@ fun AgentsHomeView(
                 if (starting != null) {
                     item("working-starting") { StartingRow() }
                 }
-                item("working-end") { Spacer(foldingSection().height(18.dp)) }
+                item("working-end") { Spacer(foldingSection().height(SectionGap)) }
             }
             if (snoozedTabs.isNotEmpty()) {
                 item("snoozed") {
@@ -1928,7 +1941,7 @@ fun AgentsHomeView(
                         }
                     }
                 }
-                item("snoozed-end") { Spacer(foldingSection().height(18.dp)) }
+                item("snoozed-end") { Spacer(foldingSection().height(SectionGap)) }
             }
             // By when each chat last moved, newest first, when the computer
             // says; else one Settled section, as before. A row an item of its
@@ -1954,7 +1967,7 @@ fun AgentsHomeView(
                 if (!isFolded) {
                     ledItems(tabs, fk, "", modifier = { foldingSection().foldingRows(folds, fk) }) { tab, separator -> unitRows(tab, separator, time = knowsTimes) }
                 }
-                item("sec-$fk-end") { Spacer(foldingSection().height(18.dp)) }
+                item("sec-$fk-end") { Spacer(foldingSection().height(SectionGap)) }
             }
         }
 
@@ -2105,6 +2118,8 @@ fun AgentsHomeView(
 internal fun TabListRow(
     tab: HerdrTab,
     snapshot: HerdrSnapshot,
+    /** Its page is the one open beside the list. */
+    picked: Boolean = false,
     separator: Boolean,
     separatorStart: androidx.compose.ui.unit.Dp = HomeMargin,
     /** Under its folder in the Tree style: the row needn't say where it is. */
@@ -2149,6 +2164,8 @@ internal fun TabListRow(
 ) {
     var menu by remember { mutableStateOf(false) }
     val anchor = rememberContextMenuAnchor()
+    val fold = me.yetone.alma.threads.LocalFoldList.current
+    val raised = fold?.raised == true
     Box(Modifier.contextMenuAnchor(anchor)) {
         SwipeRow(
             leading = leading,
@@ -2159,22 +2176,27 @@ internal fun TabListRow(
             ),
         ) {
             // The page's own colour, so a swipe slides the row over its buttons.
-            Box(Modifier.background(Theme.Surface.background)) {
+            val fill = Theme.Surface.composer
+            Box(Modifier.background(LocalSectionFill.current ?: Theme.Surface.background).drawBehind {
+                if (picked) drawRoundRect(fill, androidx.compose.ui.geometry.Offset(20.dp.toPx(), 0f), size.copy(width = size.width - 40.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(10.dp.toPx()))
+            }) {
                 IosRow(
                     Modifier.beforeTap(ready),
                     onClick = open, onLongClick = { Haptics.impact(Haptics.Impact.Light); menu = true },
                     // iOS: a 68pt row, the separator 18.7pt above the next title's ink.
-                    separator = false, contentPadding = PaddingValues(start = HomeMargin, end = HomeMargin, top = 14.7.dp, bottom = 15.3.dp),
+                    separator = false, contentPadding = PaddingValues(start = HomeMargin, end = HomeMargin, top = if (raised) 10.5.dp else 14.7.dp, bottom = if (raised) 11.2.dp else 15.3.dp),
                 ) {
                     TabRow(snapshot, tab, muted, read, note, pr, time, snippet, query, computer, offline, goalLoop, goalLoopSkew, landed, workingOverride, placed)
                     if (parentFold != null) {
                         Spacer(Modifier.width(6.dp))
                         ParentFoldButton(parentFold)
                     }
-                    Spacer(Modifier.width(8.dp))
-                    Disclosure()
+                    if (fold == null) {
+                        Spacer(Modifier.width(8.dp))
+                        Disclosure()
+                    }
                 }
-                if (separator) ListSeparator(Modifier.align(Alignment.BottomStart).padding(start = separatorStart))
+                if (separator && !raised) ListSeparator(Modifier.align(Alignment.BottomStart).padding(start = separatorStart, end = if (fold != null) HomeMargin else 0.dp))
             }
         }
         IosContextMenu(
@@ -2200,7 +2222,7 @@ internal fun TabListRow(
                     archive?.let { MenuItem("Archive", "archivebox", action = it) },
                     MenuItem("Close Tab", "xmark", destructive = true, action = close),
                 ),
-            anchor, previewBackground = Theme.Surface.background,
+            anchor, previewBackground = LocalSectionFill.current ?: Theme.Surface.background,
         ) {
             Row(Modifier.fillMaxSize().padding(horizontal = HomeMargin), verticalAlignment = Alignment.CenterVertically) {
                 TabRow(snapshot, tab, muted, read, note, pr, time, snippet, query, computer, offline, goalLoop, goalLoopSkew, landed, placed = placed)
@@ -2502,7 +2524,7 @@ private fun WorkspaceBar(
         Modifier.fillMaxWidth()
             .onGloballyPositioned { barWidth = it.size.width }
             .horizontalScroll(scroll)
-            .padding(horizontal = HomeMargin, vertical = 2.dp),
+            .padding(horizontal = ChipMargin, vertical = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         @Composable
@@ -2535,7 +2557,7 @@ private fun WorkspaceBar(
                 }
                 if (isMuted) Sym("bell.slash", IosFont.caption2, if (on) Theme.Surface.background else Theme.Text.secondary)
             }
-            val margin = HomeMargin
+            val margin = ChipMargin
             face(
                 Modifier
                     .onGloballyPositioned {
@@ -3485,7 +3507,14 @@ private fun Modifier.kidTreeLine(
 // UIKit's layout margin: 16pt on a 402pt phone (measured on the iPhone 17
 // Pro: "Needs You" and the chips at 16.5), 20 from 414 up (Plus/Max).
 private val HomeMargin: androidx.compose.ui.unit.Dp
-    @Composable get() = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 414) 20.dp else 16.dp
+    @Composable get() = if (me.yetone.alma.threads.LocalFoldList.current != null) 36.dp
+        else if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 414) 20.dp else 16.dp
+/** From a section's last row to the next one's header: a Duo's lists are closer, most of all beside the rail. */
+private val SectionGap: androidx.compose.ui.unit.Dp
+    @Composable get() = when (me.yetone.alma.threads.LocalFoldList.current?.raised) { null -> 18.dp; true -> 6.dp; false -> 10.dp }
+/** Where the spaces' chips start: in an opened foldable's list the text stands further in, clear of the open row's fill. */
+private val ChipMargin: androidx.compose.ui.unit.Dp
+    @Composable get() = if (me.yetone.alma.threads.LocalFoldList.current != null) 20.dp else HomeMargin
 /** Above and below the header of chips and cards: chips centre 60pt
  *  under the title, 52pt from the cards' bottom to the next header
  *  (measured on the latest iOS). */
@@ -3564,7 +3593,7 @@ private fun HomeSection(
             }
         }
         content()
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(SectionGap))
     }
 }
 
@@ -3580,7 +3609,7 @@ private fun KidFoldRow(n: Int, open: Boolean, separator: Boolean, toggle: () -> 
     val turn by androidx.compose.animation.core.animateFloatAsState(
         if (open) 0f else -90f, tween(200, easing = Motion.enter), label = "kid-fold",
     )
-    Box(Modifier.background(Theme.Surface.background)) {
+    Box(Modifier.background(LocalSectionFill.current ?: Theme.Surface.background)) {
         IosRow(
             onClick = { Haptics.selection(); toggle() },
             modifier = Modifier.semantics { stateDescription = if (open) "Expanded" else "Collapsed" },
@@ -3773,7 +3802,7 @@ internal fun FoldHeader(title: String, count: Int, folded: Boolean, toggle: () -
         Modifier.fillMaxWidth()
             .pressable(scale = 1f) { Haptics.selection(); toggle() }
             .semantics { stateDescription = if (folded) "Collapsed" else "Expanded" }
-            .padding(start = HomeMargin, end = HomeMargin, top = 17.dp, bottom = 10.dp),
+            .padding(start = HomeMargin, end = HomeMargin, top = 17.dp, bottom = if (me.yetone.alma.threads.LocalFoldList.current?.raised == true) 14.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {

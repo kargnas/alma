@@ -245,7 +245,8 @@ fun AgentTurnFooter(end: AgentTurnEnd, modifier: Modifier = Modifier) {
     var showing by remember { mutableStateOf(false) }
     Row(modifier.fillMaxWidth().offset(y = (-6).dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (end.worked.seconds >= 10) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            // Beside an opened foldable's rail the page is narrow: the words give way to the buttons.
+            Row(if (me.yetone.alma.design.LocalPageRail.current != null) Modifier.weight(1f, fill = false) else Modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Sym("waveform.path.ecg", 12.dp, Theme.Text.tertiary)
                 T("Worked for ${AgentTurnEnd.duration(end.worked)}", IosFont.caption, Theme.Text.tertiary, maxLines = 1)
             }

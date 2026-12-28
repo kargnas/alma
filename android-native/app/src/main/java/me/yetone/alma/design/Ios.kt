@@ -495,6 +495,9 @@ fun NavBar(
      *  its inset: the scroll edge is only as tall as the bar. */
     inSheet: Boolean = false,
 ) {
+    // Beside an opened foldable's rail the title alone stays over the page.
+    val rail = pageRail()
+    rail?.Stand(leading, trailing)
     val bar = @Composable { m: Modifier ->
         Box(
             m.statusBarsPadding()
@@ -503,11 +506,11 @@ fun NavBar(
                 .padding(horizontal = 16.dp),
         ) {
             NavBarLayout(
-                leading = { CompositionLocalProvider(LocalToolbarGlass provides true) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = leading) } },
+                leading = { if (rail == null) CompositionLocalProvider(LocalToolbarGlass provides true) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = leading) } },
                 // The title capsule is bar glass too, the same shade as
                 // the circles either side.
                 title = { Box { CompositionLocalProvider(LocalToolbarGlass provides true) { title?.invoke() } } },
-                trailing = { CompositionLocalProvider(LocalToolbarGlass provides true) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = trailing) } },
+                trailing = { if (rail == null) CompositionLocalProvider(LocalToolbarGlass provides true) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = trailing) } },
                 principal = principal,
                 leads = titleLeads,
             )
@@ -596,11 +599,11 @@ private fun NavBarLayout(leading: @Composable () -> Unit, title: @Composable () 
         val w = c.maxWidth
         val h = c.maxHeight
         val loose = c.copy(minWidth = 0, minHeight = 0)
-        val l = lead.first().measure(loose)
-        val r = trail.first().measure(loose)
+        val l = lead.firstOrNull()?.measure(loose)
+        val r = trail.firstOrNull()?.measure(loose)
         val gap = 12.dp.roundToPx()
-        val lw = if (l.width > 0) l.width + gap else 0
-        val rw = if (r.width > 0) r.width + gap else 0
+        val lw = if (l != null && l.width > 0) l.width + gap else 0
+        val rw = if (r != null && r.width > 0) r.width + gap else 0
         val t0 = tit.first()
         val natural = t0.maxIntrinsicWidth(h)
         val side = maxOf(lw, rw)
@@ -615,8 +618,8 @@ private fun NavBarLayout(leading: @Composable () -> Unit, title: @Composable () 
         // trailing glyphs into the gap between the groups (OnePlus 13T).
         val t = if (room < minOf(natural, 44.dp.roundToPx())) null else t0.measure(loose.copy(maxWidth = room))
         layout(w, h) {
-            l.place(0, (h - l.height) / 2)
-            r.place(w - r.width, (h - r.height) / 2)
+            l?.place(0, (h - l.height) / 2)
+            r?.place(w - r.width, (h - r.height) / 2)
             // Off-centre (no room for it in the middle) a principal item
             // sits in the middle of the room between the sides; a plain
             // title sits flush after the back button (measured: a file
@@ -643,7 +646,7 @@ fun NavTitle(text: String) = T(text, IosFont.headline, Sys.label, maxLines = 1)
 @Composable
 fun NavCircleButton(symbol: String, contentDescription: String? = null, tint: Color = Theme.Text.primary, enabled: Boolean = true, onLongClick: (() -> Unit)? = null, badge: Color? = null, onClick: () -> Unit) {
     Box(
-        Modifier.size(44.dp).floatingChrome(CircleShape).pressable(enabled, onLongClick = onLongClick) { onClick() },
+        Modifier.size(if (LocalInRail.current) PageRail.buttonSize else 44.dp).floatingChrome(CircleShape).pressable(enabled, onLongClick = onLongClick) { onClick() },
         contentAlignment = Alignment.Center,
     ) {
         // Over glass iOS lifts the label: the dark back chevron reads
@@ -659,15 +662,16 @@ fun NavCircleButton(symbol: String, contentDescription: String? = null, tint: Co
 /** A text toolbar button in a glass capsule ("Done", "Cancel"). */
 @Composable
 fun NavTextButton(text: String, prominent: Boolean = false, enabled: Boolean = true, weight: FontWeight? = null, onClick: () -> Unit) {
+    val rail = LocalInRail.current
     Box(
-        Modifier.height(44.dp)
+        (if (rail) Modifier.width(PageRail.buttonSize).heightIn(min = PageRail.buttonSize) else Modifier.height(44.dp))
             .then(if (prominent) Modifier.clip(CircleShape).background(if (enabled) Theme.accent else Sys.fill) else Modifier.floatingChrome(CircleShape))
             .pressable(enabled) { onClick() }
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = if (rail) 4.dp else 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         T(
-            text, IosFont.body.copy(fontWeight = weight ?: if (prominent) FontWeight.SemiBold else FontWeight.Medium),
+            text, (if (rail) IosFont.footnote else IosFont.body).copy(fontWeight = weight ?: if (prominent) FontWeight.SemiBold else FontWeight.Medium),
             when { !enabled -> Sys.tertiaryLabel; prominent -> Theme.Palette.primaryForeground; else -> Theme.Text.primary },
         )
     }
@@ -1731,7 +1735,7 @@ fun DisclosureChevron(modifier: Modifier = Modifier, color: Color = Sys.tertiary
  */
 val iosBottomInsets: androidx.compose.foundation.layout.WindowInsets
     @Composable get() = androidx.compose.foundation.layout.WindowInsets.navigationBars
-        .union(androidx.compose.foundation.layout.WindowInsets(bottom = 34.dp))
+        .union(androidx.compose.foundation.layout.WindowInsets(bottom = if (LocalLevelFoot.current) 16.dp else 34.dp))
 
 fun Modifier.iosBottomSafeArea(): Modifier = composed { this.windowInsetsPadding(iosBottomInsets) }
 

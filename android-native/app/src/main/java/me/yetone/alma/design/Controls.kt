@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -406,6 +407,7 @@ private fun SwipeLabel(a: SwipeAction, modifier: Modifier = Modifier) {
 /** iOS 26 groups adjacent toolbar buttons into one glass capsule. */
 @Composable
 fun NavButtonGroup(spacing: Dp = 5.dp, content: @Composable RowScope.() -> Unit) {
+    if (LocalInRail.current) return RailGroup(content)
     // Measured on iOS 26: the settings + screen capsule is 110pt wide (glyphs ~59pt apart);
     // a capsule of narrower glyphs is narrower (agents + compose: 104pt, 56pt apart).
     Row(Modifier.height(44.dp).floatingChrome(CircleShape), horizontalArrangement = Arrangement.spacedBy(spacing), verticalAlignment = Alignment.CenterVertically, content = content)
@@ -414,7 +416,8 @@ fun NavButtonGroup(spacing: Dp = 5.dp, content: @Composable RowScope.() -> Unit)
 /** One symbol inside a NavButtonGroup. */
 @Composable
 fun NavGroupIcon(symbol: String, enabled: Boolean = true, contentDescription: String? = null, onLongClick: (() -> Unit)? = null, badge: Color? = null, tint: Color = Theme.Text.primary, width: Dp = 52.dp, onClick: () -> Unit) {
-    Box(Modifier.size(width = width, height = 44.dp).pressable(enabled, onLongClick = onLongClick) { onClick() }, contentAlignment = Alignment.Center) {
+    val size = if (LocalInRail.current) DpSize(PageRail.buttonSize, PageRail.buttonSize) else DpSize(width, 44.dp)
+    Box(Modifier.size(size).pressable(enabled, onLongClick = onLongClick) { onClick() }, contentAlignment = Alignment.Center) {
         Box {
             Sym(symbol, toolbarSymbolSize(symbol), if (enabled) tint else Sys.tertiaryLabel, contentDescription = contentDescription)
             if (badge != null) Box(Modifier.align(Alignment.TopEnd).offset(3.dp, (-2).dp).size(7.dp).clip(CircleShape).background(badge))

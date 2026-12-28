@@ -109,7 +109,7 @@ class SubPath(private val parent: NavPath, private val keep: Int) : NavPath() {
 
 /** A split view's list: a pick opens the page beside it, alone after
  *  `prefix`; Back leaves the list (the agents' list back to the chats). */
-class SidebarPath(private val parent: NavPath, private val prefix: List<String>, private val leave: () -> Unit) : NavPath() {
+open class SidebarPath(private val parent: NavPath, private val prefix: List<String>, private val leave: () -> Unit) : NavPath() {
     override var ids: List<String>
         get() = emptyList()
         set(v) { if (v.isNotEmpty()) parent.ids = prefix + v }

@@ -137,6 +137,7 @@ fun symbol(name: String): ImageVector = when (name) {
     "gearshape" -> SymIcons.Settings
     "cpu" -> SymIcons.Cpu
     "clock" -> SymIcons.Clock
+    "alarm" -> SymIcons.AlarmClock
     "calendar" -> SymIcons.Calendar
     "character.cursor.ibeam" -> SymIcons.CharacterCursor
     "cursorarrow" -> SymIcons.CursorArrow
@@ -146,6 +147,7 @@ fun symbol(name: String): ImageVector = when (name) {
     "bubble.left" -> SymIcons.MessageCircle
     "bubble.left.fill" -> SymIcons.MessageCircleFill
     "bubble.left.and.bubble.right", "bubble.left.and.text.bubble.right" -> SymIcons.MessagesSquare
+    "bubble.left.and.bubble.right.fill" -> SymIcons.MessagesSquareSolid
     "bubble.left.and.text.bubble.right.fill" -> SymIcons.MessagesSquareFill
     "checkmark.message" -> SymIcons.MessageSquareCheck
     "plus.bubble" -> SymIcons.MessageSquarePlus

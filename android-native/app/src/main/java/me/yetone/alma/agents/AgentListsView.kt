@@ -330,6 +330,10 @@ fun AgentMenuMark(agent: AgentKind, size: androidx.compose.ui.unit.Dp = 22.dp) {
 
 // MARK: - Shared list scaffolding
 
+private val FoldHeading = 38.dp
+/** The heading starts where the rows' text does. */
+private val FoldInset = 36.dp
+
 /** An inset-grouped `List` page: the inline bar over it, pull to refresh
  *  (`.refreshable`), and an overlay centred in the space below the bar. */
 @Composable
@@ -361,8 +365,12 @@ internal fun AgentListPage(
     val nav = LocalNav.current
     val scope = rememberCoroutineScope()
     var refreshing by remember { mutableStateOf(false) }
+    val fold = me.yetone.alma.threads.LocalFoldList.current
     val top = if (embedded) 0.dp else navBarHeight()
-    Box(Modifier.fillMaxSize().background(Theme.Surface.background)) {
+    val page = if (fold == null) Theme.Surface.background else Theme.Surface.grouped
+    // An opened foldable's title heads the list under its bar, as iOS's sidebars have it; without a bar it stands in its place.
+    val heading = if (fold?.raised == false) titleContent else null
+    Box(Modifier.fillMaxSize().background(page)) {
         PullToRefreshBox(
             isRefreshing = refreshing,
             onRefresh = {
@@ -378,12 +386,12 @@ internal fun AgentListPage(
         ) {
             // A stock insetGrouped list: the system's grouped cell fill,
             // white / #1C1C1E (measured (28,28,30) on the dark page).
-            CompositionLocalProvider(LocalSectionFill provides if (!sectionFill) null else if (LocalDark.current) Color(0xFF1C1C1E) else Color.White) {
+            CompositionLocalProvider(LocalSectionFill provides if (!sectionFill) page.takeIf { fold != null } else if (LocalDark.current) Color(0xFF1C1C1E) else Color.White) {
             LazyColumn(
                 (if (hand == null) Modifier.fillMaxSize() else Modifier.fillMaxSize().watchHand(hand)).glassSource(),
                 state = state,
                 contentPadding = PaddingValues(
-                    top = if (embedded) 0.dp else top + 8.dp,
+                    top = if (embedded) 0.dp else top + 8.dp + (if (heading != null) FoldHeading else 0.dp),
                     // With the keyboard up the search field rides on it, and
                     // so must the list's end: rows under the keyboard could
                     // not be scrolled up into sight (X: @Orz_C).
@@ -393,20 +401,28 @@ internal fun AgentListPage(
             )
             }
         }
+        if (heading != null) Box(
+            Modifier.padding(start = FoldInset, top = top).height(FoldHeading).graphicsLayer {
+                // With the rows, up under the bar.
+                if (state.firstVisibleItemIndex > 0) alpha = 0f else translationY = -state.firstVisibleItemScrollOffset.toFloat()
+            },
+            contentAlignment = Alignment.CenterStart,
+        ) { heading() }
         Box(Modifier.fillMaxSize().padding(top = top), contentAlignment = Alignment.Center, content = overlay)
         bottomBar?.invoke(this)
         if (!embedded) {
             NavBar(
-                title = titleContent ?: { NavTitle(title) },
+                title = if (heading != null) null else if (titleContent != null && fold != null) ({ Box(Modifier.padding(start = FoldInset - 20.dp)) { titleContent() } }) else titleContent ?: { NavTitle(title) },
+                titleLeads = fold?.raised == true,
                 leading = {
-                    if (back && nav != null && nav.canPop) NavCircleButton("chevron.left", "Back") { nav.pop() }
+                    if (back && fold?.tabs != true && nav != null && nav.canPop) NavCircleButton("chevron.left", "Back") { nav.pop() }
                     SidebarBackButton()
                     SidebarHideButton()
                 },
                 trailing = trailing,
                 // iOS 26's soft scroll edge: rows washing out and blurring under
                 // the bar, not running into its title and buttons.
-                scrollEdge = Theme.Surface.background,
+                scrollEdge = page,
             )
         }
     }

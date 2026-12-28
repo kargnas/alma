@@ -134,7 +134,7 @@ func (x *bpApp) open(id string) {
 	x.tt.Frame()
 }
 
-func (x *bpApp) cards() int { return len(x.tt.FindAll("Pending bot proposals")) }
+func (x *bpApp) cards() int { return len(x.tt.FindAll("Proposed bots")) }
 
 // A bot asked for an approval that only Settings offered. Its proposal is
 // answered in the room, the DM or the chat it was made in, there at once.
@@ -219,7 +219,7 @@ func TestBotProposalShots(t *testing.T) {
 		x.srv.propose("p1", "릴리스 지킴이", bpRoom)
 		x.srv.propose("p2", "번역 검수자", bpRoom)
 		x.changed()
-		x.until("the Korean card", func() bool { return x.tt.HasText("대기 중인 봇 제안") && x.tt.HasText("승인 대기 중") })
+		x.until("the Korean card", func() bool { return x.tt.HasText("제안된 봇") && x.tt.HasText("승인 대기 중") })
 		botIMPump(x.tt)
 		botIMShot(t, x.tt, map[bool]string{false: "bot-proposal-light.png", true: "bot-proposal-dark.png"}[dark])
 	}

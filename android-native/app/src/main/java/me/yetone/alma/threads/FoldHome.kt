@@ -1,15 +1,18 @@
-// The home of an opened foldable (a Galaxy Z Fold), laid out as iOS lays an
-// iPhone Duo's (DuoHome.swift, ThreadsView's duo parts): upright the page has
-// the window and the list slides in over it; on its side the list stands
-// beside the page; half open like a book each has its side of the hinge. In
-// the last two the page's buttons and the tabs stand down a rail at the right
-// edge. The same list and page move between the layouts, never rebuilt.
+// The home of an opened passport-shaped foldable (a Galaxy Z Fold 8), laid out
+// as iOS lays an iPhone Duo's (DuoHome.swift, ThreadsView's duo parts): on its
+// side the list stands beside the page; held upright the page has the window
+// and the list slides in over it; half open like a book each has its side of
+// the hinge. In the first and the last the page's buttons and the tabs stand
+// down a rail at the right edge. The same list and page move between the
+// layouts, never rebuilt.
 
 package me.yetone.alma.threads
 
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.hardware.display.DisplayManager
+import android.view.Display
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
@@ -45,10 +48,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -69,11 +74,23 @@ import me.yetone.alma.support.L10n
 import me.yetone.alma.support.LocalFold
 import me.yetone.alma.support.OrientationLock
 
-/** An opened foldable, whatever its name: a phone with a hinge, its window of regular width. A tablet has no hinge, a folded phone no width. */
+/**
+ * A passport-shaped foldable, whatever its name, on its screen inside. It is
+ * the device's own screen that is asked, not the window, so it stays one
+ * turned, half open or shared with another app. Folded, the screen in use is
+ * the one outside, taller than wide. A tablet has no hinge.
+ */
 @Composable
-internal fun isOpenFoldable(): Boolean {
+internal fun isOpenPassport(): Boolean {
     val context = LocalContext.current
-    return isRegularWidth() && remember(context) { context.activity?.let(OrientationLock::isFoldable) == true }
+    // The other screen always brings a new configuration with it.
+    val configuration = LocalConfiguration.current
+    val passport = remember(context, configuration) {
+        val screen = context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY)?.mode
+        screen != null && isPassport(screen.physicalWidth, screen.physicalHeight)
+    }
+    val hinge = remember(context) { context.activity?.let(OrientationLock::isFoldable) == true }
+    return passport && hinge && isRegularWidth()
 }
 
 private val Context.activity: Activity?
@@ -88,10 +105,9 @@ internal class FoldListState {
 
     /**
      * On its side the list stands until it is put away. Upright it lies over
-     * the page: it goes as a page opens, and is there while none is, since a
-     * Galaxy Z Fold opens upright and would start on an empty page (a Duo
-     * opens on its side). [inPlaceOf]: the page [open] took the place of, the
-     * two being one to the reader (NavPath.handOver).
+     * the page: it is away until asked for, and goes as a page opens.
+     * [inPlaceOf]: the page [open] took the place of, the two being one to
+     * the reader (NavPath.handOver).
      */
     fun place(layout: FoldLayout, open: String?, inPlaceOf: String? = null) {
         val now = layout to open
@@ -99,9 +115,8 @@ internal class FoldListState {
         if (now == before) return
         placed = now
         when {
-            layout != FoldLayout.Tall -> if (before?.first != layout) shown = true
-            before?.first == layout && inPlaceOf != null && inPlaceOf == before.second -> Unit
-            else -> shown = open == null
+            before?.first != layout -> shown = layout != FoldLayout.Tall
+            layout == FoldLayout.Tall && open != null && (inPlaceOf == null || inPlaceOf != before.second) -> shown = false
         }
     }
 
@@ -154,7 +169,7 @@ internal fun FoldHome(
     if (state.addingDevice) AddDeviceSheet(app) { state.addingDevice = false }
 
     BoxWithConstraints(
-        Modifier.fillMaxSize().clipToBounds().background(Theme.Surface.background)
+        Modifier.fillMaxSize().testTag("foldHome").clipToBounds().background(Theme.Surface.background)
             .onGloballyPositioned { originX = it.positionInWindow().x },
     ) {
         val window = maxWidth
@@ -163,12 +178,13 @@ internal fun FoldHome(
         val layout = FoldLayout.of(window, maxHeight, book = crease != null)
         state.place(layout, open, path.handOver?.takeIf { it.to == open }?.from)
         val shown = state.shown || layout == FoldLayout.Book
-        val railWidth = FoldMetrics.railWidth(layout)
-        val listWidth = crease?.first ?: FoldMetrics.listWidth(window)
-        val pageStart = when (layout) {
-            FoldLayout.Tall -> 0.dp
-            FoldLayout.Wide -> if (shown) listWidth else 0.dp
-            FoldLayout.Book -> listWidth + (crease?.second ?: 0.dp)
+        val railWidth = if (layout.railed) FoldMetrics.rail else 0.dp
+        val book = crease?.takeIf { layout == FoldLayout.Book }
+        val listWidth = if (book != null) book.first - FoldMetrics.hingeGap else FoldMetrics.list
+        val pageStart = when {
+            book != null -> book.first + book.second + FoldMetrics.hingeGap
+            layout == FoldLayout.Wide && shown -> listWidth
+            else -> 0.dp
         }
         val height = maxHeight
 
@@ -264,7 +280,10 @@ internal fun FoldHome(
                     })
                     .then(if (shown) Modifier else Modifier.clearAndSetSemantics {}),
             ) {
-                CompositionLocalProvider(LocalFoldList provides remember(layout, rail, alma, herdr) { FoldList(layout, rail, sides = alma && herdr) }) {
+                CompositionLocalProvider(
+                    LocalFoldList provides remember(layout, rail, alma, herdr) { FoldList(layout, rail, sides = alma && herdr) },
+                    LocalHalfShown provides shown,
+                ) {
                     FoldLists(app, path, state, inAgents, open, slides = layout == FoldLayout.Tall && !still, list)
                 }
             }

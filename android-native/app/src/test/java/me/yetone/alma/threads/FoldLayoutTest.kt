@@ -6,25 +6,27 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** An opened foldable laid out by iPhone Duo's rules (FoldLayout.kt, FoldHome.kt). */
+/** An opened passport-shaped foldable laid out by iPhone Duo's rules (FoldLayout.kt, FoldHome.kt). */
 class FoldLayoutTest {
     @Test
-    fun aWindowIsLaidOutByItsShapeAndABookByItsHinge() {
-        // A Galaxy Z Fold 7 is 750x832dp, a Duo 669x951pt.
-        assertEquals(FoldLayout.Tall, FoldLayout.of(750.dp, 832.dp, book = false))
-        assertEquals(FoldLayout.Wide, FoldLayout.of(832.dp, 750.dp, book = false))
-        assertEquals(FoldLayout.Tall, FoldLayout.of(669.dp, 951.dp, book = false))
-        assertEquals(FoldLayout.Wide, FoldLayout.of(951.dp, 669.dp, book = false))
-        // Half open it is a book though the window is taller than wide.
-        assertEquals(FoldLayout.Book, FoldLayout.of(750.dp, 832.dp, book = true))
+    fun onlyAScreenInsideThatIsWiderThanTallIsAPassports() {
+        assertTrue("Galaxy Z Fold 8", isPassport(2448, 1848))
+        assertTrue("Pixel Fold", isPassport(2208, 1840))
+        assertFalse("Galaxy Z Fold 7", isPassport(1968, 2184))
+        assertFalse("Pixel 9 Pro Fold", isPassport(2076, 2152))
+        assertFalse("Galaxy Z Fold 8, folded", isPassport(1248, 1972))
     }
 
     @Test
-    fun theListLeavesTheNarrowerWindowMoreOfItself() {
-        assertEquals(320.dp, FoldMetrics.listWidth(951.dp))
-        assertEquals(320.dp, FoldMetrics.listWidth(832.dp))
-        assertEquals(300f, FoldMetrics.listWidth(750.dp).value, 0.01f)
-        assertEquals(260.dp, FoldMetrics.listWidth(620.dp))
+    fun aWindowIsLaidOutByItsShapeAndABookByItsHinge() {
+        // A Galaxy Z Fold 8 is 1088x821dp, a Duo 951x669pt.
+        for ((long, short) in listOf(1088.dp to 821.dp, 951.dp to 669.dp)) {
+            assertEquals(FoldLayout.Wide, FoldLayout.of(long, short, book = false))
+            assertEquals(FoldLayout.Tall, FoldLayout.of(short, long, book = false))
+            assertEquals(FoldLayout.Book, FoldLayout.of(long, short, book = true))
+        }
+        // Two thirds of the screen beside another app, half open: too narrow to split again.
+        assertEquals(FoldLayout.Tall, FoldLayout.of(725.dp, 821.dp, book = true))
     }
 
     @Test
@@ -37,20 +39,22 @@ class FoldLayoutTest {
     }
 
     @Test
-    fun uprightTheListIsThereUntilAPageOpens() {
+    fun uprightTheListIsAwayUntilAskedForAndGoesAsAPageOpens() {
         val list = FoldListState()
         list.place(FoldLayout.Tall, null)
-        assertTrue(list.shown)
+        assertFalse(list.shown)
+        list.show()
         list.place(FoldLayout.Tall, "a")
         assertFalse(list.shown)
         list.show()
         // Drawn again with nothing changed: it stays where it was put.
         list.place(FoldLayout.Tall, "a")
         assertTrue(list.shown)
-        list.place(FoldLayout.Tall, "b")
-        assertFalse(list.shown)
+        // The open chat deleted from the list lying over it, or herdr's list picked there: the list stays.
         list.place(FoldLayout.Tall, null)
         assertTrue(list.shown)
+        list.place(FoldLayout.Tall, "b")
+        assertFalse(list.shown)
     }
 
     @Test

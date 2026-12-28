@@ -170,7 +170,7 @@ fun ThreadsView(app: AppModel) {
         listPutAway = away
         Defaults.set(SIDEBAR_PUT_AWAY, away)
     }
-    val openFold = isOpenFoldable()
+    val passport = isOpenPassport()
     val foldList = remember { FoldListState() }
     var reordering by remember { mutableStateOf(false) }
     var orderingBots by remember { mutableStateOf(false) }
@@ -1239,7 +1239,7 @@ fun ThreadsView(app: AppModel) {
         else ChatView(app, app.threadModel(id))
     }
 
-    if (openFold) FoldHome(app, path, foldList, alma = !herdrOnly, herdr = herdrShown, openScreen = { Haptics.selection(); desktop = ScreenLiveModel(app) }, listColumn, page)
+    if (passport) FoldHome(app, path, foldList, alma = !herdrOnly, herdr = herdrShown, openScreen = { Haptics.selection(); desktop = ScreenLiveModel(app) }, listColumn, page)
     else if (wide) SplitHome(app, path, listColumn, page, putAway = listPutAway, onPutAway = ::putAwayList) else NavStack(path, root = if (personalHome) ({
         // Leaving her chat lets go of its keyboard: left up, it covered the
         // list's foot, Settings with it (Discord: ian).

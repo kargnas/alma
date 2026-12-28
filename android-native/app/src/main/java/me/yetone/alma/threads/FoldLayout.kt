@@ -1,11 +1,17 @@
-// How an opened foldable lays its home out: the rules of iOS's DuoLayout
-// (DuoHome.swift) and the sizes measured on an iPhone Duo.
+// How an opened passport-shaped foldable lays its home out: the rules of
+// iOS's DuoLayout (DuoHome.swift) and the sizes measured on an iPhone Duo.
 
 package me.yetone.alma.threads
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
+
+/**
+ * Whether a foldable's screen, [width] by [height] as it is built, is a
+ * passport's: wider than tall, as a Galaxy Z Fold 8's or an iPhone Duo's. A
+ * Fold 7's is taller than wide, and its halves too narrow for a Duo's.
+ */
+internal fun isPassport(width: Int, height: Int): Boolean = width > height
 
 enum class FoldLayout {
     /** Taller than wide: the page has the window, the list slides in over it. */
@@ -21,14 +27,10 @@ enum class FoldLayout {
     val railed: Boolean get() = this != Tall
 
     companion object {
-        /**
-         * [book]: an upright hinge, half open. It comes before the shape: a
-         * Galaxy Z Fold opens upright with its hinge upright too, where a
-         * Duo's hinge is only upright in a window wider than tall.
-         */
+        /** [book]: an upright hinge, half open. */
         fun of(width: Dp, height: Dp, book: Boolean): FoldLayout = when {
-            book -> Book
             width < height -> Tall
+            book -> Book
             else -> Wide
         }
     }
@@ -36,10 +38,12 @@ enum class FoldLayout {
 
 internal object FoldMetrics {
     val list = 320.dp
-    /** The least a list is given, and the most of the window it takes beside a page. */
-    private val leastList = 260.dp
-    private const val MOST_OF_WINDOW = 0.4f
 
+    /** From the hinge of a book to the list, and to the page. */
+    val hingeGap = 20.dp
+
+    /** The rail with its margins. */
+    val rail = 84.dp
     val button = 48.dp
     val railStart = 12.dp
     val railGap = 12.dp
@@ -48,19 +52,6 @@ internal object FoldMetrics {
     val tab = 50.dp
     /** The room over a list without a bar (iOS's RaisedList.air). */
     val air = 13.dp
-
-    fun listWidth(window: Dp): Dp = min(list, maxOf(leastList, window * MOST_OF_WINDOW))
-
-    /**
-     * The rail with its margins, 84dp on a Duo. A Galaxy Z Fold's half is
-     * 375dp where a Duo's is 475, and the page beside the rail had no room
-     * for the composer's tools: in the book the rail keeps to its buttons.
-     */
-    fun railWidth(layout: FoldLayout): Dp = when (layout) {
-        FoldLayout.Tall -> 0.dp
-        FoldLayout.Wide -> 84.dp
-        FoldLayout.Book -> 68.dp
-    }
 
     fun tabsHeight(tabs: Int): Dp = tab * tabs + railGap
 

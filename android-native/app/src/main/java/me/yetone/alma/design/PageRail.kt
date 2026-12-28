@@ -31,7 +31,6 @@ import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Measured
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
-import me.yetone.alma.support.LocalFold
 
 @Stable
 class PageRail(internal val view: View) {
@@ -73,10 +72,6 @@ fun pageRail(): PageRail? {
     val view = LocalView.current
     return LocalPageRail.current?.takeIf { it.view === view }
 }
-
-/** The page has one half of a window folded like a book: no room for every tool of a composer. */
-@Composable
-internal fun halfPage(): Boolean = LocalPageRail.current != null && LocalFold.current?.book == true
 
 /** Stands a page's buttons down the rail while the page is on show. */
 @Composable

@@ -4428,7 +4428,7 @@ private fun AgentComposer(
                 Modifier.layoutId(ComposerBarLayout.FLEXIBLE),
                 request = modelRequest,
             )
-            if (chat != null && !me.yetone.alma.design.halfPage()) AgentContextButton(chat, compact)
+            if (chat != null) AgentContextButton(chat, compact)
             // The microphone and send share one slot, so nothing beside
             // them moves as one gives way to the other.
             Box(Modifier.size(ComposerTools.sendSize)) {

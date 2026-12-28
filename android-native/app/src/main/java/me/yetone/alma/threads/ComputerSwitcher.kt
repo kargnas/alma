@@ -103,9 +103,12 @@ fun ComputerRow(app: AppModel, modifier: Modifier = Modifier) {
             }.padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Sym("desktopcomputer", 15.dp, Theme.Text.secondary)
-            Spacer(Modifier.width(7.dp))
-            RouteTitle(app, app.pairing?.title ?: "", chevron = true)
+            val quiet = LocalFoldList.current != null
+            if (!quiet) {
+                Sym("desktopcomputer", 15.dp, Theme.Text.secondary)
+                Spacer(Modifier.width(7.dp))
+            }
+            RouteTitle(app, app.pairing?.title ?: "", chevron = true, quiet = quiet)
         }
         IosMenu(open, { open = false }, computerMenuItems(app) { adding = true }, offset = DpOffset(0.dp, 30.dp))
     }
@@ -113,7 +116,7 @@ fun ComputerRow(app: AppModel, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun AddDeviceSheet(app: AppModel, done: () -> Unit) {
+internal fun AddDeviceSheet(app: AppModel, done: () -> Unit) {
     IosSheet(onDismiss = done, grabber = false) {
         Box(Modifier.fillMaxSize()) {
             PairingView(app, onDone = done)

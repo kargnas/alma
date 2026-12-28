@@ -170,6 +170,8 @@ fun ThreadsView(app: AppModel) {
         listPutAway = away
         Defaults.set(SIDEBAR_PUT_AWAY, away)
     }
+    val openFold = isOpenFoldable()
+    val foldList = remember { FoldListState() }
     var reordering by remember { mutableStateOf(false) }
     var orderingBots by remember { mutableStateOf(false) }
     var creatingProject by remember { mutableStateOf(false) }
@@ -640,6 +642,7 @@ fun ThreadsView(app: AppModel) {
                     if (path.ids.firstOrNull() != listPage) path.set(listOf(listPage))
                 } else if (path.ids.firstOrNull() == AgentRoute.HOME) path.set(emptyList())
                 if (wide && listPutAway) putAwayList(false)
+                foldList.show()
                 if (!wide) searchShown = true
                 searchFocusPending = true
             }
@@ -874,6 +877,7 @@ fun ThreadsView(app: AppModel) {
     val listColumn: @Composable () -> Unit = {
             // In a sidebar the panel behind is the background (iOS's sidebar glass).
             val sidebar = LocalInSidebar.current
+            val fold = LocalFoldList.current
             val onHerdrSide = !sidebar && phoneSide == SidebarSide.Herdr
             val look = when {
                 sidebar -> ChatHome.Look(Theme.Surface.grouped, Theme.Personal.sidebarDisc, Theme.Personal.sidebarRing)
@@ -884,13 +888,13 @@ fun ThreadsView(app: AppModel) {
                 val pull = rememberPullToRefreshState()
                 val listState = rememberLazyListState()
                 Column(Modifier.fillMaxSize()) {
-                    Spacer(Modifier.statusBarsPadding().height(54.dp))
+                    Spacer(Modifier.statusBarsPadding().height(if (fold?.raised == true) FoldMetrics.air else 54.dp))
                     // Chrome above the list: the layout switch and, while refreshing,
                     // the spinner. Search floats along the bottom (60a7e7e2).
                     // 8 under the bar, as herdr's list (AgentListPage), so the
                     // switch stays put flipping between the two (Discord: Alex).
-                    Spacer(Modifier.height(if (sidebar) 5.5.dp else 8.dp))
-                    if (sidebar) ComputerRow(app, Modifier.padding(horizontal = gutter))
+                    if (fold?.raised != true) Spacer(Modifier.height(if (sidebar) 5.5.dp else 8.dp))
+                    if (sidebar) ComputerRow(app, Modifier.padding(horizontal = if (fold != null) ChatHome.margin else gutter))
                     if (!sidebar) {
                         // A phone, as the desktop sidebar (Discord: Alex): Alma | herdr |
                         // Remote Desktop; the layout went to the foot.
@@ -1092,7 +1096,8 @@ fun ThreadsView(app: AppModel) {
                         done = { Haptics.selection(); picking = null },
                     )
                 } else if (sidebar) {
-                    ListSearchBar(query, { query = it }, path.ids.lastOrNull(), { searchFocused = it }, Modifier.align(Alignment.BottomCenter),
+                    ListSearchBar(query, { query = it }, path.ids.lastOrNull(), { searchFocused = it },
+                        Modifier.align(Alignment.BottomCenter).then(if (fold != null) Modifier.footFade(Theme.Surface.grouped) else Modifier),
                         focusPending = searchFocusPending, onFocusTaken = { searchFocusPending = false })
                 } else if (phoneSide == SidebarSide.Alma) {
                     // The rows go out under the buttons, rather than run on
@@ -1128,7 +1133,14 @@ fun ThreadsView(app: AppModel) {
                 // A sidebar narrower than its two glass groups side by side (a
                 // foldable's inner screen: the list is 40% of ~650dp) packs the
                 // groups' glyphs tighter, or the two groups overlap.
-                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                if (fold?.raised == true) fold.rail.StandTools(leading = { FoldGear(app, menu = path.ids.isNotEmpty()) }) {
+                    Box {
+                        NavGroupIcon("square.and.pencil", enabled = app.status.isOnline, contentDescription = "New Chat",
+                            onLongClick = { Haptics.impact(Haptics.Impact.Medium); newMenu = true }) { newChat(null) }
+                        newChatMenu(false)
+                    }
+                }
+                else BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val tight = sidebar && maxWidth < 312.dp
                 NavBar(
                     // A sidebar's bar has no room for the title beside its buttons.
@@ -1148,7 +1160,10 @@ fun ThreadsView(app: AppModel) {
                         // Beside a page the list offers to step aside (iOS's
                         // sidebarToggle); its bar is the only place it can.
                         SidebarHideButton()
-                        if (sidebar) {
+                        if (fold?.layout == FoldLayout.Tall) FoldGear(app, menu = true, more = listOfNotNull(
+                            MenuItem("Control Computer", "display", enabled = app.status.isOnline) { desktop = ScreenLiveModel(app) }.takeIf { app.hasScreen() },
+                            MenuItem("Hide Sidebar", "sidebar.left") { foldList.hide() },
+                        )) else if (sidebar) {
                             // iOS: a 110pt capsule, the gear's centre 24.5pt in and the screen's 26.3pt from the end.
                             NavButtonGroup(spacing = if (tight) 0.dp else 8.4.dp) {
                                 NavGroupIcon("gearshape", contentDescription = "Settings", badge = updateDot, width = if (tight) 40.dp else 49.dp) { app.settingsOpen = true }
@@ -1177,7 +1192,7 @@ fun ThreadsView(app: AppModel) {
                         if (sidebar) {
                             // iOS: 104pt with both buttons, glyphs 56pt apart (equal-size shots).
                             NavButtonGroup(spacing = if (tight) 0.dp else 8.dp) {
-                                if (herdrShown) {
+                                if (herdrShown && fold?.tabs != true) {
                                     ToolbarButton(width = if (tight) 40.dp else 48.dp, contentDescription = "Agents", onClick = openAgents) { tint -> agentsMark(tint) }
                                 }
                                 Box {
@@ -1217,7 +1232,8 @@ fun ThreadsView(app: AppModel) {
         else ChatView(app, app.threadModel(id))
     }
 
-    if (wide) SplitHome(app, path, listColumn, page, putAway = listPutAway, onPutAway = ::putAwayList) else NavStack(path, root = if (personalHome) ({
+    if (openFold) FoldHome(app, path, foldList, alma = !herdrOnly, herdr = herdrShown, openScreen = { Haptics.selection(); desktop = ScreenLiveModel(app) }, listColumn, page)
+    else if (wide) SplitHome(app, path, listColumn, page, putAway = listPutAway, onPutAway = ::putAwayList) else NavStack(path, root = if (personalHome) ({
         // Leaving her chat lets go of its keyboard: left up, it covered the
         // list's foot, Settings with it (Discord: ian).
         val homeFocus = androidx.compose.ui.platform.LocalFocusManager.current
@@ -1312,7 +1328,7 @@ private fun PaletteLayer(app: AppModel, shown: Boolean, close: () -> Unit, newCh
 /** Isolated leaf composable for the herdr blocked badge so [ThreadsView] does
  *  not recompose on every `/ws/herdr` snapshot tick. */
 @Composable
-private fun HerdrBlockedDot(app: AppModel, modifier: Modifier = Modifier) {
+internal fun HerdrBlockedDot(app: AppModel, modifier: Modifier = Modifier) {
     if (app.anyAgentBlocked) {
         Box(modifier.size(7.dp).clip(CircleShape).background(Theme.Status.waiting))
     }
@@ -1801,11 +1817,11 @@ private fun Panel(
 /** The row open beside the list, highlighted in it (null on a phone). */
 internal val LocalSidebarSelection = staticCompositionLocalOf<String?> { null }
 /** The list stands in an iPad-style sidebar panel. */
-private val LocalInSidebar = staticCompositionLocalOf { false }
+internal val LocalInSidebar = staticCompositionLocalOf { false }
 
 /** ContentUnavailableView: the empty page column. */
 @Composable
-private fun NothingOpen(title: String, symbol: String?, description: String) {
+internal fun NothingOpen(title: String, symbol: String?, description: String) {
     Box(Modifier.fillMaxSize().background(Theme.Surface.background), contentAlignment = Alignment.Center) {
         if (symbol != null) {
             ContentUnavailable(title, symbol, description)
@@ -1852,8 +1868,8 @@ private fun ListSearchBar(
         // The panel already stands clear of the system's bar: as far from its
         // foot as from its sides.
         modifier.fillMaxWidth()
-            .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.ime)
-            .padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 16.dp),
+            .windowInsetsPadding(if (LocalLevelFoot.current) WindowInsets.ime.union(iosBottomInsets) else WindowInsets.ime)
+            .padding(horizontal = 16.dp).padding(top = 8.dp, bottom = if (LocalLevelFoot.current) 8.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SearchField(query, onChange, hidesKeyboard = true, onFocus = { focused = it; onFocus(it) }, modifier = Modifier.weight(1f), focusRequester = requester)

@@ -1082,6 +1082,9 @@ class AppModel private constructor(
         }
     }
 
+    /** Design mockups: the computer on screen by name, with no link to it. */
+    internal fun devSeedPairing(p: Pairing) { pairing = p }
+
     /** Design mockups: a stand-in computer beside the one on screen. */
     internal fun devUsePeer(p: Pairing, model: AgentsModel, online: Boolean = true) {
         devPeers = devPeers + p

@@ -108,4 +108,4 @@ fun Modifier.foldingRows(folds: SectionFolds, key: String): Modifier = this
  *  in covers them instead of mixing its text with theirs. */
 @Composable
 fun LazyItemScope.foldingSection(): Modifier =
-    Modifier.animateItem(placementSpec = SectionFolds.placement).background(Theme.Surface.background)
+    Modifier.animateItem(placementSpec = SectionFolds.placement).background(LocalSectionFill.current ?: Theme.Surface.background)

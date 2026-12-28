@@ -56,6 +56,16 @@
 - 원본 검색(2026-12-26): 맥 앱 항목과 같다.
 - 확인: 릴리스 APK를 만든 뒤 `unzip -p android-native/app/build/outputs/apk/release/app-release.apk 'classes*.dex' | grep -ac 'api.github.com/repos/yetone/alma-releases'`가 0을 출력한다.
 
+### 펼친 폴더블의 화면이 iPhone Duo와 같다
+
+- 목적: 갤럭시 Z 폴드처럼 접히는 기기를 펼치면 iOS 앱이 iPhone Duo에서 쓰는 배치로 보인다. 원본은 태블릿과 같은 두 칸 화면을 보여 준다. 태블릿, 일반 폰, 접은 화면은 원본 그대로다. 원본이 안드로이드 폴더블에 Duo의 배치를 넣으면 원본 코드로 바꾸고 이 항목을 지운다.
+- 규칙: 접히는 기기인지는 기종 이름이 아니라 힌지 각도 센서로 구분한다. 창이 세로로 길면 페이지가 화면 전체를 쓰고 목록이 그 위로 미끄러져 나온다. 가로로 길면 목록, 페이지, 단추 레일이 나란히 선다. 세로 힌지로 반쯤 접으면 목록과 페이지가 힌지 양쪽에 선다. 크기는 iPhone Duo에서 잰 값이다. 바꿀 때는 iOS의 `DuoHome.swift`와 `ThreadsView.swift`를 먼저 본다.
+- 위치: 포크의 코드는 `android-native/app/src/main/java/me/yetone/alma/` 아래의 새 파일에 있다. 배치 규칙과 크기는 `threads/FoldLayout.kt`, 화면은 `threads/FoldHome.kt`, 레일은 `design/PageRail.kt`, 홈의 레일 단추는 `personal/PersonalRail.kt`다. 원본 파일은 이 코드를 부르는 곳만 고쳤다. `threads/ThreadsView.kt`가 `SplitHome`보다 먼저 `FoldHome`을 고르고, `design/Ios.kt`의 `NavBar`가 단추를 레일로 보낸다. 나머지는 `timeout 10s grep -rnE 'LocalFoldList|LocalPageRail|LocalLevelFoot|LocalInRail|pageRail\(|halfPage\(' android-native/app/src/main`으로 찾는다.
+- 원본을 합친 뒤: 원본이 `SplitHome`이나 페이지의 상단 단추를 바꿨으면 `FoldHome`에도 필요한지 본다. 두 화면은 코드를 나누어 쓰지 않는다.
+- 원본 검색(2026-12-28): `yetone/alma`와 `yetone/alma-releases`에서 "fold", "foldable", "unfold", "unfolded", "z fold", "duo", "rail", "tablet", "flip", "hinge"를 찾았다. 폴드 7을 펼칠 때 목록이 겹친다는 이슈(alma-releases 864번)는 Discord로 옮겨져 닫혔고, 폴더블을 Duo처럼 배치하자는 이슈와 PR은 없었다.
+- 확인: `(cd android-native && ./gradlew :app:testDebugUnitTest --tests '*FoldLayoutTest*')`가 0으로 끝난다.
+- 눈으로 확인할 때: debug 빌드는 `adb shell am start -n as.kargn.alma/me.yetone.alma.app.AlmaActivity -e ALMA_DEV_SCREEN fold -e ALMA_DEV_FOLD_OPEN chat`으로 연결 없이 예시 화면을 연다. `chat` 대신 `list`, `agents`, `agent`, `home`을 쓸 수 있다. 에뮬레이터에는 힌지 기능 표시가 없으므로 `-e ALMA_DEV_DUO 1`을 더한다.
+
 ### 툴 모델은 최신 Luna나 최신 Haiku로 자동 선택된다
 
 - 목적: 툴 모델을 정하지 않아도 화면 기록 요약, 채팅 제목, 메모리 정리가 최신 소형 모델로 실행된다. 원본은 지난 세대 모델의 ID만 찾으므로, 프록시의 모델 목록에 그 ID가 없으면 툴 모델이 비고 이 작업들이 실행되지 않는다. 원본이 모델 목록에서 최신 소형 모델을 고르게 되면 원본 코드로 바꾸고 이 항목을 지운다.

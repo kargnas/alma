@@ -1937,7 +1937,7 @@ fun ComposerView(model: ThreadModel, placeholder: String? = null, more: () -> Li
                 ComposerModelButton(modelId, named?.first ?: L10n.tr("Model"), named?.second, { showModelPicker = true },
                     Modifier.layoutId(ComposerBarLayout.FLEXIBLE))
                 val usage = model.contextUsage
-                if (usage != null) ComposerContextRingIfMessages(model, usage)
+                if (usage != null && !me.yetone.alma.design.halfPage()) ComposerContextRingIfMessages(model, usage)
             }
 
             // An empty field offers the microphone where Send would be, as

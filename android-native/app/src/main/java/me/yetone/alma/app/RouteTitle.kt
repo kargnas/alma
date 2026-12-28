@@ -34,6 +34,8 @@ fun RouteTitle(
     /** The chat list's: the dot first and the name in grey, under faces and
      *  titles that are the page's heading (iOS ComputerLine). */
     quiet: Boolean = false,
+    /** Over the list itself rather than in its bar: larger. */
+    heading: Boolean = false,
 ) {
     val route: TunnelRoute? = app.shownRoute
     // A row of mark, title, chevron and route glyph, 5dp apart. Squeezed
@@ -47,11 +49,11 @@ fun RouteTitle(
             if (mark != null) {
                 androidx.compose.foundation.Image(
                     androidx.compose.ui.res.painterResource(mark), null,
-                    Modifier.layoutId("mark").padding(end = 1.dp).size(20.dp),
+                    Modifier.layoutId("mark").padding(end = if (heading) 5.dp else 1.dp).size(if (heading) 26.dp else 20.dp),
                     colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Theme.Text.primary),
                 )
             }
-            T(title, if (quiet) IosFont.callout else IosFont.headline, if (quiet) Theme.Text.secondary else Theme.Text.primary, Modifier.layoutId("title"), maxLines = 1)
+            T(title, if (quiet) IosFont.callout else if (heading) IosFont.title2.semibold else IosFont.headline, if (quiet) Theme.Text.secondary else Theme.Text.primary, Modifier.layoutId("title"), maxLines = 1)
             if (chevron) Sym("chevron.down", 9.dp, Sys.secondaryLabel, Modifier.layoutId("chevron"))
             AnimatedVisibility(route != null, Modifier.layoutId("route"), enter = fadeIn(Motion.snappy()), exit = fadeOut(Motion.snappy())) {
                 Sym(routeSymbol(route, app.shownRoad), 11.dp, Sys.secondaryLabel, Modifier.padding(start = 2.dp),

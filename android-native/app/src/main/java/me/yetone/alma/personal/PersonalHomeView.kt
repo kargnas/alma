@@ -290,7 +290,9 @@ fun PersonalHomeView(
     // like a messenger's: no bar, no band, no grey tint under them; rows
     // blur out progressively toward the screen's top edge (iOS's soft
     // scroll edge, as Muse does), while Alma and the switch stay sharp.
-    val headerHeight = if (app.settings.companion) PersonalHeaderHeight else PersonalHeaderHeightPlain
+    val railed = me.yetone.alma.design.pageRail() != null
+    val headerHeight = if (!app.settings.companion) (if (railed) 0.dp else PersonalHeaderHeightPlain)
+        else if (railed) PersonalBadgeSize + 4.dp else PersonalHeaderHeight
 
     /**
      * A Today row's tap: the message it was reported in, in the
@@ -443,6 +445,10 @@ internal fun PersonalHeader(
     setTab: (PersonalTab) -> Unit,
     columnButton: Boolean,
 ) {
+    val rail = me.yetone.alma.design.pageRail()
+    rail?.Stand(leading = {}) {
+        PersonalRailTools(app, tab, setTab, runs, onRuns, onBots, onMemory) { threadId?.let { PersonalThread.model(app, it).workspace.sheetRequested = true } }
+    }
     val scope = rememberCoroutineScope()
     val companion = app.settings.companion
     var lastPat by remember { mutableLongStateOf(0L) }
@@ -480,8 +486,8 @@ internal fun PersonalHeader(
         Modifier.fillMaxWidth().height(if (companion) PersonalHeaderHeight else PersonalHeaderHeightPlain)
             .padding(horizontal = Theme.Spacing.gutter).padding(top = 2.dp),
     ) {
-        // Level with her face.
-        Row(Modifier.fillMaxWidth().padding(top = if (companion) (PersonalBadgeSize - 44.dp) / 2 else 0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Level with her face. Beside an opened foldable's rail they are down there.
+        if (rail == null) Row(Modifier.fillMaxWidth().padding(top = if (companion) (PersonalBadgeSize - 44.dp) / 2 else 0.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (columnButton) {
                 val split = me.yetone.alma.design.LocalSplitSidebar.current
                 if (split != null && split.hidden) {
@@ -533,7 +539,7 @@ internal fun PersonalHeader(
             } else {
                 Spacer(Modifier.height(5.dp))
             }
-            PersonalTabSwitch(tab, setTab)
+            if (rail == null) PersonalTabSwitch(tab, setTab)
         }
     }
 }

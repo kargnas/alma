@@ -68,6 +68,10 @@ internal fun ChatLineView(line: ChatLine, clock: ListClock, a: RowActions, l: Li
     }
 }
 
+/** The fill of the row whose page is open beside the list. */
+private val openRowFill: androidx.compose.ui.graphics.Color
+    @Composable get() = if (LocalFoldList.current != null) Theme.Surface.composer else Sys.fill
+
 // MARK: A chat
 
 @Composable
@@ -84,7 +88,7 @@ private fun ChatLineRow(line: ChatLine.Chat, clock: ListClock, a: RowActions) {
         val open = LocalSidebarSelection.current == t.id
         Row(
             Modifier.fillMaxWidth()
-                .then(if (open) Modifier.padding(horizontal = 10.dp).clip(RoundedCornerShape(12.dp)).background(Sys.fill) else Modifier)
+                .then(if (open) Modifier.padding(horizontal = 10.dp).clip(RoundedCornerShape(12.dp)).background(openRowFill) else Modifier)
                 .then(if (picked == null) Modifier.beforeTap { a.app.ready(t.id) } else Modifier)
                 .pressableRow(onLongClick = menu) { if (picked != null) a.pick?.invoke(t.id) else a.open(t) }
                 .padding(start = if (open) start - 10.dp else start, end = if (open) ChatHome.margin - 10.dp else ChatHome.margin),
@@ -302,7 +306,7 @@ private fun FootLine(line: ChatLine.Foot, open: () -> Unit) {
     val spoken = line.count?.let { L10n.tr(if (it == 1) "1 chat" else "$it chats") }
     QuietLine(
         line.what.title,
-        (if (line.first) Modifier.padding(top = 18.dp) else Modifier).then(if (picked) Modifier.padding(horizontal = 10.dp).clip(RoundedCornerShape(12.dp)).background(Sys.fill) else Modifier)
+        (if (line.first) Modifier.padding(top = 18.dp) else Modifier).then(if (picked) Modifier.padding(horizontal = 10.dp).clip(RoundedCornerShape(12.dp)).background(openRowFill) else Modifier)
             .pressableRow(onClick = open)
             .semantics { if (spoken != null) stateDescription = spoken },
         number = line.count,

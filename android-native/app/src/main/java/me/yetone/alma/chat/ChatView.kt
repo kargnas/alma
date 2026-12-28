@@ -1114,7 +1114,7 @@ fun ChatView(
             // and the list both dropped 8dp in one step after the keyboard
             // had finished going down (Discord: fan). Read in layout only.
             val imeInsets = WindowInsets.ime
-            val canRest = devKeyboard == null && navBottom < 50.dp
+            val canRest = devKeyboard == null && navBottom < 50.dp && !me.yetone.alma.design.LocalLevelFoot.current
             val restPx: () -> Float = remember(density, canRest, navBottom) {
                 {
                     if (!canRest) 0f
@@ -1535,7 +1535,8 @@ fun ChatView(
                     Box {
                         // Amp's capsule: the name, and under it where the chat
                         // lives, what answers, and whether it is pinned.
-                        val maxW = if (paneWidth > 0) max(140f, paneWidth - 176f).dp else 240.dp
+                        val aside = if (me.yetone.alma.design.LocalPageRail.current == null) 176f else 48f
+                        val maxW = if (paneWidth > 0) max(140f, paneWidth - aside).dp else 240.dp
                         TitleCapsule(
                             titleBot?.name ?: ChatThread.displayTitle(model.title), maxW,
                             Modifier.pointerInput(Unit) {

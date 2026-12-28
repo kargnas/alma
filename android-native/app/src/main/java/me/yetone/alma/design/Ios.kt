@@ -662,15 +662,16 @@ fun NavCircleButton(symbol: String, contentDescription: String? = null, tint: Co
 /** A text toolbar button in a glass capsule ("Done", "Cancel"). */
 @Composable
 fun NavTextButton(text: String, prominent: Boolean = false, enabled: Boolean = true, weight: FontWeight? = null, onClick: () -> Unit) {
+    val rail = LocalInRail.current
     Box(
-        Modifier.height(44.dp)
+        (if (rail) Modifier.width(PageRail.buttonSize).heightIn(min = PageRail.buttonSize) else Modifier.height(44.dp))
             .then(if (prominent) Modifier.clip(CircleShape).background(if (enabled) Theme.accent else Sys.fill) else Modifier.floatingChrome(CircleShape))
             .pressable(enabled) { onClick() }
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = if (rail) 4.dp else 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         T(
-            text, IosFont.body.copy(fontWeight = weight ?: if (prominent) FontWeight.SemiBold else FontWeight.Medium),
+            text, (if (rail) IosFont.footnote else IosFont.body).copy(fontWeight = weight ?: if (prominent) FontWeight.SemiBold else FontWeight.Medium),
             when { !enabled -> Sys.tertiaryLabel; prominent -> Theme.Palette.primaryForeground; else -> Theme.Text.primary },
         )
     }

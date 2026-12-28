@@ -40,7 +40,7 @@ internal fun PersonalRailTools(
         RailTool("Workspace", "folder", action = onWorkspace),
     )
     val lead = if (LocalRailLead.current == null) 0 else 1
-    val shown = FoldMetrics.fitting(tools.size + lead, LocalRailRoom.current) - lead
+    val shown = (FoldMetrics.fitting(tools.size + lead, LocalRailRoom.current) - lead).coerceAtLeast(0)
     val waiting = app.bots.pendingProposals.isNotEmpty()
     val running = runs.tasks(app.agents).any { it.isActive }
     @Composable

@@ -67,4 +67,37 @@ class FoldLayoutTest {
         list.place(FoldLayout.Wide, "b")
         assertTrue(list.shown)
     }
+
+    @Test
+    fun pickingThePageAlreadyOpenPutsTheListAwayOnlyWhereItCoversIt() {
+        val list = FoldListState()
+        list.place(FoldLayout.Tall, "a")
+        list.show()
+        list.stepAside()
+        assertFalse(list.shown)
+        list.place(FoldLayout.Wide, "a")
+        list.stepAside()
+        assertTrue(list.shown)
+    }
+
+    @Test
+    fun aPageTakingItsOwnPendingOnesPlaceLeavesTheListAsItIs() {
+        val list = FoldListState()
+        list.place(FoldLayout.Tall, "pending")
+        list.show()
+        list.place(FoldLayout.Tall, "real", inPlaceOf = "pending")
+        assertTrue(list.shown)
+        list.place(FoldLayout.Tall, "other")
+        assertFalse(list.shown)
+    }
+
+    @Test
+    fun puttingTheListAwayLetsGoOfItsKeyboard() {
+        var let = 0
+        val list = FoldListState().apply { letGo = { let++ } }
+        list.hide()
+        assertEquals(1, let)
+        list.show()
+        assertEquals(1, let)
+    }
 }

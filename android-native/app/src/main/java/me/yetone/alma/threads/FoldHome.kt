@@ -90,29 +90,42 @@ internal class FoldListState {
      * On its side the list stands until it is put away. Upright it lies over
      * the page: it goes as a page opens, and is there while none is, since a
      * Galaxy Z Fold opens upright and would start on an empty page (a Duo
-     * opens on its side).
+     * opens on its side). [inPlaceOf]: the page [open] took the place of, the
+     * two being one to the reader (NavPath.handOver).
      */
-    fun place(layout: FoldLayout, open: String?) {
+    fun place(layout: FoldLayout, open: String?, inPlaceOf: String? = null) {
         val now = layout to open
         val before = placed
         if (now == before) return
         placed = now
-        if (layout == FoldLayout.Tall) shown = open == null
-        else if (before?.first != layout) shown = true
+        when {
+            layout != FoldLayout.Tall -> if (before?.first != layout) shown = true
+            before?.first == layout && inPlaceOf != null && inPlaceOf == before.second -> Unit
+            else -> shown = open == null
+        }
     }
 
+    /** Lets go of the list's keyboard, which would type into a search field gone from sight. */
+    var letGo: () -> Unit = {}
+
+    /** A device is being paired; kept here, or turning the phone, which moves the button it began at, took the page away. */
+    var addingDevice by mutableStateOf(false)
+
     fun show() { shown = true }
-    fun hide() { shown = false }
-    fun toggle() { Haptics.selection(); shown = !shown }
+    fun hide() { letGo(); shown = false }
+    fun toggle() { Haptics.selection(); if (shown) hide() else show() }
+
+    /** A page was picked, maybe the one already open: a list lying over it goes. */
+    fun stepAside() { if (placed?.first == FoldLayout.Tall) hide() }
 }
 
 /** What an opened foldable's list needs to know for its own bar. */
 @Stable
-internal class FoldList(val layout: FoldLayout, val state: FoldListState, val rail: PageRail) {
+internal class FoldList(val layout: FoldLayout, val rail: PageRail, private val sides: Boolean) {
     /** No bar over the list: its buttons are down the page's rail. */
     val raised: Boolean get() = layout == FoldLayout.Wide
-    /** The tabs are on the rail, so the lists leave out their buttons to each other. */
-    val tabs: Boolean get() = layout.railed
+    /** Alma's and herdr's tabs are both on the rail, so their lists leave out the buttons to each other. */
+    val tabs: Boolean get() = layout.railed && sides
 }
 
 internal val LocalFoldList = compositionLocalOf<FoldList?> { null }
@@ -138,6 +151,7 @@ internal fun FoldHome(
     val rail = remember(view) { PageRail(view) }
     val still = LocalReduceMotion.current
     var originX by remember { mutableFloatStateOf(0f) }
+    if (state.addingDevice) AddDeviceSheet(app) { state.addingDevice = false }
 
     BoxWithConstraints(
         Modifier.fillMaxSize().clipToBounds().background(Theme.Surface.background)
@@ -147,7 +161,7 @@ internal fun FoldHome(
         val crease = fold?.takeIf { it.book }?.let { with(density) { (it.bounds.left - originX).toDp() to it.bounds.width.toDp() } }
             ?.takeIf { (left, _) -> left > 200.dp && left < window - 200.dp }
         val layout = FoldLayout.of(window, maxHeight, book = crease != null)
-        state.place(layout, open)
+        state.place(layout, open, path.handOver?.takeIf { it.to == open }?.from)
         val shown = state.shown || layout == FoldLayout.Book
         val railWidth = FoldMetrics.railWidth(layout)
         val listWidth = crease?.first ?: FoldMetrics.listWidth(window)
@@ -160,6 +174,7 @@ internal fun FoldHome(
 
         BackHandler(enabled = inAgents && path.ids.size == 1) { path.set(emptyList()) }
         val focus = LocalFocusManager.current
+        SideEffect { state.letGo = { focus.clearFocus() } }
         val showList = { focus.clearFocus(); state.show() }
         // As a Duo's swipe from the left edge, which here is the system's back.
         BackHandler(enabled = layout == FoldLayout.Tall && open != null && !deep && !shown) { showList() }
@@ -190,7 +205,7 @@ internal fun FoldHome(
                     LocalSplitSidebar provides null,
                 ) {
                     if (open != null) FoldPage(path, open, keep, if (layout == FoldLayout.Tall) showList else null, page)
-                    else FoldEmptyPage(app, inAgents, layout, if (layout == FoldLayout.Tall && !shown) showList else null, openScreen)
+                    else FoldEmptyPage(app, state, inAgents, layout, if (layout == FoldLayout.Tall && !shown) showList else null, openScreen)
                 }
             }
 
@@ -241,14 +256,16 @@ internal fun FoldHome(
                         glide.place(0, this)
                     }
                     .clipToBounds().background(Theme.Surface.grouped)
+                    // Or a touch between its buttons went through to the scrim, and put it away.
+                    .pointerInput(Unit) {}
                     .then(if (layout != FoldLayout.Wide) Modifier else Modifier.drawWithContent {
                         drawContent()
                         drawRect(edge, topLeft = androidx.compose.ui.geometry.Offset(size.width - 1f, 0f), size = androidx.compose.ui.geometry.Size(1f, size.height))
                     })
                     .then(if (shown) Modifier else Modifier.clearAndSetSemantics {}),
             ) {
-                CompositionLocalProvider(LocalFoldList provides remember(layout, state, rail) { FoldList(layout, state, rail) }) {
-                    FoldLists(app, path, inAgents, open, slides = layout == FoldLayout.Tall && !still, list)
+                CompositionLocalProvider(LocalFoldList provides remember(layout, rail, alma, herdr) { FoldList(layout, rail, sides = alma && herdr) }) {
+                    FoldLists(app, path, state, inAgents, open, slides = layout == FoldLayout.Tall && !still, list)
                 }
             }
         }
@@ -279,7 +296,7 @@ private fun FoldPage(path: NavPath, open: String, keep: Int, showList: (() -> Un
 
 /** The list column: the chats, or herdr's agents. Upright, with no tabs to switch by, one slides out for the other. */
 @Composable
-private fun FoldLists(app: AppModel, path: NavPath, inAgents: Boolean, open: String?, slides: Boolean, list: @Composable () -> Unit) {
+private fun FoldLists(app: AppModel, path: NavPath, state: FoldListState, inAgents: Boolean, open: String?, slides: Boolean, list: @Composable () -> Unit) {
     val kept = rememberSaveableStateHolder()
     AnimatedContent(
         inAgents,
@@ -293,7 +310,9 @@ private fun FoldLists(app: AppModel, path: NavPath, inAgents: Boolean, open: Str
         label = "fold-side",
     ) { agents ->
         val nav = remember(path, agents) {
-            if (agents) SidebarPath(path, listOf(AgentRoute.HOME)) { path.set(emptyList()) } else SidebarPath(path, emptyList()) {}
+            object : SidebarPath(path, if (agents) listOf(AgentRoute.HOME) else emptyList(), { if (agents) path.set(emptyList()) }) {
+                override fun push(id: String) { state.stepAside(); super.push(id) }
+            }
         }
         kept.SaveableStateProvider(agents) {
             CompositionLocalProvider(LocalNav provides nav) {
@@ -313,7 +332,7 @@ internal fun Modifier.footFade(page: Color): Modifier = drawBehind {
 
 /** Nothing open: where to pick from, and the computers. Upright, while the list is away, its tools too, which are nowhere else then. */
 @Composable
-private fun FoldEmptyPage(app: AppModel, inAgents: Boolean, layout: FoldLayout, showList: (() -> Unit)?, openScreen: () -> Unit) {
+private fun FoldEmptyPage(app: AppModel, state: FoldListState, inAgents: Boolean, layout: FoldLayout, showList: (() -> Unit)?, openScreen: () -> Unit) {
     if (inAgents) NothingOpen("No agent open", null, "Pick a chat on the left.")
     else NothingOpen("No chat open", "bubble.left.and.text.bubble.right", "Pick a chat, or start a new one.")
     CompositionLocalProvider(LocalPageRail provides null) {
@@ -322,7 +341,7 @@ private fun FoldEmptyPage(app: AppModel, inAgents: Boolean, layout: FoldLayout, 
             leading = { if (showList != null) NavCircleButton("sidebar.left", "Show Sidebar") { Haptics.selection(); showList() } },
             trailing = {
                 if (!inAgents && (layout == FoldLayout.Wide || showList != null)) {
-                    FoldDevices(app)
+                    FoldDevices(app, state)
                     if (showList != null) NavButtonGroup {
                         if (app.hasScreen()) NavGroupIcon("display", enabled = app.status.isOnline, contentDescription = "Control Computer", onClick = openScreen)
                         NavGroupIcon("gearshape", contentDescription = "Settings", badge = updateDot(app)) { app.settingsOpen = true }
@@ -335,9 +354,8 @@ private fun FoldEmptyPage(app: AppModel, inAgents: Boolean, layout: FoldLayout, 
 
 /** The computer by name, and a menu of the others. */
 @Composable
-private fun FoldDevices(app: AppModel) {
+private fun FoldDevices(app: AppModel, state: FoldListState) {
     var open by remember { mutableStateOf(false) }
-    var adding by remember { mutableStateOf(false) }
     Box {
         Row(
             Modifier.height(44.dp).widthIn(max = 200.dp).floatingChrome(CircleShape).pressable { Haptics.selection(); open = true }.padding(horizontal = 16.dp),
@@ -346,9 +364,8 @@ private fun FoldDevices(app: AppModel) {
             T(app.pairing?.title ?: L10n.tr("Devices"), IosFont.body, Theme.Text.primary, Modifier.weight(1f, fill = false), maxLines = 1)
             Sym("chevron.down", 11.dp, Theme.Text.primary)
         }
-        IosMenu(open, { open = false }, computerMenuItems(app) { adding = true }, alignment = Alignment.TopEnd)
+        IosMenu(open, { open = false }, computerMenuItems(app) { state.addingDevice = true }, alignment = Alignment.TopEnd)
     }
-    if (adding) AddDeviceSheet(app) { adding = false }
 }
 
 /** The computer has an Alma update: a dot on Settings, where it is. */
@@ -358,9 +375,8 @@ internal fun updateDot(app: AppModel): Color? =
 
 /** The gear of an opened foldable's list: down the rail over a page, or in the bar of a list lying over the page, a menu with what else has no room there. */
 @Composable
-internal fun FoldGear(app: AppModel, menu: Boolean, more: List<MenuItem> = emptyList()) {
+internal fun FoldGear(app: AppModel, state: FoldListState, menu: Boolean, more: List<MenuItem> = emptyList()) {
     var open by remember { mutableStateOf(false) }
-    var adding by remember { mutableStateOf(false) }
     Box {
         NavCircleButton("gearshape", "Settings", badge = updateDot(app)) {
             Haptics.selection()
@@ -370,12 +386,11 @@ internal fun FoldGear(app: AppModel, menu: Boolean, more: List<MenuItem> = empty
             open, { open = false },
             listOf(
                 MenuItem("Settings", "gearshape") { app.settingsOpen = true },
-                MenuItem(app.pairing?.title ?: L10n.tr("Devices"), "desktopcomputer", children = computerMenuItems(app) { adding = true }),
+                MenuItem(app.pairing?.title ?: L10n.tr("Devices"), "desktopcomputer", children = computerMenuItems(app) { state.addingDevice = true }),
             ) + more,
             alignment = if (LocalInRail.current) Alignment.TopEnd else Alignment.TopStart,
         )
     }
-    if (adding) AddDeviceSheet(app) { adding = false }
 }
 
 @Composable

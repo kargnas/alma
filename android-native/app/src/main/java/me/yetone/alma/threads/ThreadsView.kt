@@ -285,6 +285,7 @@ fun ThreadsView(app: AppModel) {
         val push = app.requestedPush
         app.requestedPush = false
         app.settingsOpen = false
+        if (id != AgentRoute.HOME) foldList.stepAside()
         // Already open (the reply's notification, tapped after waiting on
         // the chat with the phone locked): stay where it is, the way back
         // with it. Made the one page over home, Back skipped the list.
@@ -666,7 +667,7 @@ fun ThreadsView(app: AppModel) {
         RowActions(
             app = app,
             // Beside the list a pick opens that page alone, like iOS's sidebar selection.
-            open = { if (wide) path.set(listOf(it.id)) else path.push(it.id) },
+            open = { foldList.stepAside(); if (wide) path.set(listOf(it.id)) else path.push(it.id) },
             rename = { rename = RenameDraft.begin(it.id, it.title) },
             copyReference = ::copyReference,
             gtdLayout = gtdLayout,
@@ -685,7 +686,7 @@ fun ThreadsView(app: AppModel) {
     val hubScope = rememberCoroutineScope()
     val hubActions = remember(app, wide, personalId) {
         fun request(id: String) { app.requestedThreadId = id }
-        fun open(id: String) { if (wide) path.set(listOf(id)) else if (path.ids.lastOrNull() != id) path.push(id) }
+        fun open(id: String) { foldList.stepAside(); if (wide) path.set(listOf(id)) else if (path.ids.lastOrNull() != id) path.push(id) }
         fun attempt(work: suspend () -> String) {
             hubScope.launch {
                 try { request(work()) }
@@ -823,6 +824,7 @@ fun ThreadsView(app: AppModel) {
             groupMenu = { menuNow.value(it) },
             foot = { what ->
                 val route = what.route
+                if (route != null) foldList.stepAside()
                 when {
                     route == null -> creatingProject = true
                     wide -> path.set(listOf(route))
@@ -1133,7 +1135,7 @@ fun ThreadsView(app: AppModel) {
                 // A sidebar narrower than its two glass groups side by side (a
                 // foldable's inner screen: the list is 40% of ~650dp) packs the
                 // groups' glyphs tighter, or the two groups overlap.
-                if (fold?.raised == true) fold.rail.StandTools(leading = { FoldGear(app, menu = path.ids.isNotEmpty()) }) {
+                if (fold?.raised == true) fold.rail.StandTools(leading = { FoldGear(app, foldList, menu = path.ids.isNotEmpty()) }) {
                     Box {
                         NavGroupIcon("square.and.pencil", enabled = app.status.isOnline, contentDescription = "New Chat",
                             onLongClick = { Haptics.impact(Haptics.Impact.Medium); newMenu = true }) { newChat(null) }
@@ -1160,7 +1162,7 @@ fun ThreadsView(app: AppModel) {
                         // Beside a page the list offers to step aside (iOS's
                         // sidebarToggle); its bar is the only place it can.
                         SidebarHideButton()
-                        if (fold?.layout == FoldLayout.Tall) FoldGear(app, menu = true, more = listOfNotNull(
+                        if (fold?.layout == FoldLayout.Tall) FoldGear(app, foldList, menu = true, more = listOfNotNull(
                             MenuItem("Control Computer", "display", enabled = app.status.isOnline) { desktop = ScreenLiveModel(app) }.takeIf { app.hasScreen() },
                             MenuItem("Hide Sidebar", "sidebar.left") { foldList.hide() },
                         )) else if (sidebar) {

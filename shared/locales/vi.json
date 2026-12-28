@@ -2670,7 +2670,7 @@
             },
             "settleThread": {
                 "label": "Đánh dấu xong và tiếp theo",
-                "description": "Đánh dấu cuộc trò chuyện đang mở là Xong và mở cuộc tiếp theo; nhấn lại trên cuộc đã Xong sẽ đưa về như cũ"
+                "description": "Đánh dấu cuộc trò chuyện đang mở (kể cả trò chuyện với agent) là Xong và mở cuộc tiếp theo; nhấn lại trên cuộc đã Xong sẽ đưa về như cũ"
             },
             "archiveConversation": {
                 "label": "Lưu trữ cuộc trò chuyện",
@@ -7654,6 +7654,13 @@
             "backToList": "Quay lại danh sách",
             "moved": "Đã chuyển vào Để sau · {{when}}",
             "changeFailed": "Không thể cập nhật mục Để sau: {{error}}"
+        },
+        "done": {
+            "menu": "Đánh dấu xong",
+            "section": "Xong",
+            "back": "Đã quay lại danh sách",
+            "busy": "Cuộc trò chuyện này chưa xong",
+            "changeFailed": "Không thể cập nhật mục Xong: {{error}}"
         },
         "widget": {
             "thisComputer": "máy tính này",

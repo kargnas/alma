@@ -2693,7 +2693,7 @@
             },
             "settleThread": {
                 "label": "Mark Done and Next",
-                "description": "Mark the open thread Done and open the next one; again on a Done thread puts it back"
+                "description": "Mark the open conversation Done, an agent chat too, and open the next one; again on a Done one puts it back"
             },
             "archiveConversation": {
                 "label": "Archive Conversation",
@@ -7739,6 +7739,13 @@
             "backToList": "Back to list",
             "moved": "Moved to Later · {{when}}",
             "changeFailed": "Couldn't update Later: {{error}}"
+        },
+        "done": {
+            "menu": "Done",
+            "section": "Done",
+            "back": "Back in the list",
+            "busy": "This chat isn't finished yet",
+            "changeFailed": "Couldn't update Done: {{error}}"
         },
         "widget": {
             "thisComputer": "this computer",

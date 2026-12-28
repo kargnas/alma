@@ -1852,13 +1852,13 @@ struct ThreadsView: View {
                 .padding(.bottom, 8)
             }
             if let toast {
-                UndoToast(text: toast.text) {
+                UndoToast(text: toast.text, undo: toast.undo.map { undo in {
                     Haptics.selection()
                     withAnimation(Motion.snappy) {
-                        toast.undo()
+                        undo()
                         self.toast = nil
                     }
-                }
+                } })
                 .id(toast.id)
                 .padding(.bottom, 8)
             }

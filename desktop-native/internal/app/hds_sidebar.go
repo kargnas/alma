@@ -1186,8 +1186,9 @@ func (a *App) hdsList(c *ui.Context, p *theme.Palette, sel hdsSel) {
 	// their own collapsible "Snoozed" shelf, and Later chats (hds_later.go) move
 	// into the bottom collapsible "Later" section, out of Pinned / Needs you /
 	// Working / Settled / Workspaces.
+	// What the user is done with (hds_done.go) goes under even that.
 	laterMap := a.hdsLaterTabs(hostKey)
-	split := s.lists.split.ofWithLater(list, laterMap, nowMs) // hds_listmemo.go
+	split := s.lists.split.ofPutAway(list, laterMap, sel.State.DoneTabs, nowMs) // hds_listmemo.go
 	if split.until < 1<<63-1 {
 		d := time.Duration(split.until-nowMs)*time.Millisecond + 25*time.Millisecond
 		if d < 25*time.Millisecond {
@@ -1198,7 +1199,7 @@ func (a *App) hdsList(c *ui.Context, p *theme.Palette, sel hdsSel) {
 		}
 		c.After(d)
 	}
-	snoozed, laterRows, list := split.snoozed, split.laterRows, split.rest
+	snoozed, laterRows, doneRows, list := split.snoozed, split.laterRows, split.doneRows, split.rest
 	urgent, needs := split.urgent, split.needs
 	// Pinned chats (hds_pinned.go) sit in their own section, out of the lists below.
 	// One waiting on you is under Needs you as well.
@@ -1211,6 +1212,7 @@ func (a *App) hdsList(c *ui.Context, p *theme.Palette, sel hdsSel) {
 	shown := list
 	if s.unreadOnly {
 		pinned, snoozed, laterRows = hdsUnreadOf(pinned, activeTab), hdsUnreadOf(snoozed, activeTab), hdsUnreadOf(laterRows, activeTab)
+		doneRows = hdsUnreadOf(doneRows, activeTab)
 		shown = s.lists.shown.of(list, activeTab)
 	}
 
@@ -1237,21 +1239,28 @@ func (a *App) hdsList(c *ui.Context, p *theme.Palette, sel hdsSel) {
 	if len(urgent) > 0 {
 		a.hdsNeedsYou(c, p, sel, needs, activeTab, nowMs)
 	}
+	// Put away, last under everything.
+	away := func() {
+		if len(laterRows) > 0 {
+			a.hdsLaterSection(c, p, sel, laterRows, laterMap, project == nil, activeTab, nowMs)
+		}
+		if len(doneRows) > 0 {
+			a.hdsDoneSection(c, p, sel, doneRows, project == nil, activeTab, nowMs)
+		}
+	}
 	switch {
-	case s.unreadOnly && len(shown) == 0 && len(snoozed) == 0 && len(laterRows) == 0:
+	case s.unreadOnly && len(shown) == 0 && len(snoozed) == 0 && len(laterRows) == 0 && len(doneRows) == 0:
 		hdsPlaceholder(c, p, i18n.T("herdr.sidebar.allRead", "All caught up"), "", false, func() {
 			if g4Btn(c, p, g4B{v: g4Ghost, sm: true, label: i18n.T("herdr.sidebar.showAll", "Show all"), fg: p.Foreground.Alpha(0.6)}).Margin(6.5, 0, 0, 0).Clicked() {
 				s.unreadOnly = false
 			}
 		})
 		return
-	case len(list) == 0 && (len(pinned) > 0 || len(snoozed) > 0 || len(laterRows) > 0):
+	case len(list) == 0 && (len(pinned) > 0 || len(snoozed) > 0 || len(laterRows) > 0 || len(doneRows) > 0):
 		if len(snoozed) > 0 {
 			a.hdsSnoozedSection(c, p, sel, snoozed, project == nil, activeTab, nowMs)
 		}
-		if len(laterRows) > 0 {
-			a.hdsLaterSection(c, p, sel, laterRows, laterMap, project == nil, activeTab, nowMs)
-		}
+		away()
 		return
 	case len(list) == 0 && (s.byWorkspace || tree) && project == nil && hdsAnyEmptySpace(snap):
 		// Every workspace's last tab is closed: their names are the list.
@@ -1269,15 +1278,11 @@ func (a *App) hdsList(c *ui.Context, p *theme.Palette, sel hdsSel) {
 		} else {
 			a.hdsSpaces(c, p, sel, project, shown, activeTab, false, nowMs)
 		}
-		if len(laterRows) > 0 {
-			a.hdsLaterSection(c, p, sel, laterRows, laterMap, project == nil, activeTab, nowMs)
-		}
+		away()
 		return
 	}
 	a.hdsAttention(c, p, sel, project, shown, urgent, snoozed, activeTab, nowMs)
-	if len(laterRows) > 0 {
-		a.hdsLaterSection(c, p, sel, laterRows, laterMap, project == nil, activeTab, nowMs)
-	}
+	away()
 }
 
 // hdsAnyEmptySpace is whether a workspace stayed with no tab in it.
@@ -1938,6 +1943,7 @@ func (a *App) hdsRowFoldable(c *ui.Context, p *theme.Palette, sel hdsSel, cv her
 	if showProject && space != "" {
 		tip = append(tip, space)
 	}
+	isDone := s.doneRows && hdsIsLead(cv)
 	laterUntil := int64(0)
 	if hdsIsLead(cv) && s.laterRowMap != nil {
 		if u := s.laterRowMap[cv.Tab.ID]; u > now {
@@ -2189,7 +2195,7 @@ func (a *App) hdsRowFoldable(c *ui.Context, p *theme.Palette, sel hdsSel, cv her
 		case status == herdr.StatusBlocked, status == herdr.StatusWorking, status == herdr.StatusDone:
 			acc = string(status)
 		}
-		if acc == "later" && hov && !inSplit && s.drag == nil && sel.Host != nil {
+		if (acc == "later" || isDone && acc == "time") && hov && !inSplit && s.drag == nil && sel.Host != nil {
 			dimEl(line(ui.Row(c.Key("lt-acts")).Shrink(0).AlignItems(ui.Center).Justify(ui.End).MinWidth(a.hds.accW))).Children(func() {
 				lbl := i18n.T("herdr.later.backToList", "Back to list")
 				ub := ui.ButtonBase(c.Key("lt-back")).Size(22, 22).Radius(radiusMd).AlignItems(ui.Center).Justify(ui.Center).Shrink(0).Label(lbl).Tooltip(lbl)
@@ -2201,12 +2207,16 @@ func (a *App) hdsRowFoldable(c *ui.Context, p *theme.Palette, sel hdsSel, cv her
 				ub.Children(func() { ui.Icon(c, luUndo2).Size(12.5, 12.5).TextColor(uCol) })
 				if ub.Clicked() {
 					actClicked = true
-					a.hdsSetLater(sel, cv.Tab.ID, 0)
+					if isDone {
+						a.hdsSetDone(sel, cv.Tab.ID, false)
+					} else {
+						a.hdsSetLater(sel, cv.Tab.ID, 0)
+					}
 				}
 			})
 			return
 		}
-		if a.hdsRowActsShown(sel, cv, hov, inSplit, acc) {
+		if a.hdsRowActsShown(sel, cv, hov || a.hdsLaterMenuOf(cv), inSplit, acc) {
 			dimEl(line(ui.Row(c.Key("acts")).Shrink(0).AlignItems(ui.Center).Justify(ui.End).MinWidth(a.hds.accW))).Children(func() {
 				if a.hdsRowActions(c, p, sel, cv) { // hds_rowactions.go
 					actClicked = true
@@ -2303,11 +2313,12 @@ func (a *App) hdsRowFoldable(c *ui.Context, p *theme.Palette, sel hdsSel, cv her
 // (shared by regular rows and Snoozed shelf rows so neither drifts).
 func (a *App) hdsTabCtxMenu(sel hdsSel, cv herdr.Conversation, fold *hdsRowFold, x, y float32, now int64) *hdsCtxMenu {
 	t := cv.Tab
-	m := &hdsCtxMenu{tab: &t, host: hdsHostID(sel), x: x, y: y, muted: sel.State.MutedTabs[t.ID], canMu: sel.State.MutedTabs != nil}
+	m := &hdsCtxMenu{tab: &t, x: x, y: y, muted: sel.State.MutedTabs[t.ID], canMu: sel.State.MutedTabs != nil}
 	if fold != nil && fold.trailing {
 		m.parentFold = fold
 	}
 	if sel.Host != nil {
+		m.host = sel.Host.ID
 		m.pinned = a.hdsIsPinned(sel.Host.ID, t.ID)
 		if cv.Pane.AgentStatus == herdr.StatusDone && !a.hdsIsOpenPane(sel.Host.ID, cv.Pane.ID) {
 			m.pane, m.unread = cv.Pane.ID, cv.Unread
@@ -2342,6 +2353,9 @@ func (a *App) hdsTabCtxMenu(sel hdsSel, cv herdr.Conversation, fold *hdsRowFold,
 			m.laterTabID = t.ID
 			if u, ok := a.hdsTabLaterUntil(sel.Host.ID, t.ID, now); ok {
 				m.laterUntil = u
+			}
+			if m.isDone = sel.State.DoneTabs[t.ID] > 0; m.isDone || hdsCanDone(sel, cv) {
+				m.doneTabID = t.ID
 			}
 		}
 	}
@@ -2458,7 +2472,12 @@ func (a *App) hdsCtxMenuView(c *ui.Context, p *theme.Palette, sel hdsSel) {
 	}
 	m := s.ctxShown
 	sel = a.hdsOnHost(sel, m.host)
-	const w = 169
+	s.askHost = m.host
+	defer func() { s.askHost = "" }()
+	w := float32(169)
+	if m.laterOnly {
+		w = hdsLaterMenuW
+	}
 	ui.Overlay(c, func() {
 		panel := ctxMenuPanel(c, "hds-ctx", p, w)
 		x, y, dx := mrCtxPosC(c, m.x, m.y, w, panel.LayoutBounds().H) // mr_ctxmenu.go: Radix flip
@@ -2469,6 +2488,10 @@ func (a *App) hdsCtxMenuView(c *ui.Context, p *theme.Palette, sel hdsSel) {
 		panel.Children(func() {
 			if m.group != nil {
 				a.hdsGroupCtxMenuItems(c, p, sel, m, open)
+				return
+			}
+			if m.laterOnly {
+				a.hdsLaterItems(c, p, sel, m.laterTabID, open)
 				return
 			}
 			renameL, closeL := i18n.T("herdr.menu.renameTab", "Rename tab…"), i18n.T("herdr.menu.closeTab", "Close tab…")
@@ -2485,9 +2508,9 @@ func (a *App) hdsCtxMenuView(c *ui.Context, p *theme.Palette, sel hdsSel) {
 			}
 			pend := func(kind string) *hdsPending {
 				if m.ws != nil {
-					return &hdsPending{kind: kind + "Workspace", ws: *m.ws, host: m.host}
+					return &hdsPending{kind: kind + "Workspace", ws: *m.ws}
 				}
-				return &hdsPending{kind: kind + "Tab", tab: *m.tab, host: m.host}
+				return &hdsPending{kind: kind + "Tab", tab: *m.tab}
 			}
 			a.hdsSplitMenuItems(c, p, sel, m, open) // hdc_split.go
 			if m.ws != nil && sel.Host != nil {
@@ -2583,6 +2606,16 @@ func (a *App) hdsCtxMenuView(c *ui.Context, p *theme.Palette, sel hdsSel) {
 					subAt = lb.Bounds()
 				}
 			}
+			if m.doneTabID != "" && sel.Host != nil {
+				icon, label := sbICircleCheck, hdsDoneLabel()
+				if m.isDone {
+					icon, label = luUndo2, i18n.T("herdr.later.backToList", "Back to list")
+				}
+				if sbMenuItem(c, p, "done", icon, p.Foreground, label, p.Foreground, nil).Clicked() && open {
+					s.ctxMenu, s.ctxSubOpen = nil, ""
+					a.hdsSetDone(sel, m.doneTabID, !m.isDone)
+				}
+			}
 			if m.handoff != "" {
 				if sbMenuItem(c, p, "handoff", leadIcForward, p.Foreground, i18n.T("lead.handoff.menu", "Hand off…"), p.Foreground, nil).Clicked() && open {
 					s.ctxMenu = nil
@@ -2657,13 +2690,13 @@ func (a *App) hdsCtxMenuView(c *ui.Context, p *theme.Palette, sel hdsSel) {
 			if m.del != nil && m.tab != nil && sel.Host != nil {
 				if sbMenuItem(c, p, "delete", luTrash2, p.Destructive, i18n.T("herdr.menu.delete", "Delete…"), p.Destructive, nil).Clicked() && open {
 					s.ctxMenu = nil
-					a.hdsAsk(&hdsPending{kind: "deleteChat", tab: *m.tab, pane: *m.del, host: m.host})
+					a.hdsAsk(&hdsPending{kind: "deleteChat", tab: *m.tab, pane: *m.del})
 				}
 			}
 			if m.ws != nil && m.ws.WorktreeOf != "" {
 				if sbMenuItem(c, p, "remove-worktree", luTrash2, p.Destructive, i18n.T("herdr.menu.removeWorktree", "Remove worktree…"), p.Destructive, nil).Clicked() && open {
 					s.ctxMenu = nil
-					a.hdsAsk(&hdsPending{kind: "closeWorktree", ws: *m.ws, host: m.host})
+					a.hdsAsk(&hdsPending{kind: "closeWorktree", ws: *m.ws})
 				}
 			}
 			if sbMenuItem(c, p, "close", hdsIX, p.Destructive, closeL, p.Destructive, nil).Margin(0).Clicked() && open {

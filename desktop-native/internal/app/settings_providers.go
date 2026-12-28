@@ -199,8 +199,10 @@ type provDef struct {
 const (
 	magpieGatewayBaseURL = "http://127.0.0.1:3425/v1"
 	magpieGatewayAPIKey  = "magpie-alma"
-	magpieDownloadURL    = "https://usemagpie.ai"
+	magpieDownloadURL    = "https://usemagpie.ai/?utm_source=alma&utm_medium=app&utm_campaign=providers&utm_content=get_magpie"
 )
+
+var provOpenExternal = openExternal
 
 // provPredefined is PREDEFINED_PROVIDERS, in order.
 var provPredefined = []provDef{

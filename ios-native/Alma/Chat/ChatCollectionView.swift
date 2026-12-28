@@ -299,6 +299,9 @@ final class ChatListCollectionView: UICollectionView {
     var onWidthWillChange: ((CGFloat, CGFloat) -> Void)?
     private var lastLaidOutWidth: CGFloat = 0
     private(set) var isLayingOut = false
+    /// UIKit's own part of the pass: rows made and measured, the page fitted
+    /// to their heights.
+    private var measuresRows = false
 
     override func layoutSubviews() {
         let outer = isLayingOut
@@ -312,8 +315,20 @@ final class ChatListCollectionView: UICollectionView {
         } else if w > 0, lastLaidOutWidth == 0 {
             lastLaidOutWidth = w
         }
+        let within = measuresRows
+        measuresRows = true
         super.layoutSubviews()
+        measuresRows = within
         onLayoutPass?()
+    }
+
+    /// Rows lower than they were taken to be leave the page beyond its end.
+    /// UIKit has it glide back, for 0.3 s and over a distance the pass has
+    /// already made up for: the page came to rest a message above its end,
+    /// and the glide was taken for a reader scrolling up, so it was no longer
+    /// kept there as its pictures came in (postmortem/742).
+    override func setContentOffset(_ contentOffset: CGPoint, animated: Bool) {
+        super.setContentOffset(contentOffset, animated: animated && !measuresRows)
     }
 
     /// Puts a page being opened at its end before any row is made: the layout

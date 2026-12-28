@@ -24,10 +24,10 @@ func botProposalAvatar(c *ui.Context, p *theme.Palette, prop *api.BotProposal, s
 // Dismiss.
 func (a *App) botProposalRows(c *ui.Context, p *theme.Palette, list []api.BotProposal) {
 	T := i18n.T
-	d6Divided(c, p, len(list), func(i int, first bool) {
+	for i := range list {
 		prop := &list[i]
 		row := ui.Row(c.Key("prop-"+prop.ID)).AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(10).Padding(8, 0)
-		if !first {
+		if i > 0 {
 			row.BorderWidth(1, 0, 0, 0).BorderColor(p.Border)
 		}
 		row.Children(func() {
@@ -47,7 +47,7 @@ func (a *App) botProposalRows(c *ui.Context, p *theme.Palette, list []api.BotPro
 				}
 			})
 		})
-	})
+	}
 }
 
 // botProposalCard is the bots proposed in this chat, above its composer.
@@ -63,7 +63,7 @@ func (a *App) botProposalCard(c *ui.Context, p *theme.Palette, ts *threadState) 
 	}
 	ui.Column(c.Key("bot-proposals")).Padding(0, 0, 10, 0).Children(func() {
 		ui.Column(c).Radius(mgCardRadius).Border(1, p.Border).Background(p.Card).Padding(12, 14, 6, 14).Children(func() {
-			d6H3(c, p, i18n.T("settings.bots.proposals", "Pending bot proposals"))
+			sH3(c, p, i18n.T("settings.bots.proposals", "Proposed bots"), 0)
 			ui.Scroll(c).MaxHeight(botProposalCardMaxH).Children(func() { a.botProposalRows(c, p, list) })
 		})
 	})
@@ -109,7 +109,7 @@ func (a *App) botsDecideProposal(proposalID, decision string) {
 			a.bots.deciding = false
 			a.botsChanged()
 			if err != nil {
-				a.showError(err.Error())
+				a.showError(d6ErrText(err))
 				return
 			}
 			a.bots.proposals = slices.DeleteFunc(slices.Clone(a.bots.proposals), func(prop api.BotProposal) bool { return prop.ID == proposalID })

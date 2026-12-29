@@ -125,6 +125,13 @@ jobs:
           ./internal/turnprompt ./internal/toolapproval
           ./internal/acphost ./internal/acpsession ./ai/acp
 
+      # The runner has Chrome, and Ubuntu's own rules about its sandbox.
+      - name: The server's browser, on a real Chrome
+        working-directory: server-go
+        env:
+          ALMA_TEST_BROWSER: '1'
+        run: go test -count=1 -timeout 5m ./internal/iabchrome ./internal/iabhost ./internal/chromelive
+
   desktop-native-fences:
     # Regression fences of the native desktop's chat list that a rewrite
     # keeps losing: the thread ledger (PM-011) and the sent bubble's

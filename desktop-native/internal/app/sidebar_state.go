@@ -613,6 +613,8 @@ type sbMeta struct {
 	snoozedUntil        time.Time
 	snoozeReason        string
 	BotDm               string         // the bot whose chat it is or was (bots_new_chat.go)
+	CronFor             string         // the conversation a routine's run belongs to (cron_postback.go)
+	CronFollowUp        bool           // a routine's run the person wrote in: listed (X: @bxgz233)
 	chatWindows         map[string]any // read only: chatview_gauge_chatwin.go
 }
 
@@ -649,6 +651,8 @@ func sbThreadMeta(t *api.Thread) sbMeta {
 		AutoSettleOff   bool            `json:"autoSettleOff"`
 		ThreadGroup     *sbThreadGroup  `json:"threadGroup"`
 		IsCron          any             `json:"isCron"`
+		CronFor         any             `json:"cronFor"`
+		CronFollowUp    any             `json:"cronFollowUp"`
 		ShowHiddenFiles bool            `json:"showHiddenFiles"`
 		TeamChannel     json.RawMessage `json:"teamChannel"`
 		BotLane         json.RawMessage `json:"botLane"`
@@ -673,6 +677,10 @@ func sbThreadMeta(t *api.Thread) sbMeta {
 	if b, ok := raw.IsCron.(bool); ok {
 		m.IsCron = b
 	}
+	if id, ok := raw.CronFor.(string); ok && m.IsCron {
+		m.CronFor = id
+	}
+	m.CronFollowUp = m.IsCron && raw.CronFollowUp == true
 	if err == nil {
 		switch v := raw.IsCron.(type) {
 		case nil:

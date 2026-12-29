@@ -273,6 +273,15 @@
             "unsupported": "{{model}} không có chế độ Fast"
         },
         "branchFailed": "Không thể tạo nhánh",
+        "postBack": {
+            "send": "Gửi tới “{{title}}”",
+            "sendPlain": "Gửi tới cuộc trò chuyện gốc",
+            "sent": "Đã gửi tới “{{title}}”",
+            "sentPlain": "Đã gửi tới cuộc trò chuyện gốc",
+            "busy": "Cuộc trò chuyện đang bận, hãy thử lại sau giây lát",
+            "gone": "Cuộc trò chuyện đã bị xóa",
+            "failed": "Không gửi được câu trả lời"
+        },
         "forkCommand": {
             "description": "Tách cuộc trò chuyện này thành cuộc trò chuyện mới từ tin nhắn mới nhất"
         },
@@ -1573,6 +1582,8 @@
             "acpProviderDesc": "Dùng nhà cung cấp ACP đã cấu hình như Codex CLI hoặc Gemini CLI.",
             "manageProviders": "Quản lý nhà cung cấp",
             "editor": "Mở không gian làm việc trong",
+            "editorChoose": "Chọn ứng dụng…",
+            "editorNotApp": "{{name}} không phải là ứng dụng có thể mở",
             "noAcpProviders": "Chưa cấu hình nhà cung cấp ACP nào."
         },
         "agents": {
@@ -2689,7 +2700,11 @@
             "emptyHint": "Hãy yêu cầu tác nhân làm việc gì đó theo lịch, ví dụ \"mỗi sáng lúc 9 giờ, tóm tắt hộp thư đến của tôi\".",
             "deleteTitle": "Xoá tác vụ theo lịch này?",
             "deleteDesc": "Nó sẽ không chạy nữa. Các cuộc trò chuyện nó đã ghi vẫn còn.",
-            "postToThread": "Đăng kết quả vào cuộc trò chuyện",
+            "chat": "Cuộc trò chuyện",
+            "chatNew": "Cuộc trò chuyện mới cho mỗi lần chạy",
+            "chatOwn": "Một cuộc trò chuyện cho mọi lần chạy",
+            "chatPick": "Chọn cuộc trò chuyện…",
+            "chatCurrent": "Cuộc trò chuyện hiện tại",
             "move": "Chuyển sang cuộc trò chuyện khác",
             "moveEmpty": "Không có cuộc trò chuyện",
             "moveSearch": "Tìm cuộc trò chuyện",

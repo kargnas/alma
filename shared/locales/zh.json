@@ -275,6 +275,15 @@
             "unsupported": "{{model}} 没有 Fast 模式"
         },
         "branchFailed": "无法创建分支",
+        "postBack": {
+            "send": "发到「{{title}}」",
+            "sendPlain": "发到目标会话",
+            "sent": "已发到「{{title}}」",
+            "sentPlain": "已发到目标会话",
+            "busy": "目标会话正忙，请稍后再试",
+            "gone": "目标会话已被删除",
+            "failed": "没能发送这条回复"
+        },
         "forkCommand": {
             "description": "从最新一条消息分出一个新对话，原对话不变"
         },
@@ -1575,6 +1584,8 @@
             "acpProviderDesc": "使用已配置的 ACP provider，例如 Codex CLI 或 Gemini CLI。",
             "manageProviders": "管理 Providers",
             "editor": "用以下应用打开工作区",
+            "editorChoose": "选择应用…",
+            "editorNotApp": "{{name}} 不是可以打开的应用",
             "noAcpProviders": "还没有配置 ACP provider。"
         },
         "agents": {
@@ -2691,7 +2702,11 @@
             "emptyHint": "让 Agent 按计划做事即可创建，例如“每天早上 9 点总结我的收件箱”。",
             "deleteTitle": "删除这个定时任务？",
             "deleteDesc": "它不会再运行。已经写出的对话会保留。",
-            "postToThread": "结果发到对话",
+            "chat": "对话",
+            "chatNew": "每次新建对话",
+            "chatOwn": "一直用同一个对话",
+            "chatPick": "选择对话…",
+            "chatCurrent": "当前的对话",
             "move": "移到其他对话",
             "moveEmpty": "没有对话",
             "moveSearch": "搜索对话",

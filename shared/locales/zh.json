@@ -364,7 +364,7 @@
         "askAnything": "随便问 — @ 引用文件，/ 使用命令",
         "expandComposer": "展开输入框",
         "collapseComposer": "收起输入框",
-        "moreOptions": "更多选项",
+        "addMenu": "添加文件和更多",
         "scheduledSend": {
             "menu": "定时发送…",
             "title": "定时发送",
@@ -1158,6 +1158,7 @@
         },
         "generalGroups": {
             "models": "模型",
+            "permissions": "工具权限",
             "behavior": "行为",
             "system": "系统"
         },

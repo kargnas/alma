@@ -363,7 +363,7 @@
     "askAnything": "Her şeyi sorun — dosyalar için @, komutlar için /",
     "expandComposer": "Mesaj kutusunu genişlet",
     "collapseComposer": "Mesaj kutusunu daralt",
-    "moreOptions": "Daha fazla seçenek",
+    "addMenu": "Dosya ekle ve daha fazlası",
     "scheduledSend": {
       "menu": "Gönderi planla…",
       "title": "Gönderi planla",
@@ -1158,6 +1158,7 @@
     },
     "generalGroups": {
       "models": "Modeller",
+      "permissions": "Araç izinleri",
       "behavior": "Davranış",
       "system": "Sistem"
     },

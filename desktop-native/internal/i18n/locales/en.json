@@ -365,7 +365,7 @@
         "askAnything": "Ask anything — @ for files, / for commands",
         "expandComposer": "Expand the message box",
         "collapseComposer": "Collapse the message box",
-        "moreOptions": "More options",
+        "addMenu": "Add files and more",
         "scheduledSend": {
             "menu": "Schedule a send…",
             "title": "Schedule a send",
@@ -1160,6 +1160,7 @@
         },
         "generalGroups": {
             "models": "Models",
+            "permissions": "Tool permissions",
             "behavior": "Behavior",
             "system": "System"
         },

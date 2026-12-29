@@ -365,7 +365,7 @@
         "askAnything": "무엇이든 물어보세요 — @로 파일, /로 명령",
         "expandComposer": "Composer 펼치기",
         "collapseComposer": "Composer 접기",
-        "moreOptions": "옵션 더 보기",
+        "addMenu": "파일 추가 및 기타",
         "scheduledSend": {
             "menu": "보내기 예약…",
             "title": "보내기 예약",
@@ -1160,6 +1160,7 @@
         },
         "generalGroups": {
             "models": "모델",
+            "permissions": "도구 권한",
             "behavior": "동작",
             "system": "시스템"
         },

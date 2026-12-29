@@ -363,7 +363,7 @@
         "askAnything": "Hỏi bất cứ điều gì — @ để chọn tệp, / để dùng lệnh",
         "expandComposer": "Mở rộng ô tin nhắn",
         "collapseComposer": "Thu gọn ô tin nhắn",
-        "moreOptions": "Tuỳ chọn khác",
+        "addMenu": "Thêm tệp và hơn nữa",
         "scheduledSend": {
             "menu": "Hẹn giờ gửi…",
             "title": "Hẹn giờ gửi",
@@ -1157,6 +1157,7 @@
         },
         "generalGroups": {
             "models": "Mô hình",
+            "permissions": "Quyền công cụ",
             "behavior": "Hành vi",
             "system": "Hệ thống"
         },

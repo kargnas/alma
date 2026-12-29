@@ -387,10 +387,10 @@ private fun FoldDevices(app: AppModel, state: FoldListState) {
     }
 }
 
-/** The computer has an Alma update: a dot on Settings, where it is. */
+/** The computer has an Alma update, or its relay sign-in ran out: a dot on Settings, where it is. */
 @Composable
 internal fun updateDot(app: AppModel): Color? =
-    if (app.desktopUpdate?.needsAttention == true && app.desktopRestarting == null) Theme.accent else null
+    if (app.settingsNeedsAttention) Theme.accent else null
 
 /** The gear of an opened foldable's list: down the rail over a page, or in the bar of a list lying over the page, a menu with what else has no room there. */
 @Composable

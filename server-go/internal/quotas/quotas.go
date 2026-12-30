@@ -45,13 +45,14 @@ const (
 
 // Window is one allowance: Used percent of it is spent.
 type Window struct {
-	Name      string
-	Group     string
-	Used      float64
-	Display   string
-	Text      string
-	Unlimited bool
-	ResetsAt  string
+	Name          string
+	Group         string
+	Used          float64
+	Display       string
+	Text          string
+	Unlimited     bool
+	ResetsAt      string
+	WindowSeconds int
 }
 
 // Account is one login's or key's allowance.
@@ -369,6 +370,9 @@ func (a Account) object() *jsonx.Object {
 			e.Set("unlimited", true)
 		}
 		set(e, "resetsAt", w.ResetsAt)
+		if w.WindowSeconds > 0 {
+			e.Set("windowSeconds", w.WindowSeconds)
+		}
 		ws = append(ws, e)
 	}
 	o.Set("windows", ws)

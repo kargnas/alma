@@ -265,6 +265,9 @@
 "Couldn't load shared web pages" = "공유된 웹 페이지를 불러오지 못했어요";
 "Base ref" = "기준 브랜치";
 "Verify" = "검증";
+"Criteria" = "기준";
+"Describe what counts as passing" = "무엇을 통과로 볼지 적어 주세요";
+"Auto (AI)" = "자동 (AI)";
 "Metric" = "지표";
 "Target" = "목표";
 "Diff" = "Diff";

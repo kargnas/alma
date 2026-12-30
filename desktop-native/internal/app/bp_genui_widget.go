@@ -660,6 +660,8 @@ func bpgThemeRules(t bpgThemeSnap) string {
 		css += bpgLonghornCSS
 	case "longhorn-dark":
 		css += bpgLonghornDarkCSS
+	case "qq2006":
+		css += bpgQQ2006CSS
 	}
 	return css
 }

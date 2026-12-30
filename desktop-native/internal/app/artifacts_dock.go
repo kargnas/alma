@@ -293,7 +293,7 @@ func (a *App) artDock(c *ui.Context, p *theme.Palette) {
 		return
 	}
 	s.curW = w
-	box.Width(w).FillHeight().Shrink(0).Clip().Background(p.Muted.Alpha(0.3)).
+	box.Width(w).FillHeight().Shrink(0).Clip().Background(vbDockFill(p)).
 		BorderWidth(0, 0, 0, 1).BorderColor(p.Border)
 	if op < 1 {
 		box.Opacity(op)

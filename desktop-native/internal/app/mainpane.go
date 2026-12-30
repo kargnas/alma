@@ -29,7 +29,7 @@ func (a *App) main(c *ui.Context, p *theme.Palette) {
 	// window's right edge instead of giving up room to it.
 	pane := ui.Column(c).Grow(1).MinWidth(0).Clip().FillHeight()
 	if p == paletteLightCanvas || vbMica {
-		pane.Background(p.Background) // the light look's white canvas (view.go); opaque over Mica
+		pane.Background(vbMainFill(p)) // light paper canvas, opaque over Mica, or smoked glass on macOS Dark
 	}
 	a.tcBgPaint(pane, p)                                    // tc_bg.go: the theme's background image
 	a.cgRevealFade(c, pane, cgRevContent).Children(func() { // cg_reveal.go
@@ -41,6 +41,7 @@ func (a *App) main(c *ui.Context, p *theme.Palette) {
 		// tangcuyu, over the relay).
 		defer a.ux4ConnBanner(c, p)
 		defer a.relaySignInBanner(c, p) // relay_signin.go: over the pane too, for the same reason
+		defer a.qq2006StatusBar(c, p)   // qq2006_chrome.go: classic bottom status bar
 		a.topBar(c, p)
 		if a.backendErr != "" || a.bkStuck() {
 			a.bkPanel(c, p) // bk_wait.go: Retry, Open Log Folder
@@ -71,6 +72,10 @@ func (a *App) main(c *ui.Context, p *theme.Palette) {
 			if a.tdShowing(ts.id) { // td_today.go: Today in the messages' and the composer's place
 				a.tdPage(c, p)
 				return
+			}
+			if qq2006On() {
+				lead, detail, waiting := a.qq2006ThreadBannerLead(ts)
+				a.qq2006ChatBanner(c, p, ts.id, lead, detail, waiting)
 			}
 			a.botRoomBanner(c, p, ts)                                 // bots_chat.go: multi-bot room header & Goal Board
 			a.chatOrBotIM(c, p, ts)                                   // bots_im.go: a bot room's or a bot DM's bubble stream

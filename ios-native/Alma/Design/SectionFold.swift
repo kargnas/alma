@@ -77,18 +77,51 @@ final class SectionFolds {
     }
 }
 
-/// The header of a folding section: its title, the count while folded, a
-/// chevron that turns.
+/// A mark before a name, in a column of its own. SF Symbols run from 13 to
+/// 18 points wide at one size, and the names after them started anywhere in
+/// those five points. The mark stands on the column's leading edge, where
+/// the rows under it start; the widest (code) borrows from the gap after it.
+struct GlyphColumn: View {
+    let symbol: String
+    let size: CGFloat
+
+    static func width(_ size: CGFloat) -> CGFloat { (size * 1.45).rounded() }
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: size, weight: .medium))
+            .frame(width: Self.width(size), alignment: .leading)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The header of a folding section: its title (after a mark, for a smart
+/// category), the count while folded, a chevron that turns.
 struct FoldHeader: View {
-    let title: LocalizedStringKey
+    let title: Text
+    var symbol: String?
     let count: Int
     let folded: Bool
     let toggle: () -> Void
+    @ScaledMetric(relativeTo: .footnote) private var glyph: CGFloat = 11
+
+    init(title: LocalizedStringKey, count: Int, folded: Bool, toggle: @escaping () -> Void) {
+        self.init(Text(title), count: count, folded: folded, toggle: toggle)
+    }
+
+    init(_ title: Text, symbol: String? = nil, count: Int, folded: Bool, toggle: @escaping () -> Void) {
+        self.title = title
+        self.symbol = symbol
+        self.count = count
+        self.folded = folded
+        self.toggle = toggle
+    }
 
     var body: some View {
         Button(action: toggle) {
             HStack(spacing: 6) {
-                Text(title)
+                if let symbol { GlyphColumn(symbol: symbol, size: glyph) }
+                title.lineLimit(1)
                 if folded {
                     Text(count, format: .number)
                         .fontWeight(.regular)

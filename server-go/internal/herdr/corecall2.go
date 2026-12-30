@@ -925,6 +925,9 @@ func (s *CoreSource) startAgent(pane string, p *jsonx.Object) (any, error) {
 		goalAsk = s.goalAskFor(pane, args)
 	}
 	line := strings.Join(words, " ")
+	if env := sanitizeAgentEnv(p.Val("env")); len(env) > 0 {
+		line = withEnvVars(shellNameOf(t), line, env)
+	}
 	if onOne {
 		line = onAccount(shellNameOf(t), line, account)
 	}

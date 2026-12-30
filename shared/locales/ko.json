@@ -7497,6 +7497,72 @@
             "openFailed": "{{name}} 파일을 열지 못했어요",
             "prev": "이전",
             "next": "다음"
+        },
+        "worktreeBase": "워크트리 기준 브랜치 (선택)",
+        "view": {
+            "board": "보드",
+            "runs": "실행"
+        },
+        "overview": {
+            "short": "전체",
+            "title": "전체 보드 개요",
+            "empty": "모든 보드에 진행 중인 카드가 없어요."
+        },
+        "verify": {
+            "command": "검증 명령",
+            "commandPh": "예: go test ./... 또는 pnpm test",
+            "metric": "목표 지표 (선택)",
+            "targetVal": "목표",
+            "frozen": "수정 금지 경로"
+        },
+        "autopilot": {
+            "enable": "오토파일럿 (검증 통과까지 반복)",
+            "keepOrRevert": "개선은 유지하고 회귀는 되돌리기",
+            "reviewGate": "제로 컨텍스트 리뷰 게이트",
+            "tracks": "병렬 트랙"
+        },
+        "runs": {
+            "emptyTitle": "아직 오토파일럿 실행이 없어요",
+            "emptyDesc": "보드나 카드에 검증 명령을 연결하면 개선은 유지하고 회귀는 되돌리면서 자동으로 반복해요.",
+            "configure": "검증 설정",
+            "attempts": "회 시도",
+            "kept": "유지",
+            "undone": "되돌림",
+            "replay": "리플레이",
+            "stopReplay": "리플레이 중지",
+            "pause": "일시 중지",
+            "resume": "재개",
+            "stop": "중지",
+            "attemptStrip": "시도 타임라인",
+            "waitingFirst": "첫 체크포인트 대기 중…",
+            "target": "목표 {{v}}",
+            "noMetricYet": "기준선 측정 대기 중…",
+            "diff": "Diff",
+            "diffTitle": "시도 diff",
+            "gitDiff": "Git Diff",
+            "verifyLog": "검증 출력",
+            "reviewGate": "리뷰 게이트",
+            "colNext": "다음",
+            "colTrying": "시도 중",
+            "colKept": "유지됨",
+            "addIdeaPh": "다음 아이디어를 큐에 추가…",
+            "addIdea": "큐에 추가",
+            "checkNow": "지금 검증",
+            "undoneCount": "{{n}}개 되돌림",
+            "merge": "병합",
+            "openPr": "PR 열기",
+            "noKeptYet": "아직 유지한 개선 사항이 없어요.",
+            "viewRun": "실행 보기",
+            "startAutopilot": "오토파일럿",
+            "startFailed": "오토파일럿을 시작하지 못했어요: {{error}}",
+            "landed": "{{branch}} 브랜치를 반영했어요 ({{result}})",
+            "status": {
+                "running": "실행 중",
+                "paused": "일시 중지됨",
+                "completed": "완료",
+                "stopped": "중지됨",
+                "needs_you": "입력 필요"
+            }
         }
     },
     "liveTranslate": {
@@ -7980,6 +8046,15 @@
             "pincer": "구역별로 나눠 동시에",
             "race": "같은 작업, 가장 좋은 결과 채택",
             "cover": "모든 단계 검토"
+        },
+        "plainTerms": "일반 엔지니어링 용어 사용",
+        "plain": {
+            "cmd": "리드",
+            "eng": "빌더",
+            "rev": "리뷰어",
+            "sco": "탐색 담당",
+            "deploy": "실행 시작",
+            "deleteTeam": "팀 삭제"
         }
     },
     "serverProblem": {

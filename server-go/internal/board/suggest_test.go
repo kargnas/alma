@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http/httptest"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -354,4 +355,33 @@ func TestSuggestRoutes(t *testing.T) {
 	eq(t, res.Val("added"), any(1.0))
 	code, _ = call("POST", "/api/boards/gather", `{}`)
 	eq(t, code, 400)
+}
+
+// A run's card holds the chats of all its tracks, also once it has stopped.
+func TestSuggestLeavesOutAutopilotTracks(t *testing.T) {
+	dir := initTestGitRepo(t)
+	r := newRig(t, Options{File: filepath.Join(t.TempDir(), "boards.json")})
+	b := r.board("name", "Perf", "cwd", dir, "parallel", 0)
+	added, err := r.svc.AddCard(context.Background(), b, in("title", "Faster",
+		"verify", in("command", "true"),
+		"autopilot", in("enabled", true, "tracks", []any{in("id", "t1"), in("id", "t2")})), From{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	card := str(added.Val("card").(*jsonx.Object), "id")
+	if _, err := r.svc.StartCardRun(card, in()); err != nil {
+		t.Fatal(err)
+	}
+	r.svc.Wait()
+	if n := len(r.herdr.Panes()); n != 2 {
+		t.Fatalf("%d chats for two tracks", n)
+	}
+	r.herdr.push(&Pane{PaneID: "hc:t1n", Cwd: dir, Agent: "claude", AgentStatus: "working"})
+	got, _ := r.suggested()
+	wantMap(t, got, map[string]string{"hc:t1n": "Perf"})
+	if _, err := r.svc.StopCardRun(card, in()); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = r.suggested()
+	wantMap(t, got, map[string]string{"hc:t1n": "Perf"})
 }

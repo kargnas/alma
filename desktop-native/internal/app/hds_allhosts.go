@@ -193,7 +193,6 @@ func (a *App) hdsAllList(c *ui.Context, p *theme.Palette, sel hdsSel) {
 	now := c.Now().UnixMilli()
 	a.hds.folding = false
 	if all := a.hdsFilterSel(sel); len(all.State.Snapshot.Workspaces) > 0 && !a.hdsTreeOn() {
-		hdsWorkspaceBarHead(c, p)
 		a.hdsWorkspaces(c, p, all, hdsWsID(a.hdsProjectOf(all)))
 	}
 	for _, h := range sel.Hosts.Hosts {
@@ -267,7 +266,7 @@ func (a *App) hdsAllLater(c *ui.Context, p *theme.Palette, hss []hdsSel, rows []
 					w := s.accW
 					s.laterRowMap = r.laterMap
 					s.accW = hdsLaterAccWidth(c, units, r.laterMap, now)
-					ui.Column(c.Key("lt:"+hs.Host.ID)).Shrink(0).FillWidth().Children(func() {
+					ui.Column(c.Key("lt:" + hs.Host.ID)).Shrink(0).FillWidth().Children(func() {
 						a.hdsRenderBlocks(c, p, hs, "lt:"+hs.Host.ID, units, !r.oneWs, r.activeTab, now, true, false)
 					})
 					s.laterRowMap = prevLater
@@ -306,7 +305,7 @@ func (a *App) hdsAllPinned(c *ui.Context, p *theme.Palette, hss []hdsSel, rows [
 					// Rows are keyed by tab id, which two computers can
 					// share: each computer's pins get their own column.
 					hs, r := hss[i], r
-					ui.Column(c.Key("pn:"+hs.Host.ID)).Shrink(0).FillWidth().Children(func() {
+					ui.Column(c.Key("pn:" + hs.Host.ID)).Shrink(0).FillWidth().Children(func() {
 						a.hdsRenderBlocks(c, p, hs, "pn:"+hs.Host.ID, hdsUnits(r.pinned), !r.oneWs, r.activeTab, now, false, false)
 					})
 				}

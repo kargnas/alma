@@ -389,9 +389,11 @@ type bdForm struct {
 	issueLabel               string // only issues with this label
 	closeIssues              bool   // a card reaching Done closes its issue
 	adv                      bool   // Advanced unfolded
+	tab                      string // Board settings tab: ""|"general", "adv", "autopilot"
 	busy                     bool
 	err                      string
 	placeSel                 selectState // the place Select (bd_page.go)
+	agentSel                 selectState // the agent Select (bd_page.go)
 	proj                     string      // the project picked (bdProjectKey); "" = none
 	projects                 []bdProject // the projects it can sync with
 	projLoading, projLoaded  bool

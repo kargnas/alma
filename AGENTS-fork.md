@@ -128,7 +128,7 @@
 - 위치:
   - 검사: `desktop-native/internal/i18n/i18n_test.go`의 `TestKoreanIsWhole`이 원본의 `TestKoreanFitsEnglish` 자리에, `android-native/app/src/test/java/me/yetone/alma/support/L10nTest.kt`의 `koreanIsWhole`이 원본의 `koreanKeepsTheSlots` 자리에 있다. iOS의 `ko.lproj/Localizable.strings`는 안드로이드의 `ko.strings`와 같아야 하므로 안드로이드 검사가 함께 확인한다.
   - 규칙: `AGENTS.md`와 `docs/translating.md`의 "writes its Korean in the same commit" 문장과, `docs/translating.md`의 "What checks them"에 적힌 검사 설명.
-  - 원본에 한국어가 없던 곳: `server-go/internal/bots/bots_locale.go`의 `"ko"`. 템플릿으로 만든 봇의 이름, 설명, SOUL이다.
+  - 원본에 한국어가 없던 곳: `server-go/internal/bots/bots_locale.go`의 `"ko"`(템플릿으로 만든 봇의 이름, 설명, SOUL)와 `desktop-native/internal/app/qq2006_chrome.go`의 `qq2006SafetyTipsKO`(QQ 2006 테마의 안전 팁).
   - 원본이 번역을 거치지 않던 곳: 안드로이드 `BoardRunsView.kt`의 실행 상태, 시도 상태와 시도 횟수, `BoardsView.kt`의 카드에 있는 유지 횟수.
 - 원본을 합친 뒤: 검사가 빠진 키를 알려 주면 그 문장을 번역하고 `sh desktop-native/scripts/sync-locales.sh`를 실행한다. 원본이 언어별 분기(`"zh"`, `"ja"`)를 새로 만들었으면 한국어도 넣는다. 안드로이드의 단어 표에 빠진 한국어는 컴파일 오류로만 드러나고 자동 작업은 안드로이드를 빌드하지 않으므로, 원본을 합친 뒤에는 `./gradlew :app:assembleRelease`까지 돌린다.
 - 원본 검색(2026-12-28): `yetone/alma`와 `yetone/alma-releases`에서 "korean template", "bot template language", "bots_locale", "korean fallback", "korean missing"을 찾았고, 한국어를 추가한 [yetone/alma#260](https://github.com/yetone/alma/pull/260) 말고는 관련 이슈와 PR이 없었다.

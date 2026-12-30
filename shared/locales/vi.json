@@ -6513,6 +6513,11 @@
             "groupByWorkspace": "Nhóm theo không gian làm việc",
             "groupByStatus": "Nhóm theo trạng thái",
             "wsStyle": "Kiểu không gian làm việc",
+            "filter": "Lọc",
+            "unreadOnly": "Chỉ chưa đọc",
+            "groupAndSort": "Nhóm và sắp xếp",
+            "manageWorkspace": "Quản lý {{name}}",
+            "wsStyleFilter": "Biểu tượng lọc",
             "wsStyleChips": "Chip",
             "wsStyleCards": "Thẻ",
             "wsStyleDeck": "Bộ bài",
@@ -7436,13 +7441,26 @@
             "commandPh": "vd: go test ./... hoặc pnpm test",
             "metric": "Chỉ số mục tiêu (tuỳ chọn)",
             "targetVal": "Mục tiêu",
-            "frozen": "Đường dẫn cố định"
+            "frozen": "Đường dẫn cố định",
+            "sectionTitle": "Xác minh & Tự lái",
+            "groupTitle": "Xác minh xác định",
+            "commandDesc": "Chạy trực tiếp trên máy chủ để chấm từng lần thử",
+            "metricShort": "Chỉ số mục tiêu",
+            "metricDesc": "Chỉ số đo lường và đích tùy chọn",
+            "frozenShort": "Đường dẫn cố định",
+            "frozenDesc": "Tệp tác nhân không được sửa"
         },
         "autopilot": {
             "enable": "Tự lái (lặp tới khi đạt kiểm chứng)",
             "keepOrRevert": "Giữ cải thiện, hoàn tác khi tụt",
             "reviewGate": "Cổng duyệt độc lập không ngữ cảnh",
-            "tracks": "Luồng song song"
+            "tracks": "Luồng song song",
+            "groupTitle": "Chính sách tự lái",
+            "enableShort": "Tự lái",
+            "enableDesc": "Lặp tự động cho đến khi vượt qua xác minh",
+            "keepOrRevertShort": "Giữ tốt, hoàn tác xấu",
+            "reviewGateDesc": "Trình duyệt độc lập kiểm tra từng diff",
+            "tracksDesc": "Thử nghiệm song song trên các worktree riêng"
         },
         "runs": {
             "emptyTitle": "Chưa có lượt chạy tự lái nào",
@@ -7485,7 +7503,37 @@
                 "completed": "Hoàn tất",
                 "stopped": "Đã dừng",
                 "needs_you": "Cần bạn"
-            }
+            },
+            "baseline": "Cơ sở",
+            "crash": "Lỗi",
+            "rejected": "Từ chối",
+            "rework": "Làm lại",
+            "cost": "Chi phí",
+            "reviewPass": "Đạt",
+            "reviewFail": "Cần sửa",
+            "noUndoneYet": "Chưa có lần thử bị hoàn tác.",
+            "track": {
+                "editing": "Đang sửa",
+                "verifying": "Đang kiểm tra",
+                "reviewing": "Đang duyệt",
+                "provisioning": "Chuẩn bị",
+                "idle": "Rảnh"
+            },
+            "keptOfTotal": "Đã giữ / Tổng"
+        },
+        "dlg": {
+            "tabGeneral": "Chung",
+            "basics": "Cơ bản",
+            "defaults": "Mặc định",
+            "storage": "Lưu trữ",
+            "scheduling": "Lập lịch",
+            "autoRunDesc": "Tự động nhận thẻ Cần làm",
+            "pauseDesc": "Tạm dừng tự chạy vào giờ cao điểm",
+            "followDesc": "Theo dõi tiến độ và báo cáo",
+            "worktreesDesc": "Tách các chỉnh sửa song song sang nhánh riêng",
+            "worktreeBase": "Nhánh gốc",
+            "worktreeBaseDesc": "Tham chiếu gốc cho worktree mới",
+            "sync": "Đồng bộ"
         }
     },
     "liveTranslate": {

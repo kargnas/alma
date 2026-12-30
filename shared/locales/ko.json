@@ -6529,6 +6529,11 @@
             "groupByWorkspace": "워크스페이스별로 묶기",
             "groupByStatus": "상태별로 묶기",
             "wsStyle": "워크스페이스 스타일",
+            "filter": "필터",
+            "unreadOnly": "읽지 않은 항목만",
+            "groupAndSort": "그룹 및 정렬",
+            "manageWorkspace": "{{name}} 관리",
+            "wsStyleFilter": "필터 아이콘",
             "wsStyleChips": "칩",
             "wsStyleCards": "카드",
             "wsStyleDeck": "덱",
@@ -7513,13 +7518,26 @@
             "commandPh": "예: go test ./... 또는 pnpm test",
             "metric": "목표 지표 (선택)",
             "targetVal": "목표",
-            "frozen": "수정 금지 경로"
+            "frozen": "수정 금지 경로",
+            "sectionTitle": "검증 및 오토파일럿",
+            "groupTitle": "결정론적 검증",
+            "commandDesc": "컴퓨터가 직접 실행해 시도마다 판정",
+            "metricShort": "목표 지표",
+            "metricDesc": "선택적 벤치마크 지표와 목표값",
+            "frozenShort": "수정 금지 경로",
+            "frozenDesc": "에이전트가 수정할 수 없는 파일"
         },
         "autopilot": {
             "enable": "오토파일럿 (검증 통과까지 반복)",
             "keepOrRevert": "개선은 유지하고 회귀는 되돌리기",
             "reviewGate": "제로 컨텍스트 리뷰 게이트",
-            "tracks": "병렬 트랙"
+            "tracks": "병렬 트랙",
+            "groupTitle": "오토파일럿 정책",
+            "enableShort": "오토파일럿",
+            "enableDesc": "검증 통과까지 무인 반복",
+            "keepOrRevertShort": "유지 또는 되돌리기",
+            "reviewGateDesc": "독립 리뷰어가 변경 사항을 하나씩 검토",
+            "tracksDesc": "별도 워크트리에서 여러 아이디어를 동시에 탐색"
         },
         "runs": {
             "emptyTitle": "아직 오토파일럿 실행이 없어요",
@@ -7562,7 +7580,37 @@
                 "completed": "완료",
                 "stopped": "중지됨",
                 "needs_you": "입력 필요"
-            }
+            },
+            "baseline": "기준선",
+            "crash": "실패",
+            "rejected": "거부됨",
+            "rework": "재작업",
+            "cost": "비용",
+            "reviewPass": "통과",
+            "reviewFail": "수정 필요",
+            "noUndoneYet": "되돌린 시도가 없어요.",
+            "track": {
+                "editing": "편집 중",
+                "verifying": "검증 중",
+                "reviewing": "검토 중",
+                "provisioning": "준비 중",
+                "idle": "유휴"
+            },
+            "keptOfTotal": "유지 / 전체"
+        },
+        "dlg": {
+            "tabGeneral": "일반",
+            "basics": "기본",
+            "defaults": "기본값",
+            "storage": "저장 및 보관",
+            "scheduling": "자동 실행",
+            "autoRunDesc": "할 일 카드를 자동으로 시작",
+            "pauseDesc": "피크 시간대에는 자동 시작 안 함",
+            "followDesc": "진행 상황을 추적하고 보고",
+            "worktreesDesc": "병렬 편집을 별도 브랜치로 격리",
+            "worktreeBase": "기준 브랜치",
+            "worktreeBaseDesc": "새 워크트리를 시작할 브랜치",
+            "sync": "동기화"
         }
     },
     "liveTranslate": {

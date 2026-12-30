@@ -6478,6 +6478,11 @@
             "groupByWorkspace": "按工作區分組",
             "groupByStatus": "按狀態分組",
             "wsStyle": "工作區樣式",
+            "filter": "篩選",
+            "unreadOnly": "僅未讀",
+            "groupAndSort": "分組與排序",
+            "manageWorkspace": "管理 {{name}}",
+            "wsStyleFilter": "篩選圖示",
             "wsStyleChips": "標籤",
             "wsStyleCards": "卡片",
             "wsStyleDeck": "牌堆",
@@ -7400,13 +7405,26 @@
             "commandPh": "例如 go test ./... 或 pnpm test",
             "metric": "目標指標（選填）",
             "targetVal": "目標值",
-            "frozen": "凍結路徑（禁止修改）"
+            "frozen": "凍結路徑（禁止修改）",
+            "sectionTitle": "驗證與自動駕駛",
+            "groupTitle": "確定性驗證",
+            "commandDesc": "由宿主直接執行並裁決每輪嘗試",
+            "metricShort": "目標指標",
+            "metricDesc": "選填，指標名稱與目標值",
+            "frozenShort": "凍結路徑",
+            "frozenDesc": "禁止代理修改的檔案"
         },
         "autopilot": {
             "enable": "自動駕駛（迭代直至驗證通過）",
             "keepOrRevert": "改善保留，退步自動還原",
             "reviewGate": "零上下文獨立審查閘道",
-            "tracks": "並行賽道"
+            "tracks": "並行賽道",
+            "groupTitle": "迭代策略",
+            "enableShort": "啟用自動駕駛",
+            "enableDesc": "無人值守循環迭代直至驗證通過",
+            "keepOrRevertShort": "保優回退",
+            "reviewGateDesc": "零上下文獨立審查器把關品質",
+            "tracksDesc": "在獨立工作樹中並行探索思路"
         },
         "runs": {
             "emptyTitle": "尚無自動駕駛執行紀錄",
@@ -7449,7 +7467,37 @@
                 "completed": "已完成",
                 "stopped": "已停止",
                 "needs_you": "等你處理"
-            }
+            },
+            "baseline": "基線",
+            "crash": "失敗",
+            "rejected": "未通過",
+            "rework": "返工",
+            "cost": "花費",
+            "reviewPass": "通過",
+            "reviewFail": "需修改",
+            "noUndoneYet": "暫無已撤銷的嘗試。",
+            "track": {
+                "editing": "編碼中",
+                "verifying": "驗證中",
+                "reviewing": "審查中",
+                "provisioning": "準備中",
+                "idle": "空閒"
+            },
+            "keptOfTotal": "保留 / 總嘗試"
+        },
+        "dlg": {
+            "tabGeneral": "一般",
+            "basics": "基本資訊",
+            "defaults": "預設執行",
+            "storage": "儲存與封存",
+            "scheduling": "自動排程",
+            "autoRunDesc": "自動領取待辦卡片並啟動代理",
+            "pauseDesc": "尖峰時段暫停自動啟動",
+            "followDesc": "自動追蹤進度並回報",
+            "worktreesDesc": "並行修改彼此隔離，互不衝突",
+            "worktreeBase": "基準分支",
+            "worktreeBaseDesc": "新工作樹的起點參照",
+            "sync": "外部同步"
         }
     },
     "liveTranslate": {

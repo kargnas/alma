@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/coder/websocket"
 	"github.com/egoist/mygo/ui"
@@ -108,7 +109,7 @@ func newAllWsWin(t *testing.T, style string, dark bool) (*syncWin, *allWsFake) {
 		s.a.hdsFollowRoute()
 		sel := s.a.hdsSelected()
 		ui.Column(c).Fill().Background(p.Sidebar).Children(func() {
-			s.a.hdsHeader(c, p, sel)
+			hdsTestHead(s.a, c, p, sel)
 			s.a.hdsNav(c, p, sel)
 		})
 		s.a.hdsCtxMenuView(c, p, sel)
@@ -122,6 +123,16 @@ func newAllWsWin(t *testing.T, style string, dark bool) (*syncWin, *allWsFake) {
 	return s, f
 }
 
+// settle runs the animations out.
+func (s *syncWin) settle() {
+	for range 30 {
+		s.tt.Advance(16 * time.Millisecond)
+	}
+}
+
+// allWsBar is whether the filter stands over the list.
+func allWsBar(s *syncWin) bool { return s.tt.HasText("All") || s.tt.HasText("All workspaces") }
+
 func allWsListed(s *syncWin) (out []string) {
 	for _, title := range []string{"Plan the release", "Move the queue", "Port the relay", "Draw the map", "Fix the score"} {
 		if s.tt.HasText(title) {
@@ -133,17 +144,17 @@ func allWsListed(s *syncWin) (out []string) {
 
 func TestHdsAllComputersWorkspaces(t *testing.T) {
 	every := []string{"Plan the release", "Move the queue", "Port the relay", "Draw the map", "Fix the score"}
-	for _, style := range []string{hdsWsChips, hdsWsCards, hdsWsDeck, hdsWsDropdown, hdsWsTree} {
+	for _, style := range []string{hdsWsFilter, hdsWsChips, hdsWsCards, hdsWsDeck, hdsWsDropdown, hdsWsTree} {
 		t.Run(style, func(t *testing.T) {
 			s, _ := newAllWsWin(t, style, false)
 			artThumbShot(t, s.tt, "all-ws-"+style)
 			if got := allWsListed(s); !slices.Equal(got, every) {
 				t.Fatalf("All lists %q", got)
 			}
-			if !s.tt.HasText("Attic") || s.tt.HasText("Workspaces") == (style == hdsWsTree) {
+			if !s.tt.HasText("Attic") || allWsBar(s) == (style == hdsWsTree || style == hdsWsFilter) {
 				t.Fatalf("filter or the unreachable computer: %q", s.tt.Texts())
 			}
-			s.click("More")
+			hdsTestGroupMenu(t, s.tt, s.settle)
 			for _, want := range []string{"Workspace style", "Sort workspaces"} {
 				if !s.tt.HasText(want) {
 					t.Errorf("no %q in the menu", want)
@@ -161,6 +172,45 @@ func TestHdsAllComputersWorkspaces(t *testing.T) {
 			}
 		})
 	}
+}
+
+// The filter icon's menu holds every computer's workspaces; the picked one is
+// named under the tabs and managed on its own computer.
+func TestHdsAllComputersFilterMenu(t *testing.T) {
+	s, f := newAllWsWin(t, hdsWsFilter, false)
+	s.a.hds.reg.Activity("local").MarkUnread("p1")
+	s.click("Filter")
+	s.settle()
+	artThumbShot(t, s.tt, "all-ws-filter-menu")
+	for _, want := range []string{"All workspaces", "alma · Studio", "games · Living room PC", "Unread only"} {
+		if !s.tt.HasText(want) {
+			t.Fatalf("no %q in the menu: %q", want, s.tt.Texts())
+		}
+	}
+	s.click("games · Living room PC")
+	s.until("games alone", func() bool { return slices.Equal(allWsListed(s), []string{"Draw the map", "Fix the score"}) })
+	artThumbShot(t, s.tt, "all-ws-filter-named")
+	s.click("games · Living room PC")
+	s.settle()
+	r, ok := s.tt.Find("Manage games")
+	if !ok {
+		t.Fatalf("no Manage games: %q", s.tt.Texts())
+	}
+	s.tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	s.settle()
+	s.click("Close workspace…")
+	s.settle()
+	s.click("Close workspace")
+	s.until("the close", func() bool { f.mu.Lock(); defer f.mu.Unlock(); return len(f.writes) > 0 })
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, w := range f.writes {
+		if !strings.HasPrefix(w, "pc ") {
+			t.Errorf("closed on another computer: %s", w)
+		}
+	}
+	s.click("All workspaces")
+	s.until("every chat again", func() bool { return len(allWsListed(s)) == 5 })
 }
 
 // The numbers are every computer's together, and two workspaces of the same
@@ -216,10 +266,9 @@ func TestHdsAllComputersPinnedLaterUnread(t *testing.T) {
 		t.Fatalf("pinned and later of the pick: %q", s.tt.Texts())
 	}
 
-	// Unread counts and lists what is shown, on whichever computer.
+	// Unread lists what is shown, on whichever computer.
 	a.hdsSetProject(hdsAllID, "")
 	a.hds.reg.Activity("local").MarkUnread("p1")
-	s.until("the unread button", func() bool { _, ok := s.tt.Find("Unread"); return ok })
 	a.hds.unreadOnly = true
 	s.until("only unread", func() bool { return slices.Equal(allWsListed(s), []string{"Plan the release"}) })
 	a.hdsSetProject("pc", "w1")
@@ -271,15 +320,18 @@ func TestHdsAllComputersMenus(t *testing.T) {
 
 // One computer with one workspace has the filter and its menu items too.
 func TestHdsOneWorkspaceHasFilter(t *testing.T) {
-	for _, style := range []string{hdsWsChips, hdsWsCards, hdsWsDeck, hdsWsDropdown} {
+	for _, style := range []string{hdsWsFilter, hdsWsChips, hdsWsCards, hdsWsDeck, hdsWsDropdown} {
 		s, _ := newAllWsWin(t, style, false)
 		s.a.hdsShowHost("studio")
 		s.until("studio alone", func() bool { return slices.Equal(allWsListed(s), []string{"Port the relay"}) })
 		artThumbShot(t, s.tt, "one-ws-"+style)
-		if !s.tt.HasText("Workspaces") {
+		if style != hdsWsFilter && !allWsBar(s) {
 			t.Errorf("%s: no filter: %q", style, s.tt.Texts())
 		}
-		s.click("More")
+		hdsTestGroupMenu(t, s.tt, s.settle)
+		if style == hdsWsFilter && !s.tt.HasText("All workspaces") {
+			t.Errorf("no workspaces in the menu: %q", s.tt.Texts())
+		}
 		artThumbShot(t, s.tt, "one-ws-"+style+"-menu")
 		if !s.tt.HasText("Workspace style") || !s.tt.HasText("Sort workspaces") {
 			t.Errorf("%s: no menu items: %q", style, s.tt.Texts())

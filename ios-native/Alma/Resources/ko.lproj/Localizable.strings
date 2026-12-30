@@ -2676,3 +2676,8 @@
 "Keep improvements, undo regressions" = "개선은 유지하고 회귀는 되돌리기";
 "Zero-context review gate" = "제로 컨텍스트 리뷰 게이트";
 "Parallel tracks" = "병렬 트랙";
+"Keys and Trackpad" = "키와 트랙패드";
+"Hide Keys and Trackpad" = "키와 트랙패드 숨기기";
+"Undone" = "되돌림";
+"Baseline" = "기준선";
+"Rejected" = "거부됨";

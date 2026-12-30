@@ -1055,6 +1055,11 @@ func (a *App) msgActivity(c *ui.Context, p *theme.Palette, m *api.Message, g *ms
 			if f := ui.ButtonBase(c).Grow(1).Shrink(1).MinWidth(0).FillHeight().Unselectable(); f.Clicked() {
 				toggleRail()
 			}
+			if !railOpen {
+				if imgs := a.mzSegImgList(m, g); len(imgs) > 0 {
+					a.mzMiniImageStrip(c, p, a.state(m.ThreadID), imgs)
+				}
+			}
 		})
 
 		// The rail.

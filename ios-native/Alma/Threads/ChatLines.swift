@@ -249,10 +249,7 @@ struct ListLabelText: View {
                     Circle().fill(color).frame(width: 6, height: 6).accessibilityHidden(true)
                 }
                 if case let .smart(_, symbol) = g.kind {
-                    Image(systemName: symbol)
-                        .font(.system(size: size * 0.88, weight: .medium))
-                        .foregroundStyle(Theme.Text.secondary)
-                        .accessibilityHidden(true)
+                    GlyphColumn(symbol: symbol, size: size * 0.88).foregroundStyle(Theme.Text.secondary)
                 }
                 Text(g.title)
                 if case let .project(_, filter) = g.kind, !filter.isEmpty {

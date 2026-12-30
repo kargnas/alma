@@ -279,6 +279,7 @@ var settingsExtra = []struct {
 	{"ui", "settings-ui-terminal-font-size", "settings.ui.terminalFontSize", "Font size", "terminal font size", ""},
 	{"ui", "settings-ui-terminal-shell", "settings.ui.terminalShell", "Shell", "terminal shell zsh bash fish powershell pwsh cmd git bash program", ""},
 	{"ui", "settings-ui-large-corners", "settings.ui.largeWindowCorners", "Large window corners (26px)", "window corners radius rounded large 26 窗口 圆角 大圆角", "darwin"},
+	{"ui", "settings-ui-translucent-glass", "settings.ui.translucentGlass", "Translucent glass", "glass vibrancy frosted translucent blur macos 玻璃 毛玻璃 透明 磨砂 半透明", "darwin"},
 	{"ui", "settings-ui-project-recent", "settings.ui.projectRecentLimit", "Recent chats per project", "recent chats per project sidebar limit count 最近 对话 项目 数量", ""},
 	{"ui", "settings-ui-project-thread-sort", "settings.ui.projectThreadSort", "Project chat order", "project chat order sort recent activity manual drag top sidebar 项目 聊天 排序 最近 活动 手动 拖动 置顶 並び替え", ""},
 	{"ui", "settings-ui-show-lead-unread", "settings.ui.showLeadChildrenInUnread", "Show lead child chats in Unread", "lead child sub chats sessions unread list badge notification 子会话 未读 清单 提醒 リード 子セッション 未読", ""},

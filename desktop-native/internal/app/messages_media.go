@@ -466,7 +466,19 @@ func (a *App) msgImageBlock(p *theme.Palette) func(c *ui.Context, d *parser.Docu
 		}
 		_, wh := c.Size()
 		ts := a.state(a.current)
+		var urls []string
+		for k := 0; k < len(in); k = in[k].Next {
+			n := &in[k]
+			if n.Kind == parser.Image && !n.Pending && n.Dest != "" && !cvIsVideo("", n.Dest) {
+				urls = append(urls, n.Dest)
+			}
+		}
+		tid := ""
+		if ts != nil {
+			tid = ts.id
+		}
 		ui.Row(c.Key("imgs:" + itoa(b.Start))).Wrap().Gap(6.5).AlignSelf(ui.Stretch).Children(func() {
+			imgIdx := 0
 			for k := 0; k < len(in); k = in[k].Next {
 				n := &in[k]
 				if n.Kind != parser.Image || n.Pending || n.Dest == "" {
@@ -476,8 +488,15 @@ func (a *App) msgImageBlock(p *theme.Palette) func(c *ui.Context, d *parser.Docu
 				if msgLocalImage(n.Dest) {
 					maxH = wh * .6
 				}
+				var set msgImgSet
+				if !cvIsVideo("", n.Dest) && len(urls) > 1 {
+					set = msgImgSetOf(urls, imgIdx, tid)
+				}
+				if !cvIsVideo("", n.Dest) {
+					imgIdx++
+				}
 				ui.Box(c.Key(n.Dest)).MaxWidthPercent(100).Children(func() { // never wider than the column
-					a.w5MdImage(c, p, ts, n.Dest, maxH) // w5_media.go
+					a.w5MdImageSet(c, p, ts, n.Dest, maxH, set) // w5_media.go
 				})
 			}
 		})

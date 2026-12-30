@@ -2104,27 +2104,9 @@ struct AgentsHomeView: View {
                     }
                 }
             } header: {
-                Button { toggleSmartFolded(bucket.category.id) } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: isFolded ? "chevron.right" : "chevron.down")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(Theme.Text.tertiary)
-                        Image(systemName: bucket.category.symbol)
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(Theme.accent)
-                        Text(bucket.category.name)
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Theme.Text.secondary)
-                            .lineLimit(1)
-                        Spacer(minLength: 6)
-                        Text(bucket.items.count, format: .number)
-                            .font(.caption)
-                            .monospacedDigit()
-                            .foregroundStyle(Theme.Text.tertiary)
-                    }
-                    .contentShape(Rectangle())
+                FoldHeader(Text(bucket.category.name), symbol: bucket.category.symbol, count: bucket.items.count, folded: isFolded) {
+                    toggleSmartFolded(bucket.category.id)
                 }
-                .buttonStyle(.plain)
                 .contextMenu {
                     Button {
                         smartCatName = bucket.category.name
@@ -2145,7 +2127,6 @@ struct AgentsHomeView: View {
                         Label("Delete Category", systemImage: "trash")
                     }
                 }
-                .textCase(nil)
             }
             .listSectionSeparator(.hidden)
         }
@@ -2160,27 +2141,9 @@ struct AgentsHomeView: View {
                     }
                 }
             } header: {
-                Button { toggleSmartFolded(uncatKey) } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: isFolded ? "chevron.right" : "chevron.down")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(Theme.Text.tertiary)
-                        Image(systemName: "square.stack.3d.up")
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(Theme.Text.tertiary)
-                        Text("Uncategorized")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(Theme.Text.secondary)
-                        Spacer(minLength: 6)
-                        Text(grouped.uncategorized.count, format: .number)
-                            .font(.caption)
-                            .monospacedDigit()
-                            .foregroundStyle(Theme.Text.tertiary)
-                    }
-                    .contentShape(Rectangle())
+                FoldHeader(Text("Uncategorized"), symbol: "square.stack.3d.up", count: grouped.uncategorized.count, folded: isFolded) {
+                    toggleSmartFolded(uncatKey)
                 }
-                .buttonStyle(.plain)
-                .textCase(nil)
             }
             .listSectionSeparator(.hidden)
         }

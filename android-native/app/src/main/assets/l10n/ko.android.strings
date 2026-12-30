@@ -263,3 +263,12 @@
 "Failed to load share config (%lld)" = "공유 설정을 불러오지 못했어요 (%lld)";
 "Failed to save share config (%lld)" = "공유 설정을 저장하지 못했어요 (%lld)";
 "Couldn't load shared web pages" = "공유된 웹 페이지를 불러오지 못했어요";
+"Base ref" = "기준 브랜치";
+"Verify" = "검증";
+"Metric" = "지표";
+"Target" = "목표";
+"Diff" = "Diff";
+"Land" = "반영";
+"Landed" = "반영 완료";
+"Pull Request" = "PR";
+"Queue" = "큐에 추가";

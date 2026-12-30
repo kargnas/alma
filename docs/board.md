@@ -360,8 +360,9 @@ project URL, or `{ owner, number, repo?, field?, map? }`; `false` unlinks),
 
 `POST /api/boards/:boardId/gather` (`alma board gather`, the apps' "Sync from
 agents") fills boards in from the coding-agent chats that no card (on any
-board) holds. A chat Alma itself sent to fill a board in never becomes a card,
-whichever computer sent it.
+board) holds. A card with an Autopilot run holds the chats of all its tracks.
+A chat Alma itself sent to fill a board in never becomes a card, whichever
+computer sent it.
 
 1. **Which board (`gather/suggest`):** a chat whose folder is one board's
    folder, in it, or in a worktree of its repository, is surely that board's.

@@ -216,6 +216,9 @@ func (s *Service) loose(all map[string]*Pane) []*Pane {
 			held[b.Gather.PaneID] = true
 		}
 	}
+	for _, id := range s.ap.Panes() {
+		held[id] = true
+	}
 	var out []*Pane
 	for id, p := range all {
 		if p.Agent != "" && !held[id] {

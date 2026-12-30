@@ -95,6 +95,7 @@
 
 - 목적: "에이전트에서 동기화"를 누르면 창이 열린다. 창은 연결된 컴퓨터의 보드에 이미 카드가 있는 채팅을 따로 보여 주고, 나머지 채팅을 폴더와 툴 모델이 고른 보드 칸에 담는다. 사용자가 확인해야 카드가 생긴다. 원본은 누른 보드에 채팅을 바로 넣는다. 원본이 여러 보드로 나눠 제안하게 되면 원본 코드로 바꾸고 이 항목을 지운다.
 - 위치: 서버는 `server-go/internal/board/suggest.go`, `gather.go`, `routes.go`의 `gather/suggest`와 `gather`, `internal/herdr/asked.go`다. 맥 앱과 웹 UI는 `desktop-native/internal/app/bd_sync.go`와 `bd_sync_plan.go`, 안드로이드는 `agents/BoardSync.kt`와 `BoardSyncSheet.kt`다. 두 앱의 계산은 같아야 하므로 함께 고친다. 동작은 [docs/board.md](docs/board.md)의 "From the agents"에 있다.
+- 원본의 오토파일럿은 카드 하나에서 채팅을 여러 개 띄우고 첫 채팅만 카드에 연결한다. `suggest.go`의 `loose`가 `internal/autopilot/panes.go`의 `Panes`로 나머지 채팅도 카드가 있는 것으로 본다. 다른 컴퓨터의 오토파일럿이 띄운 둘째 이후의 채팅은 구별하지 못해 제안에 나올 수 있다.
 - iOS와 `alma board gather`에는 창이 없다. 그 보드의 것이 확실한 채팅만 넣고, 워크스페이스나 폴더가 없는 보드에는 넣지 않는다. Node 서버(`electron/board`)에는 제안 기능이 없다.
 - 원본 앱을 쓰는 컴퓨터는 카드가 있는지만 검사한다. 제안 경로가 없어서 그 컴퓨터의 보드에는 카드를 넣지 못한다.
 - 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "board gather", "sync agents board", "gather", "sync from agents", "board suggest", "kanban"을 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
@@ -127,6 +128,7 @@
   - 검사: `desktop-native/internal/i18n/i18n_test.go`의 `TestKoreanIsWhole`이 원본의 `TestKoreanFitsEnglish` 자리에, `android-native/app/src/test/java/me/yetone/alma/support/L10nTest.kt`의 `koreanIsWhole`이 원본의 `koreanKeepsTheSlots` 자리에 있다. iOS의 `ko.lproj/Localizable.strings`는 안드로이드의 `ko.strings`와 같아야 하므로 안드로이드 검사가 함께 확인한다.
   - 규칙: `AGENTS.md`와 `docs/translating.md`의 "writes its Korean in the same commit" 문장과, `docs/translating.md`의 "What checks them"에 적힌 검사 설명.
   - 원본에 한국어가 없던 곳: `server-go/internal/bots/bots_locale.go`의 `"ko"`. 템플릿으로 만든 봇의 이름, 설명, SOUL이다.
+  - 원본이 번역을 거치지 않던 곳: 데스크톱 `bd_runs.go`의 병렬 트랙 단추 설명, 안드로이드 `BoardRunsView.kt`의 실행 상태와 시도 횟수, `BoardsView.kt`의 카드에 있는 유지 횟수.
 - 원본을 합친 뒤: 검사가 빠진 키를 알려 주면 그 문장을 번역하고 `sh desktop-native/scripts/sync-locales.sh`를 실행한다. 원본이 언어별 분기(`"zh"`, `"ja"`)를 새로 만들었으면 한국어도 넣는다. 안드로이드의 단어 표에 빠진 한국어는 컴파일 오류로만 드러나고 자동 작업은 안드로이드를 빌드하지 않으므로, 원본을 합친 뒤에는 `./gradlew :app:assembleRelease`까지 돌린다.
 - 원본 검색(2026-12-28): `yetone/alma`와 `yetone/alma-releases`에서 "korean template", "bot template language", "bots_locale", "korean fallback", "korean missing"을 찾았고, 한국어를 추가한 [yetone/alma#260](https://github.com/yetone/alma/pull/260) 말고는 관련 이슈와 PR이 없었다.
 - 확인: `(cd desktop-native && go test -count=1 ./internal/i18n && go test -count=1 ./internal/app -run Korean) && (cd server-go && go test -count=1 ./internal/bots -run TestLocalizedTemplate) && (cd android-native && ./gradlew :app:testDebugUnitTest --tests '*L10nTest*')`가 0으로 끝난다.

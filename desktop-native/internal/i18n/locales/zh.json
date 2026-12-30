@@ -7473,6 +7473,72 @@
             "openFailed": "无法打开 {{name}}",
             "prev": "上一张",
             "next": "下一张"
+        },
+        "worktreeBase": "工作树基准分支（可选）",
+        "view": {
+            "board": "看板",
+            "runs": "脉络"
+        },
+        "overview": {
+            "short": "总览",
+            "title": "跨项目看板总览",
+            "empty": "当前没有进行中的卡片。"
+        },
+        "verify": {
+            "command": "验证命令",
+            "commandPh": "例如 go test ./... 或 pnpm test",
+            "metric": "目标指标（可选）",
+            "targetVal": "目标值",
+            "frozen": "冻结路径（禁止修改）"
+        },
+        "autopilot": {
+            "enable": "自动驾驶（循环迭代直至验证通过）",
+            "keepOrRevert": "变好保留，变差自动回退",
+            "reviewGate": "零上下文独立审查门禁",
+            "tracks": "并行赛道"
+        },
+        "runs": {
+            "emptyTitle": "暂无自动驾驶运行",
+            "emptyDesc": "为看板或卡片配置验证命令后，即可开启无人值守的迭代与保优回退。",
+            "configure": "配置验证命令",
+            "attempts": "次尝试",
+            "kept": "保留",
+            "undone": "已撤销",
+            "replay": "回放",
+            "stopReplay": "停止回放",
+            "pause": "暂停",
+            "resume": "继续",
+            "stop": "停止",
+            "attemptStrip": "尝试脉络",
+            "waitingFirst": "等待首次验证检查点…",
+            "target": "目标 {{v}}",
+            "noMetricYet": "等待基线测量…",
+            "diff": "差异",
+            "diffTitle": "尝试变更差异",
+            "gitDiff": "Git 差异",
+            "verifyLog": "验证日志输出",
+            "reviewGate": "独立审查门禁",
+            "colNext": "下一步",
+            "colTrying": "尝试中",
+            "colKept": "已保留",
+            "addIdeaPh": "排队下一个思路…",
+            "addIdea": "加入队列",
+            "checkNow": "立即验证",
+            "undoneCount": "{{n}} 次已撤销",
+            "merge": "合并",
+            "openPr": "创建 PR",
+            "noKeptYet": "暂未保留新的改进。",
+            "viewRun": "查看脉络",
+            "startAutopilot": "自动驾驶",
+            "startFailed": "无法启动自动驾驶：{{error}}",
+            "landed": "已合入 {{branch}}（{{result}}）",
+            "status": {
+                "running": "运行中",
+                "paused": "已暂停",
+                "completed": "已完成",
+                "stopped": "已停止",
+                "needs_you": "等你处理"
+            }
         }
     },
     "liveTranslate": {
@@ -7956,6 +8022,15 @@
             "pincer": "按区域分头，同时开工",
             "race": "同题并做，择优留下",
             "cover": "每一步都有人把关"
+        },
+        "plainTerms": "使用常规工程术语",
+        "plain": {
+            "cmd": "负责人",
+            "eng": "开发",
+            "rev": "审查",
+            "sco": "探索",
+            "deploy": "开始运行",
+            "deleteTeam": "删除团队"
         }
     },
     "serverProblem": {

@@ -2049,12 +2049,12 @@
     "mobileRelay": {
       "title": "Uzaktan Erişim",
       "signIn": {
-          "away": "Dışarıdayken telefonunuz bu bilgisayara ulaşamaz.",
-          "soon": "Sonrasında dışarıdayken telefonunuz bu bilgisayara ulaşamaz.",
-          "key": "Aktarıcı bu bilgisayarın anahtarını reddetti",
-          "expiring": "Uzaktan Erişim oturumu {{date}} tarihinde sona eriyor",
-          "expired": "Uzaktan Erişim oturumunun süresi doldu",
-          "refused": "Aktarıcı bu bilgisayarın oturumunu reddetti"
+        "away": "Dışarıdayken telefonunuz bu bilgisayara ulaşamaz.",
+        "soon": "Sonrasında dışarıdayken telefonunuz bu bilgisayara ulaşamaz.",
+        "key": "Aktarıcı bu bilgisayarın anahtarını reddetti",
+        "expiring": "Uzaktan Erişim oturumu {{date}} tarihinde sona eriyor",
+        "expired": "Uzaktan Erişim oturumunun süresi doldu",
+        "refused": "Aktarıcı bu bilgisayarın oturumunu reddetti"
       },
       "description": "Aktarıcı üzerinden bağlanır, port açmanız gerekmez.",
       "relayConnection": "Aktarıcı bağlantısı",
@@ -7452,6 +7452,72 @@
       "openFailed": "{{name}} açılamadı",
       "prev": "Önceki",
       "next": "Sonraki"
+    },
+    "worktreeBase": "Worktree temel referansı (isteğe bağlı)",
+    "view": {
+      "board": "Pano",
+      "runs": "Çalıştırmalar"
+    },
+    "overview": {
+      "short": "Tümü",
+      "title": "Tüm panolar özeti",
+      "empty": "Devam eden kart yok."
+    },
+    "verify": {
+      "command": "Doğrulama komutu",
+      "commandPh": "ör. go test ./... veya pnpm test",
+      "metric": "Hedef metrik (isteğe bağlı)",
+      "targetVal": "Hedef",
+      "frozen": "Dondurulmuş yollar"
+    },
+    "autopilot": {
+      "enable": "Otopilot (doğrulanana kadar yinele)",
+      "keepOrRevert": "İyileştirmeleri koru, gerilemeleri geri al",
+      "reviewGate": "Bağlamsız inceleme kapısı",
+      "tracks": "Paralel izler"
+    },
+    "runs": {
+      "emptyTitle": "Henüz otopilot çalıştırması yok",
+      "emptyDesc": "Gözetimsiz yineleme ve geri alma çalıştırmak için bir doğrulama komutu ekleyin.",
+      "configure": "Doğrulamayı yapılandır",
+      "attempts": "deneme",
+      "kept": "korundu",
+      "undone": "geri alındı",
+      "replay": "Tekrar oynat",
+      "stopReplay": "Durdur",
+      "pause": "Duraklat",
+      "resume": "Devam et",
+      "stop": "Bitir",
+      "attemptStrip": "Deneme zaman çizelgesi",
+      "waitingFirst": "İlk kontrol bekleniyor…",
+      "target": "Hedef {{v}}",
+      "noMetricYet": "Temel ölçüm bekleniyor…",
+      "diff": "Diff",
+      "diffTitle": "Deneme Farkı",
+      "gitDiff": "Git Diff",
+      "verifyLog": "Doğrulama Çıktısı",
+      "reviewGate": "İnceleme Kapısı",
+      "colNext": "Sıradaki",
+      "colTrying": "Deneniyor",
+      "colKept": "Korunan",
+      "addIdeaPh": "Sıradaki fikri ekle…",
+      "addIdea": "Kuyruğa ekle",
+      "checkNow": "Şimdi doğrula",
+      "undoneCount": "{{n}} geri alındı",
+      "merge": "Birleştir",
+      "openPr": "PR Aç",
+      "noKeptYet": "Henüz korunan iyileştirme yok.",
+      "viewRun": "Çalıştırmayı gör",
+      "startAutopilot": "Otopilot",
+      "startFailed": "Otopilot başlatılamadı: {{error}}",
+      "landed": "{{branch}} uygulandı ({{result}})",
+      "status": {
+        "running": "Çalışıyor",
+        "paused": "Duraklatıldı",
+        "completed": "Tamamlandı",
+        "stopped": "Durduruldu",
+        "needs_you": "Seni bekliyor"
+      }
     }
   },
   "liveTranslate": {
@@ -7935,6 +8001,15 @@
     "note": {
       "brief": "Operasyon özeti",
       "update": "Operasyon güncellemesi"
+    },
+    "plainTerms": "Standart mühendislik terimleri",
+    "plain": {
+      "cmd": "Lider",
+      "eng": "Geliştirici",
+      "rev": "İnceleyici",
+      "sco": "Keşif",
+      "deploy": "Çalıştırmayı başlat",
+      "deleteTeam": "Ekibi sil"
     }
   },
   "bots": {

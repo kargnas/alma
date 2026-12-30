@@ -7497,6 +7497,72 @@
             "openFailed": "Couldn't open {{name}}",
             "prev": "Previous",
             "next": "Next"
+        },
+        "worktreeBase": "Worktree base ref (optional)",
+        "view": {
+            "board": "Board",
+            "runs": "Runs"
+        },
+        "overview": {
+            "short": "All",
+            "title": "All boards overview",
+            "empty": "No cards in progress across your boards."
+        },
+        "verify": {
+            "command": "Verification command",
+            "commandPh": "e.g. go test ./... or pnpm test",
+            "metric": "Target metric (optional)",
+            "targetVal": "Target",
+            "frozen": "Frozen paths (immutable)"
+        },
+        "autopilot": {
+            "enable": "Autopilot (iterate until verified)",
+            "keepOrRevert": "Keep improvements, undo regressions",
+            "reviewGate": "Zero-context review gate",
+            "tracks": "Parallel tracks"
+        },
+        "runs": {
+            "emptyTitle": "No Autopilot runs yet",
+            "emptyDesc": "Attach a verification command to the board or a card to run unattended keep-or-revert iterations.",
+            "configure": "Configure verification",
+            "attempts": "attempts",
+            "kept": "kept",
+            "undone": "undone",
+            "replay": "Replay",
+            "stopReplay": "Stop replay",
+            "pause": "Pause",
+            "resume": "Resume",
+            "stop": "Stop",
+            "attemptStrip": "Attempt timeline",
+            "waitingFirst": "Waiting for first checkpoint…",
+            "target": "Target {{v}}",
+            "noMetricYet": "Waiting for baseline measurement…",
+            "diff": "Diff",
+            "diffTitle": "Attempt Diff",
+            "gitDiff": "Git Diff",
+            "verifyLog": "Verification Output",
+            "reviewGate": "Review Gate",
+            "colNext": "Next",
+            "colTrying": "Trying",
+            "colKept": "Kept",
+            "addIdeaPh": "Queue next idea…",
+            "addIdea": "Add to queue",
+            "checkNow": "Verify now",
+            "undoneCount": "{{n}} undone",
+            "merge": "Merge",
+            "openPr": "Open PR",
+            "noKeptYet": "No improvements kept yet.",
+            "viewRun": "View Run",
+            "startAutopilot": "Autopilot",
+            "startFailed": "Couldn't start Autopilot: {{error}}",
+            "landed": "Landed {{branch}} ({{result}})",
+            "status": {
+                "running": "Running",
+                "paused": "Paused",
+                "completed": "Completed",
+                "stopped": "Stopped",
+                "needs_you": "Needs you"
+            }
         }
     },
     "liveTranslate": {
@@ -7980,6 +8046,15 @@
             "pincer": "Split by area, all at once",
             "race": "Same task, the best one kept",
             "cover": "Every step checked"
+        },
+        "plainTerms": "Plain engineering terms",
+        "plain": {
+            "cmd": "Lead",
+            "eng": "Builder",
+            "rev": "Reviewer",
+            "sco": "Explorer",
+            "deploy": "Start run",
+            "deleteTeam": "Delete team"
         }
     },
     "serverProblem": {

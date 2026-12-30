@@ -7384,6 +7384,72 @@
             "openFailed": "無法開啟 {{name}}",
             "prev": "上一張",
             "next": "下一張"
+        },
+        "worktreeBase": "工作樹基準分支（選填）",
+        "view": {
+            "board": "看板",
+            "runs": "脈絡"
+        },
+        "overview": {
+            "short": "總覽",
+            "title": "跨專案看板總覽",
+            "empty": "目前沒有進行中的卡片。"
+        },
+        "verify": {
+            "command": "驗證指令",
+            "commandPh": "例如 go test ./... 或 pnpm test",
+            "metric": "目標指標（選填）",
+            "targetVal": "目標值",
+            "frozen": "凍結路徑（禁止修改）"
+        },
+        "autopilot": {
+            "enable": "自動駕駛（迭代直至驗證通過）",
+            "keepOrRevert": "改善保留，退步自動還原",
+            "reviewGate": "零上下文獨立審查閘道",
+            "tracks": "並行賽道"
+        },
+        "runs": {
+            "emptyTitle": "尚無自動駕駛執行紀錄",
+            "emptyDesc": "為看板或卡片設定驗證指令後，即可啟動無人值守的迭代與保優還原。",
+            "configure": "設定驗證指令",
+            "attempts": "次嘗試",
+            "kept": "保留",
+            "undone": "已還原",
+            "replay": "重播",
+            "stopReplay": "停止重播",
+            "pause": "暫停",
+            "resume": "繼續",
+            "stop": "停止",
+            "attemptStrip": "嘗試脈絡",
+            "waitingFirst": "等待首次驗證檢查點…",
+            "target": "目標 {{v}}",
+            "noMetricYet": "等待基準測量…",
+            "diff": "差異",
+            "diffTitle": "嘗試變更差異",
+            "gitDiff": "Git 差異",
+            "verifyLog": "驗證輸出紀錄",
+            "reviewGate": "獨立審查閘道",
+            "colNext": "下一步",
+            "colTrying": "嘗試中",
+            "colKept": "已保留",
+            "addIdeaPh": "排隊下一個想法…",
+            "addIdea": "加入佇列",
+            "checkNow": "立即驗證",
+            "undoneCount": "{{n}} 次已還原",
+            "merge": "合併",
+            "openPr": "建立 PR",
+            "noKeptYet": "尚未保留新的改進。",
+            "viewRun": "檢視脈絡",
+            "startAutopilot": "自動駕駛",
+            "startFailed": "無法啟動自動駕駛：{{error}}",
+            "landed": "已併入 {{branch}}（{{result}}）",
+            "status": {
+                "running": "執行中",
+                "paused": "已暫停",
+                "completed": "已完成",
+                "stopped": "已停止",
+                "needs_you": "等你處理"
+            }
         }
     },
     "liveTranslate": {
@@ -7853,6 +7919,15 @@
             "pincer": "按區域分頭，同時開工",
             "race": "同題並做，擇優留下",
             "cover": "每一步都有人把關"
+        },
+        "plainTerms": "使用常規工程術語",
+        "plain": {
+            "cmd": "負責人",
+            "eng": "開發",
+            "rev": "審查",
+            "sco": "探索",
+            "deploy": "開始執行",
+            "deleteTeam": "刪除團隊"
         }
     },
     "bots": {

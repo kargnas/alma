@@ -841,6 +841,7 @@
             "title": "Kỹ năng",
             "auto": "Tự động",
             "autoDesc": "Để Alma tự chọn những kỹ năng phù hợp nhất theo tin nhắn của bạn.",
+            "pickedDesc": "Cuộc trò chuyện này chỉ dùng các kỹ năng bạn chọn. Để dùng một kỹ năng một lần, hãy gõ / trong tin nhắn.",
             "selectAll": "Chọn tất cả",
             "clearAll": "Bỏ chọn tất cả",
             "bundled": "Kỹ năng tích hợp",
@@ -1465,6 +1466,7 @@
             "chat": "Trò chuyện",
             "panel": "Bảng bên",
             "bots": "Bot & phòng",
+            "computers": "Máy tính",
             "goals": "Mục tiêu & vòng lặp",
             "openInEditor": "Mở trong trình soạn thảo",
             "simulator": "Trình mô phỏng",
@@ -1918,7 +1920,7 @@
             "useSystemCaretDesc": "Dùng con trỏ gốc của hệ thống thay vì con trỏ động tuỳ chỉnh trong vùng nhập",
             "sidebarSwitcherTrack": "Nền công tắc thanh bên",
             "sidebarMergeAgents": "Tác nhân Herdr trong thanh bên của Alma",
-            "foldLeadThreads": "Gộp cuộc trò chuyện của Lead dưới Lead",
+            "foldLeadThreads": "Gộp cuộc trò chuyện con dưới cuộc trò chuyện chính",
             "botDMChatView": "Tin nhắn riêng của bot trong màn hình trò chuyện",
             "projectRecentLimit": "Số cuộc trò chuyện gần đây mỗi dự án",
             "largeWindowCorners": "Góc cửa sổ bo lớn (26px)",
@@ -3828,6 +3830,7 @@
             },
             "newBot": "Bot mới",
             "fromTemplate": "Từ mẫu",
+            "roleFile": "Tệp vai trò",
             "change": "Đổi",
             "personality": "Tính cách",
             "chooseAnother": "Chọn ảnh khác…",
@@ -4268,6 +4271,8 @@
             "renameCategoryTitle": "Đổi tên danh mục",
             "namePlaceholder": "Tên danh mục",
             "emptyName": "Nhập tên danh mục",
+            "newChat": "Trò chuyện mới trong danh mục",
+            "archiveChats": "Lưu trữ các cuộc trò chuyện",
             "deleteCategory": "Xóa danh mục",
             "moveToCategory": "Danh mục thông minh",
             "moveToUncategorized": "Chuyển sang Chưa phân loại"
@@ -6927,7 +6932,16 @@
             "disconnected": "Đã ngắt kết nối",
             "connect": "Kết nối",
             "fullScreen": "Toàn màn hình",
-            "exitFullScreen": "Thoát toàn màn hình"
+            "exitFullScreen": "Thoát toàn màn hình",
+            "filesCount": "{{count}} tệp",
+            "filesUpdate": "Hãy cập nhật Alma trên máy tính đó để sao chép tệp.",
+            "filesReady": "{{name}} đã sẵn sàng để dán trên máy tính đó.",
+            "filesHere": "{{name}} đã sẵn sàng để dán trên máy tính này.",
+            "filesFolders": "Không thể sao chép thư mục giữa các máy tính. Hãy nén lại trước.",
+            "filesFailed": "Không thể sao chép tệp. Hãy kiểm tra kết nối rồi thử lại.",
+            "filesSending": "Đang gửi {{name}} · {{percent}}",
+            "filesGetting": "Đang lấy {{name}} · {{percent}}",
+            "filesOffer": "Lấy {{name}} ({{size}})"
         },
         "simulator": {
             "title": "Trình mô phỏng",
@@ -7086,11 +7100,14 @@
             "loadFailed": "Không tải được ảnh."
         },
         "stop": {
-            "failed": "Không thể dừng: {{error}}"
+            "failed": "Không thể dừng: {{error}}",
+            "doneCount": "Đã dừng {{count}} tác nhân"
         },
         "delete": {
             "title": "Xoá {{name}}?",
             "description": "Tác nhân sẽ thoát và cuộc trò chuyện rời khỏi Alma, kể cả kho lưu trữ và các phiên trước.",
+            "titleMany": "Xoá {{count}} cuộc trò chuyện?",
+            "descriptionMany": "Các tác nhân sẽ thoát và các cuộc trò chuyện rời khỏi Alma, kể cả kho lưu trữ và các phiên trước.",
             "sessionRecord": "Xoá cả phiên của {{agent}}",
             "action": "Xoá",
             "failed": "Không thể xoá: {{error}}"
@@ -7509,7 +7526,12 @@
             "enableDesc": "Lặp tự động cho đến khi vượt qua xác minh",
             "keepOrRevertShort": "Giữ tốt, hoàn tác xấu",
             "reviewGateDesc": "Trình duyệt độc lập kiểm tra từng diff",
-            "tracksDesc": "Thử nghiệm song song trên các worktree riêng"
+            "tracksDesc": "Thử nghiệm song song trên các worktree riêng",
+            "limits": "Giới hạn",
+            "limitAttempts": "Số lần thử",
+            "limitMinutes": "Thời gian (phút)",
+            "limitCost": "Chi phí (USD)",
+            "limitCostDesc": "Ước tính theo giá API. 0 là không giới hạn"
         },
         "runs": {
             "emptyTitle": "Chưa có lượt chạy tự lái nào",
@@ -8175,20 +8197,26 @@
         "review": "Cần đọc",
         "older": "Trước đó",
         "later": "Để sau",
+        "read": "Đã đọc",
         "allRead": "Đánh dấu đã đọc hết",
         "empty": "Không có gì đang chờ bạn",
+        "none": "Chúc mừng, bạn đã xong hết",
+        "tea": "Thong thả uống tách trà nhé",
         "about": {
             "approval": "Xin cấp quyền",
             "question": "Hỏi bạn",
-            "failed": "Đã dừng vì lỗi"
+            "failed": "Đã dừng vì lỗi",
+            "card": "Chờ bạn chấp nhận"
         },
         "openChat": "Mở cuộc trò chuyện",
         "done": "Xong",
         "keepUnread": "Giữ là chưa đọc",
+        "putBack": "Đưa lại vào hộp thư đến",
         "undo": {
             "read": "Đã đọc “{{title}}”",
             "readCount_one": "Đã đọc {{count}}",
-            "readCount_other": "Đã đọc {{count}}"
+            "readCount_other": "Đã đọc {{count}}",
+            "away": "Đã cất “{{title}}”"
         },
         "silent": "Đã xong mà không viết gì.",
         "elsewhere": "Không còn trong hộp thư đến",
@@ -8196,6 +8224,16 @@
         "tooLate": "Lượt đó đã kết thúc nên không thể trả lời nữa.",
         "expired": "Lượt đó đã kết thúc. Câu trả lời của bạn sẽ được gửi thành tin nhắn mới.",
         "noAnswer": "Không trả lời",
-        "send": "Gửi"
+        "send": "Gửi",
+        "keepInReview": "Giữ ở mục Duyệt",
+        "sendBack": "Gửi lại: còn thiếu gì?",
+        "openCard": "Mở thẻ",
+        "pr": {
+            "fail": "Kiểm tra thất bại",
+            "conflict": "Có xung đột",
+            "changes": "Yêu cầu chỉnh sửa",
+            "review": "Chờ xem xét",
+            "merge": "Sẵn sàng hợp nhất"
+        }
     }
 }

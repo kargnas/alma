@@ -69,6 +69,11 @@ import me.yetone.alma.R
 import me.yetone.alma.agents.AgentRoute
 import me.yetone.alma.app.AppModel
 import me.yetone.alma.design.*
+import me.yetone.alma.inbox.InboxBadge
+import me.yetone.alma.inbox.InboxDot
+import me.yetone.alma.inbox.InboxL
+import me.yetone.alma.inbox.InboxListPage
+import me.yetone.alma.inbox.InboxRoute
 import me.yetone.alma.support.Haptics
 import me.yetone.alma.support.L10n
 import me.yetone.alma.support.LocalFold
@@ -152,12 +157,17 @@ internal fun FoldHome(
     state: FoldListState,
     alma: Boolean,
     herdr: Boolean,
+    inbox: Boolean,
     openScreen: () -> Unit,
     list: @Composable () -> Unit,
     page: @Composable (String) -> Unit,
 ) {
-    val inAgents = path.ids.firstOrNull() == AgentRoute.HOME
-    val keep = if (inAgents) 2 else 1
+    val side = when (path.ids.firstOrNull()) {
+        AgentRoute.HOME -> SidebarSide.Herdr
+        InboxRoute.HOME -> SidebarSide.Inbox
+        else -> SidebarSide.Alma
+    }
+    val keep = if (side == SidebarSide.Alma) 1 else 2
     val open = path.ids.getOrNull(keep - 1)
     val deep = path.ids.size > keep
     val fold = LocalFold.current
@@ -188,7 +198,7 @@ internal fun FoldHome(
         }
         val height = maxHeight
 
-        BackHandler(enabled = inAgents && path.ids.size == 1) { path.set(emptyList()) }
+        BackHandler(enabled = side != SidebarSide.Alma && path.ids.size == 1) { path.set(emptyList()) }
         val focus = LocalFocusManager.current
         SideEffect { state.letGo = { focus.clearFocus() } }
         val showList = { focus.clearFocus(); state.show() }
@@ -221,7 +231,7 @@ internal fun FoldHome(
                     LocalSplitSidebar provides null,
                 ) {
                     if (open != null) FoldPage(path, open, keep, if (layout == FoldLayout.Tall) showList else null, page)
-                    else FoldEmptyPage(app, state, inAgents, layout, if (layout == FoldLayout.Tall && !shown) showList else null, openScreen)
+                    else FoldEmptyPage(app, state, side, layout, if (layout == FoldLayout.Tall && !shown) showList else null, openScreen)
                 }
             }
 
@@ -232,14 +242,15 @@ internal fun FoldHome(
                         toggle = if (layout == FoldLayout.Wide && !deep) ({ state.toggle() }) else null,
                         listShown = shown,
                         // On a chat or Alma's conversation the list's button heads the page's own group, as the Duo's bar has them.
-                        grouped = !inAgents && open != null && !deep,
-                        tabs = switchSides(if (inAgents) SidebarSide.Herdr else SidebarSide.Alma, herdr, alma, app.hasScreen()),
-                        side = if (inAgents) SidebarSide.Herdr else SidebarSide.Alma,
-                    ) { side ->
+                        grouped = side == SidebarSide.Alma && open != null && !deep,
+                        tabs = switchSides(side, herdr, alma, app.hasScreen(), inbox),
+                        side = side,
+                    ) { picked ->
                         Haptics.selection()
-                        when (side) {
-                            SidebarSide.Alma -> if (inAgents) path.set(emptyList())
-                            SidebarSide.Herdr -> if (!inAgents) path.set(listOf(AgentRoute.HOME))
+                        when (picked) {
+                            SidebarSide.Inbox -> path.set(listOf(InboxRoute.HOME))
+                            SidebarSide.Alma -> path.set(emptyList())
+                            SidebarSide.Herdr -> path.set(listOf(AgentRoute.HOME))
                             SidebarSide.Screen -> openScreen()
                         }
                     }
@@ -284,7 +295,7 @@ internal fun FoldHome(
                     LocalFoldList provides remember(layout, rail, alma, herdr) { FoldList(layout, rail, sides = alma && herdr) },
                     LocalHalfShown provides shown,
                 ) {
-                    FoldLists(app, path, state, inAgents, open, slides = layout == FoldLayout.Tall && !still, list)
+                    FoldLists(app, path, state, side, open, slides = layout == FoldLayout.Tall && !still, list)
                 }
             }
         }
@@ -313,30 +324,38 @@ private fun FoldPage(path: NavPath, open: String, keep: Int, showList: (() -> Un
     }
 }
 
-/** The list column: the chats, or herdr's agents. Upright, with no tabs to switch by, one slides out for the other. */
+/** The list column: the inbox, the chats, or herdr's agents. Upright, with no tabs to switch by, one slides out for the other. */
 @Composable
-private fun FoldLists(app: AppModel, path: NavPath, state: FoldListState, inAgents: Boolean, open: String?, slides: Boolean, list: @Composable () -> Unit) {
+private fun FoldLists(app: AppModel, path: NavPath, state: FoldListState, side: SidebarSide, open: String?, slides: Boolean, list: @Composable () -> Unit) {
     val kept = rememberSaveableStateHolder()
     AnimatedContent(
-        inAgents,
+        side,
         transitionSpec = {
             if (!slides) EnterTransition.None togetherWith ExitTransition.None
             else {
-                val from = if (targetState) 1 else -1
+                val from = if (targetState > initialState) 1 else -1
                 slideInHorizontally(Motion.snappyOffset) { it * from } togetherWith slideOutHorizontally(Motion.snappyOffset) { -it * from }
             }
         },
         label = "fold-side",
-    ) { agents ->
-        val nav = remember(path, agents) {
-            object : SidebarPath(path, if (agents) listOf(AgentRoute.HOME) else emptyList(), { if (agents) path.set(emptyList()) }) {
+    ) { shown ->
+        val home = when (shown) {
+            SidebarSide.Herdr -> listOf(AgentRoute.HOME)
+            SidebarSide.Inbox -> listOf(InboxRoute.HOME)
+            else -> emptyList()
+        }
+        val nav = remember(path, shown) {
+            object : SidebarPath(path, home, { if (home.isNotEmpty()) path.set(emptyList()) }) {
                 override fun push(id: String) { state.stepAside(); super.push(id) }
             }
         }
-        kept.SaveableStateProvider(agents) {
+        kept.SaveableStateProvider(shown) {
             CompositionLocalProvider(LocalNav provides nav) {
-                if (agents) AgentRoute.Page(app, AgentRoute.HOME)
-                else CompositionLocalProvider(LocalSidebarSelection provides open, LocalInSidebar provides true) { list() }
+                when (shown) {
+                    SidebarSide.Herdr -> AgentRoute.Page(app, AgentRoute.HOME)
+                    SidebarSide.Inbox -> InboxListPage(app, beside = true) { nav.push(InboxRoute.CARD) }
+                    else -> CompositionLocalProvider(LocalSidebarSelection provides open, LocalInSidebar provides true) { list() }
+                }
             }
         }
     }
@@ -351,15 +370,18 @@ internal fun Modifier.footFade(page: Color): Modifier = drawBehind {
 
 /** Nothing open: where to pick from, and the computers. Upright, while the list is away, its tools too, which are nowhere else then. */
 @Composable
-private fun FoldEmptyPage(app: AppModel, state: FoldListState, inAgents: Boolean, layout: FoldLayout, showList: (() -> Unit)?, openScreen: () -> Unit) {
-    if (inAgents) NothingOpen("No agent open", null, "Pick a chat on the left.")
-    else NothingOpen("No chat open", "bubble.left.and.text.bubble.right", "Pick a chat, or start a new one.")
+private fun FoldEmptyPage(app: AppModel, state: FoldListState, side: SidebarSide, layout: FoldLayout, showList: (() -> Unit)?, openScreen: () -> Unit) {
+    when (side) {
+        SidebarSide.Herdr -> NothingOpen("No agent open", null, "Pick a chat on the left.")
+        SidebarSide.Inbox -> if (app.inbox.badge != InboxBadge()) NothingOpen(InboxL.nothingOpen, "tray", "")
+        else -> NothingOpen("No chat open", "bubble.left.and.text.bubble.right", "Pick a chat, or start a new one.")
+    }
     CompositionLocalProvider(LocalPageRail provides null) {
         NavBar(
             title = null,
             leading = { if (showList != null) NavCircleButton("sidebar.left", "Show Sidebar") { Haptics.selection(); showList() } },
             trailing = {
-                if (!inAgents && (layout == FoldLayout.Wide || showList != null)) {
+                if (side == SidebarSide.Alma && (layout == FoldLayout.Wide || showList != null)) {
                     FoldDevices(app, state)
                     if (showList != null) NavButtonGroup {
                         if (app.hasScreen()) NavGroupIcon("display", enabled = app.status.isOnline, contentDescription = "Control Computer", onClick = openScreen)
@@ -461,7 +483,7 @@ private fun PageRail.Bar.Lead() {
 /** How tall the page's buttons can stand before some have to wait in a "…". */
 internal val LocalRailRoom = compositionLocalOf { Dp.Infinity }
 
-/** Alma | herdr | Remote Desktop down the rail's foot. */
+/** Inbox | Alma | herdr | Remote Desktop down the rail's foot. */
 @Composable
 private fun RailTabs(app: AppModel, tabs: List<SidebarSide>, side: SidebarSide, modifier: Modifier, pick: (SidebarSide) -> Unit) {
     if (tabs.size < 2) return
@@ -474,13 +496,17 @@ private fun RailTabs(app: AppModel, tabs: List<SidebarSide>, side: SidebarSide, 
                 for (t in tabs) {
                     val on = t == side
                     val ink = if (on) Theme.accent else Theme.Text.primary
-                    val name = when (t) { SidebarSide.Alma -> "Alma"; SidebarSide.Herdr -> "herdr"; SidebarSide.Screen -> L10n.tr("Remote Desktop") }
+                    val name = when (t) { SidebarSide.Inbox -> InboxL.title; SidebarSide.Alma -> "Alma"; SidebarSide.Herdr -> "herdr"; SidebarSide.Screen -> L10n.tr("Remote Desktop") }
                     Box(
                         Modifier.size(FoldMetrics.button, FoldMetrics.tab).pressable(enabled = t != SidebarSide.Screen || app.status.isOnline) { if (!on) pick(t) }
                             .semantics { contentDescription = name; selected = on },
                         contentAlignment = Alignment.Center,
                     ) {
                         when (t) {
+                            SidebarSide.Inbox -> Box {
+                                Sym("tray", 24.dp, ink)
+                                InboxDot(app, Modifier.align(Alignment.TopEnd).offset(3.dp, (-2).dp))
+                            }
                             SidebarSide.Alma -> Sym("bubble.left.and.bubble.right.fill", 24.dp, ink)
                             SidebarSide.Herdr -> Box {
                                 androidx.compose.foundation.Image(painterResource(R.drawable.herdr_mark), null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(ink))

@@ -31,6 +31,8 @@ type ibxRig struct {
 	mu     sync.Mutex
 	rev    float64
 	items  []api.InboxItem
+	all    []api.InboxItem // as they came, for an undo
+	past   []api.InboxItem // what was read
 	says   map[string]api.InboxDetail
 	calls  []string // "answer herdr:w1:p2 [{[2] }]"
 	refuse int      // the status the next write fails with
@@ -112,11 +114,17 @@ func ibxPlain() ([]api.InboxItem, map[string]api.InboxDetail) {
 	}
 }
 
-func newIbxRig(t *testing.T) *ibxRig {
+func newIbxRig(t *testing.T) *ibxRig { return newIbxRigOf(t, nil) }
+
+func newIbxRigOf(t *testing.T, fix func() ([]api.InboxItem, map[string]api.InboxDetail)) *ibxRig {
 	t.Helper()
 	t.Setenv("ALMA_NATIVE_PREFS", filepath.Join(t.TempDir(), "prefs.json"))
 	g := &ibxRig{t: t, post: make(chan func(), 1024), rev: 1}
 	g.items, g.says = ibxFixture()
+	if fix != nil {
+		g.items, g.says = fix()
+	}
+	g.all = g.items
 	srv := httptest.NewServer(http.HandlerFunc(g.serve))
 	t.Cleanup(srv.Close)
 	a, _ := liveApp()
@@ -167,6 +175,9 @@ func (g *ibxRig) serve(w http.ResponseWriter, r *http.Request) {
 			Keys     []string
 			Until    float64
 			Unread   bool
+			Seen     bool
+			ID, Do   string
+			Text     string
 		}
 		_ = json.NewDecoder(r.Body).Decode(&in)
 		call := strings.TrimPrefix(what, "/") + " " + in.Ref + strings.Join(in.Keys, ",")
@@ -175,6 +186,12 @@ func (g *ibxRig) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		if in.Unread {
 			call += " unread"
+		}
+		if in.Seen {
+			call += " seen"
+		}
+		if what == "/card" {
+			call = strings.TrimSpace("card " + in.ID + " " + in.Do + " " + in.Text)
 		}
 		g.calls = append(g.calls, call)
 		if g.refuse != 0 {
@@ -199,15 +216,29 @@ func (g *ibxRig) serve(w http.ResponseWriter, r *http.Request) {
 			}
 		case "/read":
 			if in.Unread {
-				all, _ := ibxFixture()
-				for _, it := range all {
+				g.past = slices.DeleteFunc(slices.Clone(g.past), func(it api.InboxItem) bool { return slices.Contains(in.Keys, it.Key) })
+				items = slices.DeleteFunc(items, func(it api.InboxItem) bool { return slices.Contains(in.Keys, it.Key) })
+				for _, it := range g.all {
 					if slices.Contains(in.Keys, it.Key) {
 						items = append(items, it)
 					}
 				}
+			} else if in.Seen {
+				for i := range items {
+					if slices.Contains(in.Keys, items[i].Key) {
+						items[i].Seen = true
+					}
+				}
 			} else {
+				for _, it := range items {
+					if slices.Contains(in.Keys, it.Key) {
+						g.past = append([]api.InboxItem{ibxWasRead(it, 0)}, g.past...)
+					}
+				}
 				items = slices.DeleteFunc(items, func(it api.InboxItem) bool { return slices.Contains(in.Keys, it.Key) })
 			}
+		case "/card":
+			items = slices.DeleteFunc(items, func(it api.InboxItem) bool { return it.Card != nil && it.Card.ID == in.ID })
 		}
 		g.items = items
 	}
@@ -215,13 +246,18 @@ func (g *ibxRig) serve(w http.ResponseWriter, r *http.Request) {
 }
 
 func (g *ibxRig) write(w http.ResponseWriter, err string) {
-	_ = json.NewEncoder(w).Encode(api.Inbox{Rev: g.rev, Items: g.items, Error: err})
+	_ = json.NewEncoder(w).Encode(api.Inbox{Rev: g.rev, Items: g.items, Read: g.past, Error: err})
 }
 
 // drop takes a row out as another device would.
 func (g *ibxRig) drop(key string) {
 	g.mu.Lock()
 	g.rev++
+	for _, it := range g.items {
+		if it.Key == key {
+			g.past = append([]api.InboxItem{ibxWasRead(it, 0)}, g.past...)
+		}
+	}
 	g.items = slices.DeleteFunc(slices.Clone(g.items), func(it api.InboxItem) bool { return it.Key == key })
 	rev := g.rev
 	g.mu.Unlock()
@@ -723,6 +759,118 @@ func TestInboxPageIsNeverBlank(t *testing.T) {
 	// The clock is a scheduled task's mark; its name stands alone.
 	if !g.tt.HasText("每日总结") || g.tt.HasText("⏰ Cron: 每日总结") {
 		t.Errorf("a scheduled task's title: texts %q", g.tt.Texts())
+	}
+}
+
+func TestInboxListIsNeverBlank(t *testing.T) {
+	g := newIbxRig(t)
+	g.mu.Lock()
+	g.items = []api.InboxItem{}
+	g.rev++
+	g.mu.Unlock()
+	g.a.ibxFetch()
+	g.until("no rows", func() bool { return len(g.a.ibx.data.Items) == 0 })
+	g.a.navigate(ibxRoute)
+	g.settle()
+	for _, says := range []string{"Congrats, you're all done", "Time for a cup of tea"} {
+		if side := g.tt.FindAll(says); len(side) != 1 || side[0].X+side[0].W > g.a.sb.width {
+			t.Errorf("the sidebar does not say %q; texts %q", says, g.tt.Texts())
+		}
+	}
+	if page := g.tt.FindAll("Nothing waits for you"); len(page) == 0 || page[0].X < g.a.sb.width {
+		t.Errorf("the page does not say that nothing waits; texts %q", g.tt.Texts())
+	}
+
+	g.a.ibx.data, g.a.ibx.err, g.a.ibx.getting = nil, "The server did not answer.", false
+	g.a.redrawAll()
+	g.settle()
+	if !g.tt.HasText("Couldn't load") || g.tt.HasText("Congrats, you're all done") {
+		t.Errorf("the sidebar is blank when the inbox can't be read; texts %q", g.tt.Texts())
+	}
+
+	g.mu.Lock()
+	g.items, g.says = ibxPlain()
+	g.rev++
+	g.mu.Unlock()
+	g.a.ibxFetch()
+	g.until("the plain rows", func() bool { return g.a.ibx.data != nil && len(g.a.ibx.data.Items) == 2 })
+	g.settle()
+	if g.tt.HasText("Congrats, you're all done") || !g.tt.HasText("每日总结") {
+		t.Errorf("rows came and the list still says it is empty; texts %q", g.tt.Texts())
+	}
+}
+
+// An empty inbox is good news in every language, whole in the narrowest
+// sidebar. ALMA_E2E_SHOTS keeps the window, light and dark.
+func TestInboxEmptyCongratulates(t *testing.T) {
+	g := newIbxRig(t)
+	t.Cleanup(func() { i18n.SetLanguage("en") })
+	g.mu.Lock()
+	g.items = []api.InboxItem{}
+	g.rev++
+	g.mu.Unlock()
+	g.a.ibxFetch()
+	g.until("no rows", func() bool { return len(g.a.ibx.data.Items) == 0 })
+	g.a.navigate(ibxRoute)
+	g.tt.SetScale(2)
+	wide := g.a.sb.width
+	for _, lang := range []string{"en", "zh", "zh-TW", "ja", "ko", "ru", "tr", "vi"} {
+		i18n.SetLanguage(lang)
+		none, tea := i18n.T("inbox.none", ""), i18n.T("inbox.tea", "")
+		for _, w := range []float32{sbMinW(), wide} {
+			g.a.sb.width = w
+			g.a.redrawAll()
+			g.settle()
+			for _, says := range []string{none, tea} {
+				at := g.tt.FindAll(says)
+				if says == "" || len(at) != 1 || at[0].X < sidebarMargin || at[0].X+at[0].W > sidebarMargin+w {
+					t.Errorf("%s at %.0f: %q is at %v", lang, w, says, at)
+				}
+			}
+		}
+		for _, dark := range []bool{false, true} {
+			g.tt.SetDark(dark)
+			g.settle()
+			botIMShot(t, g.tt, fmt.Sprintf("inbox-empty-%s-dark=%v.png", lang, dark))
+		}
+	}
+}
+
+// A long list looked at near its end, that is short the next moment, is drawn
+// from its first row: a place past the end draws nothing.
+func TestInboxListThatGetsShort(t *testing.T) {
+	g := newIbxRig(t)
+	plain, says := ibxPlain()
+	many := slices.Clone(plain)
+	for i := range 120 {
+		it := plain[0]
+		it.Key, it.Title = fmt.Sprintf("herdr:w2:p%d", i), fmt.Sprintf("Number %d", i)
+		it.At = ibxAgo(time.Hour)
+		many = append(many, it)
+	}
+	put := func(items []api.InboxItem) {
+		g.mu.Lock()
+		g.items, g.says = items, says
+		g.rev++
+		g.mu.Unlock()
+		g.a.ibxFetch()
+		g.until("the rows", func() bool { return g.a.ibx.data != nil && len(g.a.ibx.data.Items) == len(items) })
+		g.settle()
+	}
+	put(many)
+	g.a.navigate(ibxRoute)
+	g.settle()
+	for range 40 {
+		g.tt.Wheel(g.a.sb.width/2, 400, 0, 400)
+		g.tt.Frame()
+	}
+	g.settle()
+	if !g.tt.HasText("Number 119") {
+		t.Fatalf("not at the end: %q", g.tt.Texts())
+	}
+	put(plain)
+	if !g.tt.HasText("每日总结") {
+		t.Errorf("the list is blank: %q", g.tt.Texts())
 	}
 }
 

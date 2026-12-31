@@ -842,6 +842,7 @@
       "title": "Yetenekler",
       "auto": "Oto",
       "autoDesc": "Mesajınıza göre en ilgili yetenekleri Alma'nın otomatik seçmesine izin verin.",
+      "pickedDesc": "Bu sohbet yalnızca işaretlediğiniz yetenekleri kullanır. Birini tek seferlik kullanmak için mesajınıza / yazın.",
       "selectAll": "Tümünü seç",
       "clearAll": "Tümünü temizle",
       "bundled": "Yerleşik yetenekler",
@@ -1466,6 +1467,7 @@
       "chat": "Sohbet",
       "panel": "Yan Kenar Çubuğu",
       "bots": "Botlar ve Odalar",
+      "computers": "Bilgisayarlar",
       "goals": "Hedefler ve Döngüler",
       "openInEditor": "Editörde aç",
       "simulator": "Simülatör",
@@ -1919,7 +1921,7 @@
       "useSystemCaretDesc": "Giriş alanında özel animasyonlu imleç yerine yerel sistem imlecini kullan",
       "sidebarSwitcherTrack": "Kenar Çubuğu Değiştirici Arka Planı",
       "sidebarMergeAgents": "Alma'nın Kenar Çubuğunda Herdr Ajanları",
-      "foldLeadThreads": "Yönetici Sohbetlerini Kendi Altında Topla",
+      "foldLeadThreads": "Alt sohbetleri ana sohbetin altında topla",
       "botDMChatView": "Bot DM'lerini Sohbet Görünümünde Göster",
       "projectRecentLimit": "Proje Başına Son Sohbetler",
       "largeWindowCorners": "Büyük Pencere Köşeleri (26px)",
@@ -3829,6 +3831,7 @@
       "unanswered": "Alma’nın sunucusu şu anda botlar ve odalar için yanıt vermiyor. Alma’yı yeniden başlatın; işe yaramazsa en yeni sürümü yeniden kurun.",
       "newBot": "Yeni bot",
       "fromTemplate": "Şablondan",
+      "roleFile": "Rol dosyası",
       "change": "Değiştir",
       "personality": "Kişilik",
       "chooseAnother": "Başka seç…",
@@ -4269,6 +4272,8 @@
       "renameCategoryTitle": "Kategoriyi yeniden adlandır",
       "namePlaceholder": "Kategori adı",
       "emptyName": "Bir kategori adı girin",
+      "newChat": "Kategoriye yeni sohbet",
+      "archiveChats": "Sohbetlerini arşivle",
       "deleteCategory": "Kategoriyi sil",
       "moveToCategory": "Akıllı kategori",
       "moveToUncategorized": "Kategorisiz bölümüne taşı"
@@ -6958,7 +6963,16 @@
       "disconnected": "Bağlantı kesildi",
       "connect": "Bağlan",
       "fullScreen": "Tam Ekran",
-      "exitFullScreen": "Tam Ekrandan Çık"
+      "exitFullScreen": "Tam Ekrandan Çık",
+      "filesCount": "{{count}} dosya",
+      "filesUpdate": "Dosya kopyalamak için o bilgisayardaki Alma'yı güncelleyin.",
+      "filesReady": "{{name}} o bilgisayarda yapıştırılmaya hazır.",
+      "filesHere": "{{name}} bu bilgisayarda yapıştırılmaya hazır.",
+      "filesFolders": "Klasörler bilgisayarlar arasında kopyalanamaz. Önce sıkıştırın.",
+      "filesFailed": "Dosyalar kopyalanamadı. Bağlantıyı denetleyip yeniden deneyin.",
+      "filesSending": "{{name}} gönderiliyor · {{percent}}",
+      "filesGetting": "{{name}} alınıyor · {{percent}}",
+      "filesOffer": "{{name}} dosyasını al ({{size}})"
     },
     "simulator": {
       "title": "Simülatör",
@@ -7118,11 +7132,14 @@
       "loadFailed": "Görüntü yüklenemedi."
     },
     "stop": {
-      "failed": "Durdurulamadı: {{error}}"
+      "failed": "Durdurulamadı: {{error}}",
+      "doneCount": "{{count}} agent durduruldu"
     },
     "delete": {
       "title": "{{name}} silinsin mi?",
       "description": "Agent durdurulur ve sohbet Alma'dan ayrılır, arşivi ve geçmiş oturumlar dahil.",
+      "titleMany": "{{count}} sohbet silinsin mi?",
+      "descriptionMany": "Agent'lar durdurulur ve sohbetler Alma'dan ayrılır, arşivi ve geçmiş oturumlar dahil.",
       "sessionRecord": "{{agent}}'ın oturumunu da sil",
       "action": "Sil",
       "failed": "Silinemedi: {{error}}"
@@ -7541,7 +7558,12 @@
       "enableDesc": "Doğrulama geçene kadar otonom yinele",
       "keepOrRevertShort": "İyileştirmeyi tut",
       "reviewGateDesc": "Bağımsız inceleyici her diffi denetler",
-      "tracksDesc": "Ayrı worktreelerde paralel fikir dene"
+      "tracksDesc": "Ayrı worktreelerde paralel fikir dene",
+      "limits": "Sınırlar",
+      "limitAttempts": "Deneme sayısı",
+      "limitMinutes": "Süre (dakika)",
+      "limitCost": "Maliyet (USD)",
+      "limitCostDesc": "API fiyatlarıyla tahmin edilir. Sınırsız için 0"
     },
     "runs": {
       "emptyTitle": "Henüz otopilot çalıştırması yok",
@@ -8228,20 +8250,26 @@
     "review": "Okunacaklar",
     "older": "Daha eski",
     "later": "Sonra",
+    "read": "Okundu",
     "allRead": "Tümünü okundu yap",
     "empty": "Seni bekleyen bir şey yok",
+    "none": "Tebrikler, hepsi tamam",
+    "tea": "Keyifle bir çay içebilirsin",
     "about": {
       "approval": "İzin istiyor",
       "question": "Sana bir şey soruyor",
-      "failed": "Hata vererek durdu"
+      "failed": "Hata vererek durdu",
+      "card": "Kabul etmeni bekliyor"
     },
     "openChat": "Sohbeti aç",
     "done": "Bitti",
     "keepUnread": "Okunmamış bırak",
+    "putBack": "Gelen kutusuna geri koy",
     "undo": {
       "read": "“{{title}}” okundu",
       "readCount_one": "{{count}} okundu",
-      "readCount_other": "{{count}} okundu"
+      "readCount_other": "{{count}} okundu",
+      "away": "“{{title}}” kaldırıldı"
     },
     "silent": "Hiçbir şey yazmadan bitirdi.",
     "elsewhere": "Artık gelen kutusunda değil",
@@ -8249,6 +8277,16 @@
     "tooLate": "O tur bitti, artık yanıtlanamaz.",
     "expired": "O tur bitti. Yanıtın yeni bir mesaj olarak gider.",
     "noAnswer": "Yanıtlama",
-    "send": "Gönder"
+    "send": "Gönder",
+    "keepInReview": "İncelemede bırak",
+    "sendBack": "Geri gönder: hâlâ ne eksik?",
+    "openCard": "Kartı aç",
+    "pr": {
+      "fail": "Kontroller başarısız",
+      "conflict": "Çakışma var",
+      "changes": "Değişiklik istendi",
+      "review": "İnceleme bekliyor",
+      "merge": "Birleştirmeye hazır"
+    }
   }
 }

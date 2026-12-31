@@ -62,7 +62,7 @@ func (a *App) ibxOpenUnread(ref string) bool {
 
 // ibxReveal opens key's row, and the part of the list it is in.
 func (a *App) ibxReveal(key string) {
-	it := a.ibxItem(key)
+	it := a.ibxAny(key)
 	if it == nil {
 		return
 	}

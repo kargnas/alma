@@ -20,6 +20,7 @@ type botsState struct {
 	proposals        []api.BotProposal
 	deciding         bool // an answer to a proposal is on its way
 	templates        []api.BotTemplate
+	roles            []api.BotRole // role files a new bot can start from
 	rooms            []api.BotRoom
 	groupTargets     []api.GroupTarget
 	groupMemberships []api.BotGroupMembership
@@ -96,7 +97,7 @@ func (a *App) botsRefresh() {
 	go func() {
 		botsRes, botsErr := client.ListBots(a.ctx, true)
 		rooms, roomsErr := client.ListRooms(a.ctx)
-		templates, _ := client.ListBotTemplates(a.ctx)
+		templates, roles, _ := client.ListBotTemplates(a.ctx)
 		groupsRes, _ := client.ListGroupTargets(a.ctx)
 		a.update(func() {
 			a.bots.loading = false
@@ -132,7 +133,7 @@ func (a *App) botsRefresh() {
 				}
 			}
 			if templates != nil {
-				a.bots.templates = templates
+				a.bots.templates, a.bots.roles = templates, roles
 			}
 			if groupsRes != nil {
 				a.bots.groupTargets = groupsRes.Targets

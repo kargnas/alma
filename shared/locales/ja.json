@@ -1377,7 +1377,10 @@
             "joinDiscord": "Discord に参加",
             "help": "ヘルプ",
             "checkNow": "今すぐ確認",
-            "feedbackTitle": "フィードバック"
+            "feedbackTitle": "フィードバック",
+            "mobileApp": "モバイルアプリ",
+            "openTestFlight": "TestFlight を開く",
+            "downloadAPK": "APK をダウンロード"
         },
         "memory": {
             "title": "メモリー",
@@ -8244,6 +8247,16 @@
         "muteTip": "QQ 2006 効果音をミュート",
         "unmuteTip": "QQ 2006 効果音をオン",
         "systemNotice": "QQ システム通知",
+        "windowTitle": "QQ 2006",
+        "chatTitle": "{{name}} とチャット中",
+        "dockTitle": "QQ ツールボックス",
+        "dockMin": "パネルを閉じる",
+        "winMin": "チャットウィンドウを最小化",
+        "winMax": "チャットウィンドウを最大化/元に戻す",
+        "winClose": "チャットウィンドウを閉じる",
+        "badgeTyping": "相手が入力中…",
+        "badgeWaiting": "返信待ち!",
+        "switchSkin": "スキン",
         "sfxMsg": "ビープ",
         "sfxKnock": "ノック",
         "sfxCough": "アラート"

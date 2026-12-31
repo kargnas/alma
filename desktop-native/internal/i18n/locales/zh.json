@@ -1280,7 +1280,10 @@
             "joinDiscord": "加入 Discord",
             "help": "帮助",
             "checkNow": "立即检查",
-            "feedbackTitle": "反馈"
+            "feedbackTitle": "反馈",
+            "mobileApp": "手机 App",
+            "openTestFlight": "打开 TestFlight",
+            "downloadAPK": "下载 APK"
         },
         "memory": {
             "title": "记忆",
@@ -8270,6 +8273,16 @@
         "muteTip": "静音 QQ 2006 音效",
         "unmuteTip": "开启 QQ 2006 音效",
         "systemNotice": "QQ 系统消息",
+        "windowTitle": "QQ 2006",
+        "chatTitle": "与 {{name}} 聊天中",
+        "dockTitle": "QQ 工具箱",
+        "dockMin": "收起窗口",
+        "winMin": "最小化聊天窗口",
+        "winMax": "最大化/还原聊天窗口",
+        "winClose": "关闭聊天窗口",
+        "badgeTyping": "对方正在输入…",
+        "badgeWaiting": "等待你回复!",
+        "switchSkin": "换肤",
         "sfxMsg": "滴滴滴滴",
         "sfxKnock": "咚咚咚",
         "sfxCough": "咳咳"

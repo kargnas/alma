@@ -1282,7 +1282,10 @@
             "joinDiscord": "Join Discord",
             "help": "Help",
             "checkNow": "Check now",
-            "feedbackTitle": "Feedback"
+            "feedbackTitle": "Feedback",
+            "mobileApp": "Mobile app",
+            "openTestFlight": "Open TestFlight",
+            "downloadAPK": "Download APK"
         },
         "memory": {
             "title": "Memory",
@@ -8294,6 +8297,16 @@
         "muteTip": "Mute QQ 2006 sounds",
         "unmuteTip": "Unmute QQ 2006 sounds",
         "systemNotice": "QQ System Message",
+        "windowTitle": "QQ 2006",
+        "chatTitle": "Chatting with {{name}}",
+        "dockTitle": "QQ Toolbox",
+        "dockMin": "Collapse panel",
+        "winMin": "Minimize chat window",
+        "winMax": "Toggle wide chat window",
+        "winClose": "Close chat window",
+        "badgeTyping": "Typing…",
+        "badgeWaiting": "Waiting for reply!",
+        "switchSkin": "Skin",
         "sfxMsg": "Beep",
         "sfxKnock": "Knock",
         "sfxCough": "Alert"

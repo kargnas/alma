@@ -422,7 +422,9 @@ func (a *App) sbGtdCard(c *ui.Context, p *theme.Palette, op float32) {
 		card.Opacity(op)
 	}
 	card.Children(func() {
-		ui.Box(c).Height(39).Shrink(0).DragWindow()
+		if !a.qq2006SidebarTitleBar(c, p) {
+			ui.Box(c).Height(39).Shrink(0).DragWindow()
+		}
 		a.qq2006ProfileCard(c, p)
 		if !collapsed {
 			a.hdsToggle(c, p, 0) // Alma/Herdr (hds_toggle.go)
@@ -462,6 +464,9 @@ func (a *App) sbGtdCard(c *ui.Context, p *theme.Palette, op float32) {
 		menuBefore := s.menu
 		gtdBefore := s.gtdMenu
 		area := ui.Column(c.Key("sbGtdArea")).Grow(1).MinHeight(0)
+		if qq2006On() {
+			qq2006BevelWell(area.Margin(4, 4, 4, 4).Padding(2, 2, 2, 2), w3Re(qqC.listBg))
+		}
 		area.Children(func() {
 			g := &s.gtdGlide
 			g.wash = true           // nested under a group's rule, as a project's chats

@@ -1280,7 +1280,10 @@
             "joinDiscord": "Войти в Discord",
             "help": "Помощь",
             "checkNow": "Проверить",
-            "feedbackTitle": "Отзывы"
+            "feedbackTitle": "Отзывы",
+            "mobileApp": "Мобильное приложение",
+            "openTestFlight": "Открыть TestFlight",
+            "downloadAPK": "Скачать APK"
         },
         "memory": {
             "title": "Память",

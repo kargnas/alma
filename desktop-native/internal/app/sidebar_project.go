@@ -1111,7 +1111,9 @@ func (a *App) sbProjectCard(c *ui.Context, p *theme.Palette, op float32) {
 	}
 	dropOver := !collapsed && a.w8ProjFolderDrop(card) // w8_dnd.go: folders dropped add projects
 	card.Children(func() {
-		ui.Box(c).Height(sbProjStrip).Shrink(0).BorderWidth(0, 0, 1, 0).BorderColor(divider).DragWindow()
+		if !a.qq2006SidebarTitleBar(c, p) {
+			ui.Box(c).Height(sbProjStrip).Shrink(0).BorderWidth(0, 0, 1, 0).BorderColor(divider).DragWindow()
+		}
 		a.qq2006ProfileCard(c, p)
 		if !collapsed {
 			a.hdsToggle(c, p, 9.25) // Alma/Herdr (hds_toggle.go); m3: pt-[calc(1.25rem-7px)]

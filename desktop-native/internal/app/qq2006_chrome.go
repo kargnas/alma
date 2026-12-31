@@ -16,6 +16,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"github.com/yetone/alma/desktop-native/internal/api"
 	"github.com/yetone/alma/desktop-native/internal/i18n"
 	"github.com/yetone/alma/desktop-native/internal/theme"
 )
@@ -85,6 +86,346 @@ func qq2006BevelWell(e ui.Element, bg ui.Color) ui.Element {
 	return e.Background(bg).
 		InsetShadow(1, 1, 0, 0, w3Re(qqC.frameShadow)).
 		InsetShadow(-1, -1, 0, 0, w3Re(qqC.frameHi))
+}
+
+// qq2006LightBarP returns a dark-navy-foreground palette for controls placed
+// on QQ 2006's light sky-blue metallic top tab strip (#c4def8 -> #98c0eb).
+func qq2006LightBarP(p *theme.Palette) *theme.Palette {
+	if !qq2006On() || p == nil {
+		return p
+	}
+	q := *p
+	q.Foreground = w3Re(qqC.text)
+	q.MutedForeground = w3Re(qqC.sub)
+	q.Muted = ui.RGBA(255, 255, 255, 0.45)
+	return &q
+}
+
+// qq2006DesktopMat paints the cool metallic sky-blue desktop/workspace canvas
+// underneath QQ 2006's independent floating left, center, and right windows.
+func qq2006DesktopMat(c *ui.Context, h float32) {
+	if h <= 0 {
+		h = 2000
+	}
+	ui.Box(c.Key("qq2006-mat")).Absolute().Left(0).Right(0).Top(0).Height(h).
+		LinearGradient(ui.LinearGradient{
+			Angle: 180,
+			From:  w3Re(ui.Hex("#b8d5f2")),
+			To:    w3Re(ui.Hex("#93bce6")),
+		}).PassThrough()
+}
+
+// qq2006GlossyTitleBar renders a classic QQ 2006 glossy blue window title bar
+// (28px for the left main buddy window, 25px for chat/dock windows) with
+// penguin/mascot icon, shadowed bold white title, optional right-side content,
+// and focus/blur desaturation.
+func qq2006GlossyTitleBar(c *ui.Context, key string, height float32, title string, focused, drag bool, right func()) {
+	stops := w3Skins["qq2006"].stops
+	if w3Cur.blurred || !focused {
+		stops = w3Skins["qq2006"].blur
+	}
+	if w3Cur.sk != nil {
+		stops = w3Cur.sk.stops
+		if w3Cur.blurred || !focused {
+			stops = w3Cur.sk.blur
+		}
+	}
+	bar := ui.Row(c.Key(key)).FillWidth().Height(height).Shrink(0).Padding(0, 6, 0, 7).Gap(5).
+		AlignItems(ui.Center).
+		LinearGradient(ui.LinearGradient{Angle: 180, Stops: stops}).
+		BorderWidth(0, 0, 1, 0).BorderColor(w3Re(qqC.frameOuter))
+	if drag {
+		bar.DragWindow()
+	}
+	bar.Children(func() {
+		ui.Image(c, qqSprites().buddy).Size(16, 16).Shrink(0)
+		ui.Box(c).Grow(1).MinWidth(0).Children(func() {
+			// Crisp 1px classic QQ title shadow beneath the white label.
+			ui.Box(c).Height(0).Children(func() {
+				ui.Text(c, title).Absolute().Left(1).Top(1).Font(gwmTahoma).FontSize(11.5).FontWeight(700).
+					LineHeight(1.2).TextColor(ui.Hex("#0d356b")).SingleLine().Ellipsis("…")
+			})
+			ui.Text(c, title).Font(gwmTahoma).FontSize(11.5).FontWeight(700).LineHeight(1.2).
+				TextColor(colorWhite).SingleLine().Ellipsis("…").FillWidth()
+		})
+		if right != nil {
+			right()
+		}
+	})
+}
+
+// qq2006SidebarTitleBar renders the independent left QQ 2006 Main Buddy
+// Window's own glossy blue title bar (28px, spanning only the left window).
+// Returns true when drawn so callers skip the modern 39px empty drag strip.
+func (a *App) qq2006SidebarTitleBar(c *ui.Context, p *theme.Palette) bool {
+	if !qq2006On() {
+		return false
+	}
+	qq2006GlossyTitleBar(c, "qq2006-sb-title", 28, i18n.T("qq2006.windowTitle", "QQ 2006"), true, true, func() {
+		// Reserve room on the right end for sbChrome's Toggle / Search / New buttons.
+		ui.Box(c).Width(84).Shrink(0)
+	})
+	return true
+}
+
+// qq2006TopStripStyle skins the right-side 30px top metallic tab/utility strip.
+func qq2006TopStripStyle(row ui.Element) {
+	if !qq2006On() {
+		return
+	}
+	row.LinearGradient(ui.LinearGradient{
+		Angle: 180,
+		From:  w3Re(ui.Hex("#c6e0fa")),
+		To:    w3Re(ui.Hex("#95bde8")),
+	}).BorderWidth(0, 0, 1, 0).BorderColor(w3Re(qqC.frameDark))
+}
+
+// qq2006TabStyle skins the active conversation breadcrumb in topBar as a
+// classic raised QQ 2006 rounded-top tab sitting along the bottom edge.
+func qq2006TabStyle(row ui.Element) {
+	if !qq2006On() {
+		return
+	}
+	row.Height(24).Padding(0, 8, 0, 6).ForceRadius(4, 4, 0, 0).
+		LinearGradient(ui.LinearGradient{
+			Angle: 180,
+			From:  qqC.white,
+			To:    w3Re(ui.Hex("#e8f3ff")),
+		}).
+		BorderWidth(1, 1, 0, 1).BorderColor(w3Re(qqC.frameOuter))
+}
+
+// qq2006RightTopFiller renders a matching 30px light metallic sky-blue strip
+// at the top of right-side panels (artDock, leadPanel, apPanel) so the outer
+// window's min/max/close controls sit cleanly above the independent right QQ
+// 2006 window without ever overlapping its own glossy title bar.
+func qq2006RightTopFiller(c *ui.Context, key string) {
+	row := ui.Row(c.Key(key)).FillWidth().Height(30).Shrink(0).DragWindow()
+	qq2006TopStripStyle(row)
+}
+
+// qq2006TopHomeBar renders a classic raised "Alma" tab and Skin quick button
+// in the top metallic strip while on the Home screen.
+func (a *App) qq2006TopHomeBar(c *ui.Context, p *theme.Palette) {
+	if !qq2006On() || a.current != "" || a.qwQuickChat() {
+		return
+	}
+	tab := ui.Row(c.Key("qq-home-tab")).Shrink(0).AlignItems(ui.Center).Gap(5).Margin(0, 0, 0, 6)
+	qq2006TabStyle(tab)
+	tab.Children(func() {
+		ui.Image(c, qqSprites().buddy).Size(14, 14).Shrink(0)
+		ui.Text(c, "Alma").FontSize(11.5).FontWeight(600).LineHeight(1.2).TextColor(w3Re(qqC.frameOuter)).NoWrap()
+	})
+	ui.Spacer(c)
+	// Compact "+ 新聊天" and "换肤" buttons like herdr-qq2006's tab bar.
+	padR := a.titleCornerRight(8)
+	if a.artS().open {
+		padR = 8
+	}
+	ui.Row(c).Shrink(0).Gap(4).Margin(0, padR, 0, 0).AlignItems(ui.Center).Children(func() {
+		skinLabel := i18n.T("qq2006.switchSkin", "Skin")
+		sb := ui.ButtonBase(c.Key("qq-top-skin")).Height(21).Padding(0, 7).Gap(3).
+			AlignItems(ui.Center).Justify(ui.Center).Label(skinLabel).Tooltip(i18n.T("qq2006.toolSkin", "Switch theme"))
+		ink := qq2006ButtonStyle(sb, sb.Hovered(), sb.Pressed())
+		sb.Children(func() {
+			ui.Image(c, qqSprites().skin).Size(12, 12).Shrink(0)
+			ui.Text(c, skinLabel).FontSize(11).LineHeight(1.2).TextColor(ink).NoWrap()
+		})
+		if sb.Clicked() {
+			a.qq2006Sfx("folder", false)
+			a.th.req = true
+		}
+	})
+}
+
+// qq2006WinOpts configures an independent QQ 2006 chat window frame.
+type qq2006WinOpts struct {
+	key        string
+	seed       string
+	title      string
+	badge      string
+	badgeAlert bool
+	focused    bool
+	split      bool
+	onMin      func()
+	onMax      func()
+	onClose    func()
+}
+
+// qq2006ChatWindow wraps a conversation (single chat, split pane, Home, or
+// Herdr agent pane) inside its own independent floating QQ 2006 chat window:
+// metallic workspace padding, 4-sided #1c4a82 outer frame, 3D bevel, drop
+// shadow, glossy blue "与 <name> 聊天中" title bar with status badge and its
+// own glossy min/max/close buttons, plus whole-window nudge shake!
+func (a *App) qq2006ChatWindow(c *ui.Context, p *theme.Palette, o qq2006WinOpts, body func()) {
+	if !qq2006On() || a.qwQuickChat() {
+		body()
+		return
+	}
+	st := a.qq2006St()
+	nowMs := c.Now().UnixMilli()
+	var shakeX, shakeY float32
+	if st.nudgeUntil > nowMs && st.nudgeSeed == o.seed {
+		rem := float64(st.nudgeUntil - nowMs)
+		shakeX = float32(math.Sin(rem*0.075) * 4.5)
+		shakeY = float32(math.Cos(rem*0.055) * 2.0)
+		c.AnimationFrame()
+	}
+
+	padL, padR, padT, padB := float32(4), float32(6), float32(6), float32(6)
+	if o.split {
+		padL, padR, padT, padB = 3, 3, 5, 5
+	}
+	slot := ui.Column(c.Key("qq-win-slot-"+o.key)).Grow(1).MinWidth(0).MinHeight(0).
+		Padding(padT, padR, padB, padL)
+	slot.Children(func() {
+		win := ui.Column(c.Key("qq-win-"+o.key)).Grow(1).MinWidth(0).MinHeight(0).FillWidth().
+			Background(qqC.white).
+			Border(1, w3Re(qqC.frameOuter)).ForceRadius(3).Clip().
+			InsetShadow(1, 1, 0, 0, w3Re(qqC.frameHi)).
+			InsetShadow(-1, -1, 0, 0, w3Re(qqC.frameShadow)).
+			Shadow(1, 2, 5, 0, ui.RGBA(12, 36, 74, 0.26))
+		if shakeX != 0 || shakeY != 0 {
+			win.Translate(shakeX, shakeY)
+		}
+		win.Children(func() {
+			titleStr := i18n.T("qq2006.chatTitle", "Chatting with {{name}}", "name", o.title)
+			qq2006GlossyTitleBar(c, "qq-win-tb-"+o.key, 25, titleStr, o.focused, false, func() {
+				if o.badge != "" {
+					bg, fg := w3Re(ui.Hex("#11468a")), ui.Hex("#d6ecff")
+					if o.badgeAlert {
+						bg, fg = qqC.flashBg, qqC.flashText
+					}
+					ui.Row(c.Key("qq-win-badge-"+o.key)).Shrink(0).Height(17).Padding(0, 6).
+						AlignItems(ui.Center).ForceRadius(2).Background(bg).Margin(0, 4, 0, 0).Children(func() {
+						ui.Text(c, o.badge).FontSize(10.5).LineHeight(1.2).TextColor(fg).NoWrap().MaxWidth(170).Ellipsis("…")
+					})
+				}
+				ui.Row(c.Key("qq-win-ctl-"+o.key)).Shrink(0).AlignItems(ui.Center).Children(func() {
+					miniBtn := func(which, tip string, fn func()) {
+						b := ui.ButtonBase(c.Key("qq-wc-"+o.key+"-"+which)).Label(tip).Tooltip(tip)
+						qq2006WinButton(c, b, "qq2006", which, b.Hovered(), b.Pressed(), !o.focused || w3Cur.blurred)
+						if b.Clicked() && fn != nil {
+							a.qq2006Sfx("folder", false)
+							fn()
+						}
+					}
+					miniBtn("min", i18n.T("qq2006.winMin", "Minimize chat window"), o.onMin)
+					miniBtn("max", i18n.T("qq2006.winMax", "Toggle wide chat window"), o.onMax)
+					miniBtn("close", i18n.T("qq2006.winClose", "Close chat window"), o.onClose)
+				})
+			})
+			body()
+		})
+	})
+}
+
+// qq2006SideWindow wraps a right-hand panel (artDock, leadPanel, apPanel) as
+// its own independent floating QQ 2006 side window, with a matching 30px top
+// metallic strip above it (for the outer window buttons), metallic mat gap,
+// 4-sided #1c4a82 border, glossy blue title bar with fill/close buttons, and
+// metallic #cde0f5 interior shell.
+func (a *App) qq2006SideWindow(c *ui.Context, p *theme.Palette, key, title string, filled bool, onFill, onClose func(), body func()) {
+	qq2006RightTopFiller(c, key+"-topfill")
+	ui.Column(c.Key(key+"-slot")).Grow(1).MinWidth(0).MinHeight(0).FillWidth().
+		Padding(6, 6, 6, 2).Children(func() {
+		win := ui.Column(c.Key(key+"-win")).Grow(1).MinWidth(0).MinHeight(0).FillWidth().
+			Background(w3Re(qqC.frameFace)).
+			Border(1, w3Re(qqC.frameOuter)).ForceRadius(3).Clip().
+			InsetShadow(1, 1, 0, 0, w3Re(qqC.frameHi)).
+			InsetShadow(-1, -1, 0, 0, w3Re(qqC.frameShadow)).
+			Shadow(1, 2, 5, 0, ui.RGBA(12, 36, 74, 0.26))
+		win.Children(func() {
+			qq2006GlossyTitleBar(c, key+"-tb", 25, title, true, false, func() {
+				ui.Row(c.Key(key+"-ctl")).Shrink(0).AlignItems(ui.Center).Children(func() {
+					if onFill != nil {
+						which := "max"
+						if filled {
+							which = "restore"
+						}
+						b := ui.ButtonBase(c.Key(key+"-fill")).Label(a.artFillLabel(filled)).Tooltip(a.artFillLabel(filled))
+						qq2006WinButton(c, b, "qq2006", which, b.Hovered(), b.Pressed(), w3Cur.blurred)
+						if b.Clicked() {
+							a.qq2006Sfx("folder", false)
+							onFill()
+						}
+					}
+					if onClose != nil {
+						b := ui.ButtonBase(c.Key(key+"-close")).Label(i18n.T("common.close", "Close")).Tooltip(i18n.T("qq2006.dockMin", "Collapse panel"))
+						qq2006WinButton(c, b, "qq2006", "close", b.Hovered(), b.Pressed(), w3Cur.blurred)
+						if b.Clicked() {
+							a.qq2006Sfx("folder", false)
+							onClose()
+						}
+					}
+				})
+			})
+			body()
+		})
+	})
+}
+
+// qq2006ThreadWinOpts builds qq2006WinOpts for an Alma conversation pane.
+func (a *App) qq2006ThreadWinOpts(ts *threadState, split bool) qq2006WinOpts {
+	id := ""
+	if ts != nil {
+		id = ts.id
+	}
+	title := "Alma"
+	badge := ""
+	if t := a.threadByID(id); t != nil {
+		if s := strings.TrimSpace(t.Title); s != "" && s != api.NewThreadTitle {
+			title = s
+		}
+		if ws := a.threadProjectWS(id); ws != nil {
+			if ws.Path != "" {
+				badge = qq2006ShortPath(ws.Path)
+			} else if ws.Name != "" {
+				badge = ws.Name
+			}
+		}
+	}
+	if a.generating[id] {
+		badge = i18n.T("qq2006.badgeTyping", "Typing…")
+	}
+	focused := id == a.current
+	return qq2006WinOpts{
+		key:     "t-" + id,
+		seed:    id,
+		title:   title,
+		badge:   badge,
+		focused: focused,
+		split:   split,
+		onMin: func() {
+			if split {
+				a.ux34Close(id)
+			} else {
+				a.newChat()
+			}
+		},
+		onMax: func() {
+			a.sidebarShown = !a.sidebarShown
+		},
+		onClose: func() {
+			if split {
+				a.ux34Close(id)
+			} else {
+				a.newChat()
+			}
+		},
+	}
+}
+
+// qq2006ActiveDockTitle returns the glossy title bar caption for the right
+// sidebar (artDock) window under QQ 2006.
+func qq2006ActiveDockTitle(s *artState) string {
+	base := i18n.T("qq2006.dockTitle", "QQ Toolbox")
+	for _, t := range s.tabs() {
+		if t.id == s.tab {
+			return base + " · " + t.title()
+		}
+	}
+	return base
 }
 
 // qq2006ActiveWorkspaceName returns a short label for the user's current workspace.
@@ -329,14 +670,6 @@ func (a *App) qq2006ChatBanner(c *ui.Context, p *theme.Palette, seed, lead, deta
 		return
 	}
 	st := a.qq2006St()
-	nowMs := c.Now().UnixMilli()
-	var shakeX float32
-	if st.nudgeUntil > nowMs && st.nudgeSeed == seed {
-		rem := float64(st.nudgeUntil - nowMs)
-		shakeX = float32(math.Sin(rem*0.065) * 3.5)
-		c.AnimationFrame()
-	}
-
 	if detail == "" {
 		detail = i18n.T("qq2006.safetyPrefix", "QQ Safety Tip: {{tip}}", "tip", qq2006SafetyTip(seed))
 	}
@@ -346,9 +679,6 @@ func (a *App) qq2006ChatBanner(c *ui.Context, p *theme.Palette, seed, lead, deta
 
 	strip := ui.Row(c.Key("qq2006-chat-strip")).Height(40).Shrink(0).Padding(3, 8).Gap(6).AlignItems(ui.Center).
 		Background(w3Re(qqC.frameFace)).BorderWidth(0, 0, 1, 0).BorderColor(w3Re(qqC.frameShadow))
-	if shakeX != 0 {
-		strip.Translate(shakeX, 0)
-	}
 	strip.Children(func() {
 		// Small framed avatar with status dot.
 		dotCol := qqC.online

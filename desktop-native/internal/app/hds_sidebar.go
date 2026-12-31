@@ -157,7 +157,9 @@ func (a *App) hdsSidebar(c *ui.Context, p *theme.Palette, op float32) {
 		card.Opacity(op)
 	}
 	card.Children(func() {
-		ui.Box(c).Height(39).Shrink(0).DragWindow()
+		if !a.qq2006SidebarTitleBar(c, p) {
+			ui.Box(c).Height(39).Shrink(0).DragWindow()
+		}
 		a.qq2006ProfileCard(c, p)
 		screenSide := hdsSideOf(a.cvRoute()) == hdsSideScreen
 		if !collapsed {

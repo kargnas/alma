@@ -128,6 +128,7 @@ type w3State struct {
 	poi     *poiChrome    // poi_theme.go: a POI scheme's own chrome
 	band    theme.Palette // p with the band's white text and hovers
 	winW    float32
+	isMain  bool // true during main window View (w3Root); false in Settings window
 }
 
 var w3Cur w3State
@@ -135,7 +136,7 @@ var w3Cur w3State
 // w3Begin reads the active retro theme for the window w being drawn.
 func (a *App) w3Begin(p *theme.Palette, w *mygo.Window) {
 	name := a.gwmRetroName(p.Dark)
-	w3Cur.name, w3Cur.sk = name, w3Skins[name]
+	w3Cur.name, w3Cur.sk, w3Cur.isMain = name, w3Skins[name], false
 	if w3Cur.sk == nil {
 		return
 	}
@@ -188,10 +189,20 @@ func (a *App) w3Root(c *ui.Context, p *theme.Palette) {
 	if !w3On() {
 		return
 	}
+	w3Cur.isMain = true
 	t := w3Cur.t
 	probe := ui.Box(c.Key("w3-probe")).Absolute().Left(0).Right(0).Top(0).Bottom(0).PassThrough()
 	b := probe.LayoutBounds()
 	w3Cur.winW = b.W
+	if qq2006On() {
+		// QQ 2006 renders each pane (left buddy list, center chat window(s),
+		// right dock/tool window) as its own independent floating window on a
+		// classic metallic sky-blue desktop mat — not one merged Explorer bar.
+		ui.Box(c.Key("w3-ground")).Height(0).Shrink(0).IgnoreInput(true).Children(func() {
+			qq2006DesktopMat(c, b.H)
+		})
+		return
+	}
 	ui.Box(c.Key("w3-ground")).Height(0).Shrink(0).IgnoreInput(true).Children(func() {
 		if lw := a.sb.fv.layerW; lw > 0.5 && b.H > 0 {
 			// .sidebar card: flush, the surface, inset -1 0 highlight, -2 0 shadow.
@@ -239,6 +250,18 @@ func w3Frame(c *ui.Context) {
 	if !w3On() {
 		return
 	}
+	if qq2006On() && w3Cur.isMain {
+		// Main QQ 2006 window: crisp 1px outer frame around the metallic mat;
+		// each inner pane (left sidebar, center chat, right dock) draws its
+		// own full 4-sided QQ 2006 window border and glossy title bar.
+		rim := w3Re(qqC.frameOuter)
+		if w3Cur.blurred {
+			rim = w3Re(qqC.frameShadow)
+		}
+		ui.Box(c.Key("w3-frame")).Absolute().Left(0).Top(0).Right(0).Bottom(0).
+			Border(1, rim).PassThrough()
+		return
+	}
 	sk, t := w3Cur.sk, w3Cur.t
 	if w3Cur.name == "win98" {
 		ui.Box(c.Key("w3-frame")).Absolute().Left(0).Top(0).Right(0).Bottom(0).PassThrough().
@@ -273,8 +296,19 @@ func w3Frame(c *ui.Context) {
 
 // w3Card makes a sidebar card the flush Explorer pane under retro themes:
 // no inset, corners, border or shadow; the pane under it is w3Root's.
+// Under QQ 2006 it instead frames the sidebar as its own independent floating
+// QQ 2006 Main Buddy Window with a 4-sided #1c4a82 border, 3D bevel, and shadow.
 func w3Card(card ui.Element) {
 	if !w3On() {
+		return
+	}
+	if qq2006On() {
+		card.Left(4).Top(4).Bottom(4).
+			Background(w3Re(qqC.frameFace)).
+			Border(1, w3Re(qqC.frameOuter)).ForceRadius(3).
+			InsetShadow(1, 1, 0, 0, w3Re(qqC.frameHi)).
+			InsetShadow(-1, -1, 0, 0, w3Re(qqC.frameShadow)).
+			Shadow(1, 2, 5, 0, ui.RGBA(12, 36, 74, 0.28))
 		return
 	}
 	card.Left(0).Top(-9+z6rStripDrop()).Bottom(0).Background(ui.Transparent).Border(0, ui.Transparent).NoShadow()
@@ -283,6 +317,10 @@ func w3Card(card ui.Element) {
 // w3ProjCard is w3Card for the project sidebar, whose switcher sits 9.3
 // lower under the retro themes (40.3 against simple mode's 31).
 func w3ProjCard(card ui.Element) {
+	if qq2006On() {
+		w3Card(card)
+		return
+	}
 	if w3Card(card); w3On() {
 		card.Top(0.3 + z6rStripDrop())
 	}

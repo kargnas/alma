@@ -217,7 +217,7 @@ func (a *App) mzSegImages(c *ui.Context, p *theme.Palette, ts *threadState, m *a
 		return
 	}
 	_, wh := c.Size()
-	ui.Column(c).Gap(6.5).AlignItems(ui.Start).MaxWidthPercent(100).Children(func() {
+	ui.Column(c).Gap(chatStep).AlignItems(ui.Start).MaxWidthPercent(100).Children(func() {
 		urls := make([]string, len(imgs))
 		for i, im := range imgs {
 			urls[i] = im.u
@@ -240,9 +240,10 @@ func (a *App) mzToolImagesCaption(c *ui.Context, p *theme.Palette, img *msgToolI
 	if img.caption == "" {
 		return
 	}
-	ui.Column(c).Padding(13).Gap(6.5).Children(func() {
+	msgToolSection(c).Children(func() {
 		a.msgSectionTitle(c, p, "toolBlock.result", "Result")
-		ui.Text(c, img.caption).FontSize(textXs).LineHeight(lhXs).TextColor(p.MutedForeground).Selectable().
-			Padding(9.75, 13).Radius(radiusMd).Border(1, p.Muted).Background(p.Muted.Alpha(.4))
+		msgToolBox(c, p).Padding(chatBoxY, chatBoxX).Children(func() {
+			ui.Text(c, img.caption).FontSize(textXs).LineHeight(lhXs).TextColor(p.MutedForeground).Selectable()
+		})
 	})
 }

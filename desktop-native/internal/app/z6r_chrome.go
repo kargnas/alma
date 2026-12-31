@@ -17,6 +17,9 @@ import (
 // crumb and everything in it is #fff (win98.css "[data-thread-breadcrumb]
 // .mx-auto *"), unfaded.
 func z6rCrumbFg(fg ui.Color, alpha float32) ui.Color {
+	if qq2006On() {
+		return w3Re(qqC.text) // dark navy on the light metallic QQ tab strip
+	}
 	if w3On() {
 		return w3Cur.sk.fg // #fff, or a worn chrome's band text
 	}

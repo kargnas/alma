@@ -15,6 +15,40 @@ enum AgentRowMetrics {
     static let height: CGFloat = 44
 }
 
+/// Where a row keeps room for its fold button: before what the row says at
+/// its end, so that the galaxies, dots and times of every row stand on one
+/// line down the list. The button can't stand in the row itself, which is one
+/// button: the row lays out a seat (`foldSeat`), and the button lies over it
+/// (`foldButton`).
+extension HorizontalAlignment {
+    private enum FoldSeat: AlignmentID {
+        static func defaultValue(in d: ViewDimensions) -> CGFloat { d[HorizontalAlignment.center] }
+    }
+    static let foldSeat = HorizontalAlignment(FoldSeat.self)
+}
+
+extension VerticalAlignment {
+    private enum FoldSeat: AlignmentID {
+        static func defaultValue(in d: ViewDimensions) -> CGFloat { d[VerticalAlignment.center] }
+    }
+    static let foldSeat = VerticalAlignment(FoldSeat.self)
+}
+
+extension View {
+    /// The room a fold button takes in its row, given what the button draws.
+    func foldSeat() -> some View {
+        hidden()
+            .accessibilityHidden(true)
+            .alignmentGuide(HorizontalAlignment.foldSeat) { $0[HorizontalAlignment.center] }
+            .alignmentGuide(VerticalAlignment.foldSeat) { $0[VerticalAlignment.center] }
+    }
+
+    /// Lays the row's fold button over its seat.
+    func foldButton(@ViewBuilder _ button: () -> some View) -> some View {
+        overlay(alignment: Alignment(horizontal: .foldSeat, vertical: .foldSeat), content: button)
+    }
+}
+
 /// What stands at the left of a chat's row: in a list of every workspace's
 /// chats, whose it is; within one, what runs it.
 enum RowMark {

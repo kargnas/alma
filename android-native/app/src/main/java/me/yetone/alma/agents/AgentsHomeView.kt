@@ -2415,11 +2415,7 @@ internal fun TabListRow(
                     onClick = open, onLongClick = { Haptics.impact(Haptics.Impact.Light); menu = true },
                     separator = false, contentPadding = HomeRowPadding,
                 ) {
-                    TabRow(snapshot, tab, muted, read, note, pr, time, snippet, query, computer, offline, goalLoop, goalLoopSkew, workingOverride, placed, mark)
-                    if (parentFold != null) {
-                        Spacer(Modifier.width(6.dp))
-                        ParentFoldButton(parentFold)
-                    }
+                    TabRow(snapshot, tab, muted, read, note, pr, time, snippet, query, computer, offline, goalLoop, goalLoopSkew, workingOverride, placed, mark, parentFold)
                 }
             }
         }
@@ -2450,11 +2446,7 @@ internal fun TabListRow(
             anchor, previewBackground = LocalSectionFill.current ?: Theme.Surface.background,
         ) {
             Row(Modifier.fillMaxSize().padding(horizontal = HomeMargin), verticalAlignment = Alignment.CenterVertically) {
-                TabRow(snapshot, tab, muted, read, note, pr, time, snippet, query, computer, offline, goalLoop, goalLoopSkew, workingOverride, placed, mark)
-                if (parentFold != null) {
-                    Spacer(Modifier.width(6.dp))
-                    ParentFoldButton(parentFold)
-                }
+                TabRow(snapshot, tab, muted, read, note, pr, time, snippet, query, computer, offline, goalLoop, goalLoopSkew, workingOverride, placed, mark, parentFold)
             }
         }
     }
@@ -2577,6 +2569,7 @@ internal fun RowScope.TabRow(
     /** Under its folder in the Tree style: the row needn't say where it is. */
     placed: Boolean = false,
     mark: RowMark = RowMark.Agent,
+    parentFold: ParentFoldControl? = null,
 ) {
     val panes = snapshot.panes(tab)
     val lead = snapshot.leadPane(tab)
@@ -2616,6 +2609,9 @@ internal fun RowScope.TabRow(
         slot = {
             if (tag != null) T(tag, IosFont.footnote, Theme.Text.tertiary, Modifier.widthIn(max = 96.dp), maxLines = 1)
             Fading(pr.takeIf { slot.pr }) { PRBadge(it, quiet = true) }
+            // Before what the row says at its end: the galaxies, dots and
+            // times of every row stand on one line down the list.
+            if (parentFold != null) ParentFoldButton(parentFold)
             Fading(goalLoop?.loop.takeIf { slot.loop }) { LoopRowTime(it, goalLoopSkew) }
             if (slot.time && time != null) T(time, IosFont.footnote.copy(fontFeatureSettings = "tnum"), Theme.Text.secondary, maxLines = 1)
             if (note != null || lead?.agent != null && status.shows) StatusTransition(status, note, inRow = true)
@@ -3852,8 +3848,8 @@ private fun KidFoldRow(n: Int, open: Boolean, toggle: () -> Unit) {
     }
 }
 
-/** Compact trailing fold button on a parent tab row that has nested child
- *  sessions: quiet chevron while expanded, pill with hidden count while folded. */
+/** Compact fold button on a parent tab row that has nested child sessions:
+ *  quiet chevron while expanded, pill with hidden count while folded. */
 @Composable
 private fun ParentFoldButton(control: ParentFoldControl) {
     val showCount = control.folded && control.hiddenCount > 0

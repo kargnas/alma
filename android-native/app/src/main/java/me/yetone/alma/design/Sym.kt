@@ -141,7 +141,6 @@ fun symbol(name: String): ImageVector = when (name) {
     "gearshape" -> SymIcons.Settings
     "cpu" -> SymIcons.Cpu
     "clock" -> SymIcons.Clock
-    "alarm" -> SymIcons.AlarmClock
     "hourglass" -> SymIcons.Hourglass
     "calendar" -> SymIcons.Calendar
     "character.cursor.ibeam" -> SymIcons.CharacterCursor

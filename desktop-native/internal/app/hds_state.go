@@ -441,6 +441,9 @@ func (a *App) hdsAlert(al herdr.Alert) {
 				a.showToast(i18n.T("chat.herdrChat.closed", "herdr chat, closed"))
 				return
 			}
+			if al.HostID == herdr.LocalHostID && a.ibxOpenUnread("herdr:"+al.PaneID) { // ibx_open.go
+				return
+			}
 			a.navigate(path)
 			a.ntFollowAgent(path) // nt_follow.go
 		})
@@ -574,6 +577,9 @@ func (a *App) hdsMarkSeen(hostID, paneID string) {
 		return
 	}
 	a.hds.reg.Activity(hostID).MarkSeen(paneID)
+	if hostID == herdr.LocalHostID {
+		a.rcRoot().ibxSeen("herdr:" + paneID)
+	}
 }
 
 // hdsFreshFor is how long a new tab shows without the snapshot listing it
@@ -670,7 +676,7 @@ func (a *App) hdsShortcuts(c *ui.Context) {
 		a.hds.lastScreen = route
 	} else if agents {
 		a.hds.lastAgents = route
-	} else if a.routeAlive(route) {
+	} else if route != ibxRoute && a.routeAlive(route) {
 		a.hds.lastAlma = route
 	}
 	if a.hds.mergeStay && !a.hdsMergeHeld() {
@@ -705,7 +711,7 @@ func (a *App) hdsShortcuts(c *ui.Context) {
 			// return to it (routeAlive skips Alma's while it is off).
 			r.hdsReplace(r.hdsSidePath(true))
 		case !cmdShiftA:
-		case hdsOnScreen(route):
+		case hdsOnScreen(route), route == ibxRoute:
 			r.navigate(r.hdsSidePath(true))
 		case r.hdsHasOtherComputer():
 			r.navigate(r.hdsScreenPath())

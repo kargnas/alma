@@ -1641,7 +1641,10 @@
             "analytics": {
                 "enable": "匿名分析を有効にする"
             },
-            "autoResumeUsageLimit": "利用上限後に自動再開"
+            "autoResumeUsageLimit": "利用上限後に自動再開",
+            "unreadOpens": "未読メッセージをクリックしたとき",
+            "unreadOpensChat": "チャットを開く",
+            "unreadOpensInbox": "受信箱で表示する"
         },
         "toolModel": {
             "title": "ツールモデル",
@@ -2126,6 +2129,7 @@
             "appQrAndroid": "スキャンして Android 版 Alma をダウンロード",
             "showPairingCode": "ペアリングコードを表示",
             "pairingLink": "ペアリングリンク",
+            "pairingLinkOff": "「スマホで Alma を使う」をオンにすると、別のコンピュータからこのコンピュータに接続するためのリンクが表示されます。",
             "probe": {
                 "check": "接続をチェック",
                 "checking": "チェック中…",
@@ -2164,17 +2168,12 @@
         },
         "permissions": {
             "title": "権限",
-            "heading": "システム権限",
             "intro": "この Mac で Alma が見てよいもの。それぞれシステム設定からいつでも変更できます。",
-            "onboardingIntro": "Alma が本来の力を発揮するにはいくつかのシステム権限が必要です。今許可しても、あとで設定から許可しても構いません。",
-            "local": "すべてはこの Mac の中に留まります。Alma は今の質問に答えるのに必要なものだけを読みます。",
-            "activityRecorderHint": "画面を記録し、チャットモデルでバックグラウンド分析します。初期設定はオフで、ここか、あとで設定からオンにできます。",
             "checking": "権限を確認しています…",
             "unknown": "権限の状態を取得できませんでした。",
             "noneRequired": "{{platform}} では権限は必要ありません。",
             "grant": "許可",
             "pending": "未許可",
-            "continue": "続ける",
             "back": "戻る",
             "toastTitle": "権限が許可されました",
             "toastDesc": "Alma は前面のウィンドウを読み、画面のコンテキストを取得できるようになりました。",
@@ -2185,7 +2184,7 @@
                 },
                 "screen_recording": {
                     "label": "画面収録",
-                    "description": "ページやアプリの画面を見るツールのために、Alma が画面を取得します"
+                    "description": "スマホのリモート画面、アクティビティレコーダー、アプリの画面を見るツールのために、Alma が画面を取得します"
                 }
             }
         },
@@ -3843,6 +3842,7 @@
             "connect": "接続",
             "moreProviders": "その他のプロバイダー",
             "failed": "接続できませんでした: {{error}}",
+            "keyRefused": "{{provider}} がこのキーを受け付けませんでした。すべてコピーされているか、まだ有効かを確認してください。",
             "noModels": "このプロバイダーで利用できるモデルが見つかりませんでした。",
             "noEnabledTitle": "有効なモデルがありません",
             "noEnabledBody": "チャットを始めるには、設定で少なくとも 1 つのモデルを有効にしてください。",
@@ -4193,7 +4193,7 @@
             "favorites": "お気に入り",
             "status": "ステータス",
             "labels": "ラベル",
-            "inbox": "受信トレイ",
+            "inbox": "未整理",
             "todo": "やること",
             "inProgress": "進行中",
             "done": "完了",
@@ -4665,7 +4665,7 @@
         "draftOpenConsult": "相談で Alma に起草させる",
         "changeIcon": "アイコンを変更",
         "searchEmoji": "絵文字を検索",
-        "useLetterIcon": "頭文字に戻す",
+        "fromPicture": "画像を選ぶ",
         "fromApp": "インストール済みアプリから選ぶ",
         "fromWebsite": "ウェブサイトのアイコンを使う",
         "siteUrlPlaceholder": "ウェブサイトのアドレス（例: github.com）",
@@ -8297,5 +8297,34 @@
     "lightbox": {
         "hintSingle": "スクロールで拡大縮小 · Esc で閉じる",
         "hintMulti": "← → で切替 · スクロールで拡大縮小 · Esc で閉じる"
+    },
+    "inbox": {
+        "title": "受信箱",
+        "decide": "あなたの判断待ち",
+        "review": "未読",
+        "older": "以前",
+        "later": "後で",
+        "allRead": "すべて既読にする",
+        "empty": "対応待ちのものはありません",
+        "about": {
+            "approval": "許可を求めています",
+            "question": "質問があります",
+            "failed": "エラーで停止しました"
+        },
+        "openChat": "チャットを開く",
+        "done": "完了",
+        "keepUnread": "未読のままにする",
+        "undo": {
+            "read": "「{{title}}」を既読にしました",
+            "readCount_one": "{{count}} 件を既読にしました",
+            "readCount_other": "{{count}} 件を既読にしました"
+        },
+        "silent": "何も書かずに終了しました。",
+        "elsewhere": "もう受信箱にありません",
+        "blind": "これは元のチャットでのみ回答できます。",
+        "tooLate": "そのターンは終了したため、回答できません。",
+        "expired": "そのターンは終了しました。回答は新しいメッセージとして送信されます。",
+        "noAnswer": "回答しない",
+        "send": "送信"
     }
 }

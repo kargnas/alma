@@ -212,6 +212,24 @@ func TestSidebarProposalOpensWhereItIsAnswered(t *testing.T) {
 	}
 }
 
+func TestSidebarProposalShowsAmongAllComputers(t *testing.T) {
+	r, k, tt, frames := rcAllWindow(t, 280)
+	k.bots.loaded = true
+	k.client = api.NewClient("http://127.0.0.1:1")
+	prop := api.BotProposal{ID: "p1", SourceThreadID: "k2"}
+	prop.Input.Name = "Release Keeper"
+	k.bots.proposals = []api.BotProposal{prop}
+	r.rcSetAll(true)
+	frames(40)
+	if err := tt.Click("Release Keeper"); err != nil {
+		t.Fatalf("%v: %q", err, tt.Texts())
+	}
+	frames(40)
+	if r.rcFront() != k || k.current != "k2" {
+		t.Fatalf("hq in front %v, chat %q", r.rcFront() == k, k.current)
+	}
+}
+
 func TestBotProposalShots(t *testing.T) {
 	for _, dark := range []bool{false, true} {
 		x := newBPApp(t, "ko", dark)

@@ -1546,7 +1546,10 @@
             "analytics": {
                 "enable": "익명 분석 활성화"
             },
-            "autoResumeUsageLimit": "사용량 제한이 풀리면 재개"
+            "autoResumeUsageLimit": "사용량 제한이 풀리면 재개",
+            "unreadOpens": "읽지 않은 메시지를 클릭할 때",
+            "unreadOpensChat": "채팅 열기",
+            "unreadOpensInbox": "Inbox에서 보기"
         },
         "toolModel": {
             "title": "툴 모델",
@@ -2148,6 +2151,7 @@
             "appQrAndroid": "스캔해서 Android용 Alma 다운로드",
             "showPairingCode": "페어링 코드 표시",
             "pairingLink": "페어링 링크",
+            "pairingLinkOff": "‘휴대폰에서 Alma 사용’을 켜면 다른 컴퓨터를 이 컴퓨터에 연결하는 링크를 받을 수 있어요.",
             "probe": {
                 "check": "연결 확인",
                 "checking": "확인하는 중…",
@@ -2186,17 +2190,12 @@
         },
         "permissions": {
             "title": "권한",
-            "heading": "시스템 권한",
             "intro": "이 Mac에서 Alma가 볼 수 있는 항목이에요. 언제든지 시스템 설정에서 하나씩 바꿀 수 있어요.",
-            "onboardingIntro": "Alma가 제대로 작동하려면 시스템 권한이 몇 가지 필요해요. 지금 허용해도 되고, 나중에 설정에서 허용해도 돼요.",
-            "local": "모든 데이터는 이 컴퓨터에만 남아요. Alma는 지금 받은 질문에 답하는 데 필요한 것만 읽어요.",
-            "activityRecorderHint": "백그라운드에서 화면을 기록하고 채팅 모델로 분석해요. 여기서나 나중에 설정에서 켜기 전까지는 꺼져 있어요.",
             "checking": "권한을 확인하는 중…",
             "unknown": "권한 상태를 확인할 수 없어요.",
             "noneRequired": "{{platform}}에서는 권한이 필요하지 않아요.",
             "grant": "허용",
             "pending": "대기 중",
-            "continue": "계속",
             "back": "뒤로",
             "toastTitle": "권한을 허용했어요",
             "toastDesc": "이제 Alma가 포커스된 창을 읽고 화면 내용을 캡처할 수 있어요.",
@@ -2207,7 +2206,7 @@
                 },
                 "screen_recording": {
                     "label": "화면 기록",
-                    "description": "페이지나 앱 화면을 보는 도구를 위해 Alma가 화면을 캡처해요"
+                    "description": "휴대폰의 원격 화면, Activity Recorder, 앱 화면을 보는 도구를 위해 Alma가 화면을 캡처해요"
                 }
             }
         },
@@ -3861,6 +3860,7 @@
             "connect": "연결",
             "moreProviders": "Provider 더 보기",
             "failed": "연결하지 못했어요: {{error}}",
+            "keyRefused": "{{provider}}에서 이 키를 받아들이지 않았어요. 끝까지 복사했는지, 아직 유효한지 확인해 주세요.",
             "noModels": "이 provider에서 모델을 찾지 못했어요.",
             "noEnabledTitle": "활성화된 모델이 없어요",
             "noEnabledBody": "채팅을 시작하려면 설정에서 모델을 하나 이상 활성화하세요.",
@@ -4209,7 +4209,7 @@
             "favorites": "즐겨찾기",
             "status": "상태",
             "labels": "라벨",
-            "inbox": "Inbox",
+            "inbox": "미분류",
             "todo": "할 일",
             "inProgress": "진행 중",
             "done": "완료",
@@ -4683,7 +4683,7 @@
         "draftOpenConsult": "상담에서 Alma에게 초안 맡기기",
         "changeIcon": "아이콘 변경",
         "searchEmoji": "이모지 검색",
-        "useLetterIcon": "대신 글자 사용",
+        "fromPicture": "이미지 선택",
         "fromApp": "설치된 앱에서 선택",
         "fromWebsite": "웹사이트 아이콘 사용",
         "siteUrlPlaceholder": "웹사이트 주소, 예: github.com",
@@ -8347,5 +8347,34 @@
     "lightbox": {
         "hintSingle": "스크롤로 확대/축소 · Esc로 닫기",
         "hintMulti": "← →로 탐색 · 스크롤로 확대/축소 · Esc로 닫기"
+    },
+    "inbox": {
+        "title": "Inbox",
+        "decide": "입력 필요",
+        "review": "읽을 항목",
+        "older": "이전",
+        "later": "나중에",
+        "allRead": "모두 읽음으로 표시",
+        "empty": "기다리는 항목이 없어요",
+        "about": {
+            "approval": "권한을 요청했어요",
+            "question": "질문이 있어요",
+            "failed": "오류로 멈췄어요"
+        },
+        "openChat": "채팅 열기",
+        "done": "완료",
+        "keepUnread": "읽지 않음으로 유지",
+        "undo": {
+            "read": "“{{title}}” 읽음",
+            "readCount_one": "{{count}}개 읽음",
+            "readCount_other": "{{count}}개 읽음"
+        },
+        "silent": "아무 말 없이 끝났어요.",
+        "elsewhere": "더 이상 Inbox에 없어요",
+        "blind": "이 항목은 원래 채팅에서만 답할 수 있어요.",
+        "tooLate": "해당 turn이 끝나서 더 이상 답할 수 없어요.",
+        "expired": "해당 turn이 끝났어요. 답변은 새 메시지로 전송돼요.",
+        "noAnswer": "답하지 않기",
+        "send": "보내기"
     }
 }

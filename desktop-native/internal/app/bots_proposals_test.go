@@ -190,6 +190,10 @@ func TestSidebarProposalOpensWhereItIsAnswered(t *testing.T) {
 	x.open(bpDM)
 	x.changed()
 	x.until("the sidebar's rows", func() bool { return len(x.tt.FindAll("Awaiting approval")) == 3 })
+	for range 40 {
+		x.tt.Advance(16 * time.Millisecond)
+		x.tt.Frame()
+	}
 	click := func(name string) {
 		t.Helper()
 		if err := x.tt.Click(name); err != nil {
@@ -209,6 +213,24 @@ func TestSidebarProposalOpensWhereItIsAnswered(t *testing.T) {
 	click("Orphan")
 	if !x.settingsOpen || x.sw.tab != "bots" {
 		t.Fatalf("settings open %v on %q", x.settingsOpen, x.sw.tab)
+	}
+}
+
+func TestSidebarProposalShowsAmongAllComputers(t *testing.T) {
+	r, k, tt, frames := rcAllWindow(t, 280)
+	k.bots.loaded = true
+	k.client = api.NewClient("http://127.0.0.1:1")
+	prop := api.BotProposal{ID: "p1", SourceThreadID: "k2"}
+	prop.Input.Name = "Release Keeper"
+	k.bots.proposals = []api.BotProposal{prop}
+	r.rcSetAll(true)
+	frames(40)
+	if err := tt.Click("Release Keeper"); err != nil {
+		t.Fatalf("%v: %q", err, tt.Texts())
+	}
+	frames(40)
+	if r.rcFront() != k || k.current != "k2" {
+		t.Fatalf("hq in front %v, chat %q", r.rcFront() == k, k.current)
 	}
 }
 

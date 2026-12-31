@@ -1535,7 +1535,10 @@
             "analytics": {
                 "enable": "Bật phân tích ẩn danh"
             },
-            "autoResumeUsageLimit": "Tự động tiếp tục sau khi hết giới hạn sử dụng"
+            "autoResumeUsageLimit": "Tự động tiếp tục sau khi hết giới hạn sử dụng",
+            "unreadOpens": "Khi bấm vào tin nhắn chưa đọc",
+            "unreadOpensChat": "Mở cuộc trò chuyện",
+            "unreadOpensInbox": "Hiện trong hộp thư đến"
         },
         "toolModel": {
             "title": "Mô hình công cụ",
@@ -2135,6 +2138,7 @@
             "appQrAndroid": "Quét để tải Alma cho Android",
             "showPairingCode": "Hiện mã ghép đôi",
             "pairingLink": "Liên kết ghép đôi",
+            "pairingLinkOff": "Bật “Dùng Alma từ điện thoại” để lấy liên kết kết nối máy khác với máy này.",
             "probe": {
                 "check": "Kiểm tra kết nối",
                 "checking": "Đang kiểm tra…",
@@ -2173,17 +2177,12 @@
         },
         "permissions": {
             "title": "Quyền",
-            "heading": "Quyền hệ thống",
             "intro": "Những gì Alma được phép xem trên máy Mac này. Mỗi quyền có thể thay đổi bất cứ lúc nào trong Cài đặt hệ thống.",
-            "onboardingIntro": "Alma cần một vài quyền hệ thống để hoạt động tốt nhất. Cấp ngay bây giờ, hoặc sau này trong Cài đặt.",
-            "local": "Mọi thứ đều ở lại trên máy của bạn. Alma chỉ đọc những gì cần để trả lời câu hỏi hiện tại của bạn.",
-            "activityRecorderHint": "Ghi lại màn hình và phân tích với mô hình trò chuyện của bạn ở chế độ nền. Mặc định tắt cho đến khi bạn bật, tại đây hoặc sau này trong Cài đặt.",
             "checking": "Đang kiểm tra quyền…",
             "unknown": "Không thể xác định trạng thái quyền.",
             "noneRequired": "Không cần quyền nào trên {{platform}}.",
             "grant": "Cấp quyền",
             "pending": "Đang chờ",
-            "continue": "Tiếp tục",
             "back": "Quay lại",
             "toastTitle": "Đã cấp quyền",
             "toastDesc": "Alma giờ có thể đọc cửa sổ đang hoạt động và chụp ngữ cảnh màn hình.",
@@ -2194,7 +2193,7 @@
                 },
                 "screen_recording": {
                     "label": "Ghi màn hình",
-                    "description": "Alma chụp màn hình cho các công cụ cần nhìn trang hoặc ứng dụng"
+                    "description": "Alma chụp màn hình cho Màn hình từ xa trên điện thoại, Ghi hoạt động và các công cụ cần nhìn ứng dụng"
                 }
             }
         },
@@ -3846,6 +3845,7 @@
             "connect": "Kết nối",
             "moreProviders": "Thêm nhà cung cấp",
             "failed": "Không thể kết nối: {{error}}",
+            "keyRefused": "{{provider}} không chấp nhận khóa này. Hãy kiểm tra xem khóa đã được sao chép đầy đủ và còn hiệu lực không.",
             "noModels": "Không tìm thấy mô hình nào cho nhà cung cấp này."
         },
         "heroTitle": "Bắt đầu từ đâu nhỉ?",
@@ -4186,7 +4186,7 @@
             "favorites": "Yêu thích",
             "status": "Trạng thái",
             "labels": "Nhãn",
-            "inbox": "Hộp thư",
+            "inbox": "Chưa sắp xếp",
             "todo": "Cần làm",
             "inProgress": "Đang làm",
             "done": "Xong",
@@ -4648,7 +4648,7 @@
         "draftOpenConsult": "Để Alma soạn nháp trong Tư vấn",
         "changeIcon": "Đổi biểu tượng",
         "searchEmoji": "Tìm emoji",
-        "useLetterIcon": "Dùng chữ cái thay thế",
+        "fromPicture": "Chọn ảnh",
         "fromApp": "Chọn từ ứng dụng đã cài",
         "fromWebsite": "Dùng biểu tượng của trang web",
         "siteUrlPlaceholder": "Địa chỉ trang web, ví dụ github.com",
@@ -8168,5 +8168,34 @@
         "errorAuth": "Hãy đăng nhập hoặc cấu hình mã thông báo máy chủ chia sẻ trong Cài đặt → Dữ liệu để xuất bản trang web.",
         "errorUnreachable": "Không thể kết nối tới máy chủ chia sẻ. Kiểm tra mạng hoặc URL máy chủ chia sẻ trong Cài đặt → Dữ liệu.",
         "openShareSettings": "Cài đặt chia sẻ"
+    },
+    "inbox": {
+        "title": "Hộp thư đến",
+        "decide": "Cần bạn quyết định",
+        "review": "Cần đọc",
+        "older": "Trước đó",
+        "later": "Để sau",
+        "allRead": "Đánh dấu đã đọc hết",
+        "empty": "Không có gì đang chờ bạn",
+        "about": {
+            "approval": "Xin cấp quyền",
+            "question": "Hỏi bạn",
+            "failed": "Đã dừng vì lỗi"
+        },
+        "openChat": "Mở cuộc trò chuyện",
+        "done": "Xong",
+        "keepUnread": "Giữ là chưa đọc",
+        "undo": {
+            "read": "Đã đọc “{{title}}”",
+            "readCount_one": "Đã đọc {{count}}",
+            "readCount_other": "Đã đọc {{count}}"
+        },
+        "silent": "Đã xong mà không viết gì.",
+        "elsewhere": "Không còn trong hộp thư đến",
+        "blind": "Mục này chỉ trả lời được trong cuộc trò chuyện của nó.",
+        "tooLate": "Lượt đó đã kết thúc nên không thể trả lời nữa.",
+        "expired": "Lượt đó đã kết thúc. Câu trả lời của bạn sẽ được gửi thành tin nhắn mới.",
+        "noAnswer": "Không trả lời",
+        "send": "Gửi"
     }
 }

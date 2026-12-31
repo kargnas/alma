@@ -138,6 +138,7 @@ fun symbol(name: String): ImageVector = when (name) {
     "cpu" -> SymIcons.Cpu
     "clock" -> SymIcons.Clock
     "alarm" -> SymIcons.AlarmClock
+    "hourglass" -> SymIcons.Hourglass
     "calendar" -> SymIcons.Calendar
     "character.cursor.ibeam" -> SymIcons.CharacterCursor
     "cursorarrow" -> SymIcons.CursorArrow

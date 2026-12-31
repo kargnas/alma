@@ -210,6 +210,7 @@ import { CODING_AGENTS as LEAD_CODING_AGENTS, HANDOFF_SUMMARY_SYSTEM, parseRef a
 import { sessionCost } from './legion/cost';
 import { sysInfo } from './legion/sysinfo';
 import { registerHerdrComputerRoutes } from './herdr/computers';
+import { HerdrProjectIcons, squareIcon } from './herdr/project-icon';
 import { HERDR_REMOTE_PREFIX, handleHerdrRemoteSocket, registerHerdrRemoteRoutes } from './herdr-remote';
 import { agentInstalled, defaultHerdrAgent } from './herdr/default-agent';
 import { installedAgentKinds } from './herdr/installed-agents';
@@ -828,6 +829,7 @@ import { writeConversationFile } from './conversationFile';
 import { PersonalAgent, getPersonalAgent, personalStateDir, setPersonalAgent, type PersonalHost } from './personal/personalAgent';
 import { GoPersonalAgent, personalHostOp, type PersonalAgentApi } from './personal/goBridge';
 import { postPersonalNotice } from './personal/notice';
+import { isBackgroundSource } from './personal/policy';
 import {
     parseNewChatReasoningEffort,
     resolveNewThreadReasoningEffort,
@@ -31788,6 +31790,7 @@ ${memoryList}`;
                       // so it needs the hidden overview and the channel-thread skip.
                       notificationOverview: almaNotificationOverview || undefined,
                       channelMapped: isChannelSource(opts?.source) || channelMappingService.getAnyMappingByThreadId(threadId) ? true : undefined,
+                      reportedInMain: ((isBackgroundSource(opts?.source) || opts?.source === 'background-resume') && getPersonalAgent()?.ownsNotification(threadId)) || undefined,
                       quiet: quietCompletion || undefined,
                       cronRunId: opts?.userMessageMetadata?.cronRunId,
                       cronAttemptId: opts?.userMessageMetadata?.cronAttemptId,
@@ -40043,9 +40046,14 @@ ${memoryList}`;
                 const icon = typeof updates.icon === 'string' ? updates.icon.trim() : '';
                 if (icon.startsWith('data:')) {
                     if (!/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(icon) || icon.length > 200_000) {
-                        return res.status(400).json({ error: 'Project icon must be an emoji or a small PNG' });
+                        // A picture someone chose: kept as a small PNG.
+                        const pic = /^data:image\/(?:png|jpe?g|webp|svg\+xml|x-icon|vnd\.microsoft\.icon);base64,([A-Za-z0-9+/]+=*)$/.exec(icon);
+                        const png = pic && (await squareIcon(Buffer.from(pic[1], 'base64')));
+                        if (!png) return res.status(400).json({ error: 'Project icon must be an emoji or a small PNG' });
+                        updates.icon = `data:image/png;base64,${png.toString('base64')}`;
+                    } else {
+                        updates.icon = icon;
                     }
-                    updates.icon = icon;
                 } else {
                     updates.icon = icon ? icon.slice(0, 32) : null;
                 }
@@ -41820,9 +41828,15 @@ ${memoryList}`;
         }
     }
 
-    // The project's own icon, found as T3Code finds it: a favicon or app
-    // icon at a usual place, else the one index.html (or a root route)
-    // links. Answers { dataUrl } — null when there is none.
+    private projectIcons = new HerdrProjectIcons();
+    /** One project looked through at a time: a sidebar asks for all of its projects' icons together. */
+    private projectIconLook: Promise<unknown> = Promise.resolve();
+
+    // The project's own icon. The one its .idea folder names, else the logo
+    // found the way the Agents screen finds a workspace's (herdr/project-icon.ts:
+    // app icons, logos and favicons wherever they are, as a small PNG), else a
+    // file at a usual place that couldn't be drawn, else the one index.html (or
+    // a root route) links. Answers { dataUrl } — null when there is none.
     private async getWorkspaceFavicon(req: express.Request, res: express.Response) {
         try {
             const workspace = databaseService.getWorkspaceById(req.params.id);
@@ -41858,8 +41872,13 @@ ${memoryList}`;
                 'src/favicon.ico', 'src/favicon.svg',
                 'src/app/favicon.ico', 'src/app/icon.svg', 'src/app/icon.png',
                 'assets/icon.svg', 'assets/icon.png', 'assets/logo.svg', 'assets/logo.png',
-                '.idea/icon.svg',
             ];
+            const named = read('.idea/icon.svg');
+            if (named) return res.json({ dataUrl: named });
+            const look = this.projectIconLook.then(() => this.projectIcons.forFolder(root)).catch(() => null);
+            this.projectIconLook = look;
+            const found = await look;
+            if (found) return res.json({ dataUrl: found });
             for (const rel of CANDIDATES) {
                 const url = read(rel);
                 if (url) return res.json({ dataUrl: url });

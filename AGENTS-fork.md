@@ -86,7 +86,7 @@
 
 - 목적: 봇이 `alma bot propose`로 올린 제안을 그 대화의 입력창 위와 사이드바에서 바로 찾아 승인하거나 무시한다. 원본은 설정의 "봇과 룸"에서만 승인할 수 있다. 원본이 대화 안에서 승인하게 만들면 원본 코드로 바꾸고 이 항목을 지운다.
 - 위치:
-  - `desktop-native/internal/app/bots_proposals.go`에 카드, 사이드바 행, 결정 함수가 있다. `messages_edit.go`의 `msgAboveComposer`, `bots_chat.go`의 `sbBotsGroups`, `settings_bots.go`가 이것을 부른다.
+  - `desktop-native/internal/app/bots_proposals.go`에 카드, 사이드바 행, 결정 함수가 있다. `messages_edit.go`의 `msgAboveComposer`, `bots_chat.go`의 `sbBotsGroups`, `settings_bots.go`가 이것을 부른다. "모든 컴퓨터" 채팅 목록(`rc_allhosts.go`의 `rcAllSection`)은 봇이 없어도 제안이 있으면 봇 영역을 보여 준다.
   - `server-go/internal/server/bots.go`의 `proposalThread`가 룸의 숨은 스레드를 그 룸으로 바꾼다. `server-go/internal/bots/routes.go`가 제안을 저장할 때와 읽을 때 이것을 부른다.
 - 원본 검색(2026-12-27): `yetone/alma`와 `yetone/alma-releases`에서 "proposal", "propose", "bot approve", "pending bot"을 찾았고 #69 말고는 관련 이슈와 PR이 없었다.
 - 확인: `(cd server-go && go test -count=1 ./internal/server -run 'BotProposal|BotHTTPMutations') && (cd desktop-native && go test -count=1 ./internal/app -run 'BotProposal|SidebarProposal')`가 0으로 끝난다.

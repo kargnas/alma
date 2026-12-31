@@ -1538,7 +1538,10 @@
             "analytics": {
                 "enable": "啟用匿名分析"
             },
-            "autoResumeUsageLimit": "觸發限流後自動延後並恢復"
+            "autoResumeUsageLimit": "觸發限流後自動延後並恢復",
+            "unreadOpens": "點選未讀訊息時",
+            "unreadOpensChat": "開啟對話",
+            "unreadOpensInbox": "在收件匣裡看"
         },
         "toolModel": {
             "title": "工具模型",
@@ -2140,6 +2143,7 @@
             "appQrAndroid": "掃描 QR Code 下載 Android 版 Alma",
             "showPairingCode": "顯示配對 QR Code",
             "pairingLink": "配對連結",
+            "pairingLinkOff": "打開「在手機上使用 Alma」後，這裡會給出連結，另一台電腦用它連線這台電腦。",
             "probe": {
                 "check": "檢查連線",
                 "checking": "檢查中…",
@@ -2178,17 +2182,12 @@
         },
         "permissions": {
             "title": "權限",
-            "heading": "系統權限",
             "intro": "Alma 在這台 Mac 上可以看到什麼。每一項都可以隨時在系統設定裡更改。",
-            "onboardingIntro": "Alma 需要幾項系統權限才能發揮全部能力。現在授予，或稍後在設定裡授予都可以。",
-            "local": "一切都留在你的電腦上。Alma 只讀取回答目前問題所需的內容。",
-            "activityRecorderHint": "記錄螢幕，並在背景用對話模型分析。預設關閉，可在這裡或稍後在設定裡開啟。",
             "checking": "正在檢查權限…",
             "unknown": "無法取得權限狀態。",
             "noneRequired": "{{platform}} 上不需要任何權限。",
             "grant": "授權",
             "pending": "待授權",
-            "continue": "繼續",
             "back": "返回",
             "toastTitle": "權限已授予",
             "toastDesc": "Alma 現在可以讀取目前視窗並取得螢幕上下文。",
@@ -2199,7 +2198,7 @@
                 },
                 "screen_recording": {
                     "label": "螢幕錄製",
-                    "description": "讓 Alma 擷取螢幕，供需要檢視頁面或應用程式畫面的工具使用"
+                    "description": "讓 Alma 擷取螢幕，用於手機上的遠端螢幕、活動記錄器，以及需要檢視應用程式畫面的工具"
                 }
             }
         },
@@ -3853,6 +3852,7 @@
             "connect": "連線",
             "moreProviders": "更多供應商",
             "failed": "連線失敗：{{error}}",
+            "keyRefused": "{{provider}} 沒有接受這個 API Key。請檢查是否複製完整、是否仍然有效。",
             "noModels": "這個供應商沒有可用的模型。"
         },
         "heroTitle": "今天聊點什麼？",
@@ -4195,7 +4195,7 @@
             "favorites": "收藏",
             "status": "狀態",
             "labels": "標籤",
-            "inbox": "收件匣",
+            "inbox": "未整理",
             "todo": "待辦",
             "inProgress": "進行中",
             "done": "已完成",
@@ -4669,7 +4669,7 @@
         "draftOpenConsult": "在諮詢裡讓 Alma 起草",
         "changeIcon": "更換圖示",
         "searchEmoji": "搜尋 emoji",
-        "useLetterIcon": "改回首字母",
+        "fromPicture": "選擇圖片",
         "fromApp": "從本機應用程式選擇",
         "fromWebsite": "使用網站圖示",
         "siteUrlPlaceholder": "網址，例如 github.com",
@@ -8212,5 +8212,34 @@
     "lightbox": {
         "hintSingle": "滾輪縮放 · Esc 關閉",
         "hintMulti": "← → 切換 · 滾輪縮放 · Esc 關閉"
+    },
+    "inbox": {
+        "title": "收件匣",
+        "decide": "等你決定",
+        "review": "等你看",
+        "older": "更早",
+        "later": "稍後",
+        "allRead": "全部已讀",
+        "empty": "沒有等你處理的事",
+        "about": {
+            "approval": "請求你的許可",
+            "question": "有問題要問你",
+            "failed": "出錯停下了"
+        },
+        "openChat": "開啟對話",
+        "done": "完成",
+        "keepUnread": "留作未讀",
+        "undo": {
+            "read": "「{{title}}」已讀",
+            "readCount_one": "{{count}} 則已讀",
+            "readCount_other": "{{count}} 則已讀"
+        },
+        "silent": "這一輪沒有留下文字。",
+        "elsewhere": "已經不在收件匣裡了",
+        "blind": "這一則只能到原對話裡回答。",
+        "tooLate": "那一輪已經結束，不能再回答了。",
+        "expired": "那一輪已經結束，你的回答會作為新訊息送出。",
+        "noAnswer": "不回答",
+        "send": "傳送"
     }
 }

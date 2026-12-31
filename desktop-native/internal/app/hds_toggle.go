@@ -114,8 +114,9 @@ func (a *App) hdsTrackOn() bool {
 	return hdsTrackDefault
 }
 
-// hdsToggle is the toggle under the drag strip; top is the extra top
-// padding (the project sidebar's shorter strip).
+// hdsToggle is the toggle under the drag strip; top is the room over it.
+// Every sidebar passes 0 under a 39pt strip, so the tabs stand still on a
+// switch (sb_tabs_line_test.go).
 func (a *App) hdsToggle(c *ui.Context, p *theme.Palette, top float32) {
 	r := a.rcRoot() // a remote chat's toggle is this computer's (rc_host.go)
 	if r.hds.reg == nil {

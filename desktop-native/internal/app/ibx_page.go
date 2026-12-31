@@ -19,6 +19,10 @@ const ibxColW = 720
 // buttons and a readable title.
 const ibxBarMinW = 420
 
+// ibxCup is a cup on its saucer, for when nothing waits; the phones have the
+// same one.
+var ibxCup = lucide(`<path d="M4.5 5h12v6.5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"></path><path d="M16.5 7H18a2.5 2.5 0 0 1 0 5h-1.5"></path><path d="M3 20h15"></path>`)
+
 // ibxPage is the open row: who it is from, what was asked, the last answer,
 // and under it what it waits for.
 func (a *App) ibxPage(c *ui.Context, p *theme.Palette) {
@@ -39,16 +43,29 @@ func (a *App) ibxPage(c *ui.Context, p *theme.Palette) {
 	rows := a.ibxRows()
 	a.ibxSettle(rows)
 	if s.sel == "" {
-		hdsEmpty(c, p, sbIInbox, false, i18n.T("inbox.empty", "Nothing waits for you"), "")
+		hdsEmpty(c, p, ibxCup, false, i18n.T("inbox.empty", "Nothing waits for you"), "")
 		return
 	}
 	k := a.ibxAsk()
 	a.ibxBar(c, p, rows)
 	a.ibxBody(c, p, k)
 	a.ibxFoot(c, p, k)
-	if k != nil && !s.elsewhere {
+	if a.ibxFooted(k) {
 		ui.Spacer(c).Grow(1) // the card stands right under a short answer
 	}
+}
+
+// ibxPR is the pull request to show under a reply, nil without one.
+func (a *App) ibxPR() *api.InboxPR {
+	if a.ibx.cur.Group != ibxReview {
+		return nil
+	}
+	return a.ibx.cur.PR
+}
+
+// ibxFooted is whether cards stand under the words.
+func (a *App) ibxFooted(k *api.InboxAsk) bool {
+	return !a.ibx.elsewhere && (k != nil || a.ibxPR() != nil)
 }
 
 // ibxFrom says where the open row lives.
@@ -62,6 +79,8 @@ func (a *App) ibxFrom(it *api.InboxItem) string {
 		if bot := a.botDMFor(it.Open.ThreadID); bot != nil {
 			words[0] = bot.Name
 		}
+	case "board":
+		words = append(words, i18n.T("board.title", "Boards"))
 	default:
 		words = append(words, "Alma")
 		if _, cron := ibxTitle(it); cron {
@@ -123,8 +142,14 @@ func (a *App) ibxBar(c *ui.Context, p *theme.Palette, rows []*api.InboxItem) {
 				a.ibxMove(1)
 			}
 		}
-		if !s.elsewhere {
-			if it.Group == ibxReview && it.Later == 0 {
+		switch {
+		case s.elsewhere:
+		case it.Group == ibxPast:
+			if it.Back && ibxWord(c, p, "back", i18n.T("inbox.putBack", "Put back in Inbox"), "U").Clicked() {
+				a.ibxPutBack(it)
+			}
+		default:
+			if it.Group == ibxReview && it.Later == 0 && it.Card == nil { // a card has it under its answers
 				if ibxWord(c, p, "done", i18n.T("inbox.done", "Done"), "E").Clicked() {
 					a.ibxDone()
 				}
@@ -148,7 +173,7 @@ func (a *App) ibxBar(c *ui.Context, p *theme.Palette, rows []*api.InboxItem) {
 				})
 			}
 		}
-		if ibxWord(c, p, "open", i18n.T("inbox.openChat", "Open chat"), "").Clicked() {
+		if ibxWord(c, p, "open", ibxOpenWord(&it), "").Clicked() {
 			a.ibxOpen(it)
 		}
 	})
@@ -186,9 +211,11 @@ func (a *App) ibxHeading(c *ui.Context, p *theme.Palette) {
 	it := &a.ibx.cur
 	title, _ := ibxTitle(it)
 	from := a.ibxFrom(it)
-	if when := sbShortAgo(time.UnixMilli(int64(it.At)), time.UnixMilli(nowMs())); when != "" {
-		from += " · " + when
+	when := ibxWhen(it)
+	if it.Group == ibxPast {
+		when = i18n.T("inbox.read", "Read") + " " + when
 	}
+	from += " · " + when
 	ui.Column(c.Key("heading")).FillWidth().Gap(4).Margin(0, 0, 4, 0).Children(func() {
 		ui.Text(c.Key("title"), title).FontSize(17).LineHeight(1.35).FontWeight(600).TextColor(p.Foreground).
 			TextAlign(ui.Start).MaxLines(2).Ellipsis("…").Selectable()
@@ -214,7 +241,7 @@ func (a *App) ibxBody(c *ui.Context, p *theme.Palette, k *api.InboxAsk) {
 	s := &a.ibx
 	d := a.ibxDetail(&s.cur, k)
 	box := ui.Column(c.Key("ibx-read")).Shrink(1).FillWidth().MinHeight(0)
-	if k == nil || s.elsewhere {
+	if !a.ibxFooted(k) {
 		box.Grow(1)
 	}
 	box.Children(func() {
@@ -229,7 +256,7 @@ const ibxFadeH = 28
 func (a *App) ibxWords(c *ui.Context, p *theme.Palette, d *ibxDet, k *api.InboxAsk) {
 	s := &a.ibx
 	body := ui.Scroll(c.Key("ibx-body:" + s.sel)).Shrink(1).FillWidth().MinHeight(0).TrackScroll(&s.reader).Focusable().FocusRing(false)
-	if k == nil || s.elsewhere {
+	if !a.ibxFooted(k) {
 		body.Grow(1)
 	}
 	if s.blur { // Esc in the card's own-words box gives the keys back
@@ -255,7 +282,7 @@ func (a *App) ibxWords(c *ui.Context, p *theme.Palette, d *ibxDet, k *api.InboxA
 				return
 			}
 			you, says := strings.TrimSpace(d.d.You), strings.TrimSpace(d.d.Says)
-			if you != "" {
+			if you != "" && you != s.cur.Title { // a card with nothing but its title
 				ibxYou(c.Key("you"), p, you)
 			}
 			if says != "" {
@@ -268,7 +295,7 @@ func (a *App) ibxWords(c *ui.Context, p *theme.Palette, d *ibxDet, k *api.InboxA
 				// (the user: 「这个还是白屏，为啥？」).
 				ui.Text(c.Key("silent"), ibxSilent(&s.cur)).FontSize(textSm).LineHeight(1.5).TextColor(p.MutedForeground)
 			}
-			if pr := d.d.PR; pr != nil && pr.Number > 0 {
+			if pr := d.d.PR; pr != nil && pr.Number > 0 && a.ibxPR() == nil {
 				ui.Row(c.Key("pr")).FillWidth().Children(func() { a.leadPRChip(c, p, pr) })
 			}
 		})
@@ -320,13 +347,49 @@ func (a *App) ibxFoot(c *ui.Context, p *theme.Palette, k *api.InboxAsk) {
 		})
 		return
 	}
-	if k == nil {
+	if !a.ibxFooted(k) {
 		return
 	}
 	_, wh := c.Size()
 	ui.Scroll(c.Key("ibx-foot")).Shrink(0).FillWidth().MaxHeight(max(wh*.6, 200)).Children(func() {
-		ibxColumn(c, 0, 20, 0, func() { a.ibxCardOf(c, p, k) })
+		ibxColumn(c, 0, 20, 8, func() {
+			if pr := a.ibxPR(); pr != nil {
+				ibxPRCard(c.Key("pr"), p, pr)
+			}
+			if k != nil {
+				a.ibxCardOf(c, p, k)
+			}
+		})
 	})
+}
+
+// ibxPRCard is a pull request on one line, with what it needs at the end. The
+// whole of it opens the page on GitHub.
+func ibxPRCard(c *ui.Context, p *theme.Palette, pr *api.InboxPR) {
+	num := "#" + itoa(pr.Number)
+	b := ui.ButtonBase(c).FillWidth().Padding(11, ibxCardPad+ibxCardIn).Radius(12).Background(p.Card).Border(1, p.Border).
+		Gap(8).AlignItems(ui.Center).Label(num + " " + pr.Title).KeepFocus()
+	if b.Hovered() {
+		b.Background(p.Foreground.Alpha(.035))
+	}
+	b.Transition(colorFade(rowDuration))
+	mgPress(b, .99, b.Pressed())
+	need := p.MutedForeground
+	if pr.Need == "fail" || pr.Need == "conflict" {
+		need = leadErrorColor(p)
+	}
+	b.Children(func() {
+		ui.Icon(c, artGIGitPullRequest).Size(14, 14).Shrink(0).TextColor(p.MutedForeground)
+		ui.Row(c.Key("name")).Grow(1).Shrink(1).MinWidth(0).Gap(6).AlignItems(ui.Baseline).Children(func() {
+			ui.Text(c.Key("n"), num).FontSize(textSm).LineHeight(lhSm).FontFeatures("tnum").TextColor(p.MutedForeground).Shrink(0).NoWrap()
+			ui.Text(c.Key("t"), pr.Title).FontSize(textSm).LineHeight(lhSm).TextColor(p.Foreground).SingleLine().Ellipsis("…").Shrink(1).MinWidth(0)
+		})
+		ui.Text(c.Key("need"), ibxPRNeed(pr)).FontSize(textSm).LineHeight(lhSm).TextColor(need).Shrink(0).NoWrap()
+		ui.Icon(c, artGIExternalLink).Size(12, 12).Shrink(0).TextColor(p.MutedForeground.Alpha(.6))
+	})
+	if b.Clicked() {
+		openExternalWeb(pr.URL)
+	}
 }
 
 // ibxCardOf is one ask. A click or a digit picks an answer; only Send, or
@@ -357,7 +420,7 @@ func (a *App) ibxCardOf(c *ui.Context, p *theme.Palette, k *api.InboxAsk) {
 			return
 		}
 		ask := k.Ask
-		if t := strings.TrimSpace(ask.Title); t != "" {
+		if t := strings.TrimSpace(ask.Title); t != "" && t != s.cur.Title {
 			in("title").Children(func() {
 				ui.Text(c, t).FontSize(14).LineHeight(1.45).FontWeight(600).TextColor(p.Foreground).TextAlign(ui.Start)
 			})
@@ -385,7 +448,13 @@ func (a *App) ibxCardOf(c *ui.Context, p *theme.Palette, k *api.InboxAsk) {
 			return
 		}
 		ui.Row(c.Key("foot")).FillWidth().AlignItems(ui.Center).Gap(6).Padding(4, 4, 4, 0).Children(func() {
-			if ask.Source != "approval" {
+			switch ask.Source {
+			case "approval":
+			case ibxCardAsk:
+				if mgBtn(c.Key("no"), p, btnOpt{V: btnGhost, Label: ibxDoneWord(&s.cur), Disabled: busy}).KeepFocus().MarginStart(ibxNoIn).Clicked() {
+					a.ibxDone()
+				}
+			default:
 				if mgBtn(c.Key("no"), p, btnOpt{V: btnGhost, Label: i18n.T("inbox.noAnswer", "Don't answer"), Spin: st.busy == ibxBusyDismiss, Disabled: busy}).KeepFocus().MarginStart(ibxNoIn).Clicked() {
 					a.ibxDismiss(k)
 				}
@@ -396,6 +465,11 @@ func (a *App) ibxCardOf(c *ui.Context, p *theme.Palette, k *api.InboxAsk) {
 			}
 			_, ok := st.answers(ask)
 			label := i18n.T("inbox.send", "Send")
+			if ok && ask.Source == ibxCardAsk {
+				if label = i18n.T("board.accept", "Accept"); st.texts[0] != "" {
+					label = i18n.T("board.sendBack", "Send back")
+				}
+			}
 			if !ok && len(ask.Questions) > 1 && ibxAnswered(st, s.q) {
 				ok, label = true, i18n.T("askUserQuestion.next", "Next")
 			}
@@ -473,6 +547,10 @@ func (a *App) ibxQuestion(c *ui.Context, p *theme.Palette, k *api.InboxAsk, st *
 		own := func(n int) {
 			box, in, written := leadOwnRow(c.Key("own"), p, st, ask, i, n, a.ibxSubmit)
 			box.Gap(10).Padding(0, ibxCardIn)
+			if ask.Source == ibxCardAsk {
+				ph := i18n.T("inbox.sendBack", "Send back: what's still missing?")
+				in.Placeholder(ph).Label(ph)
+			}
 			ibxAnswerFill(p, box, written || in.Focused(), box.Hovered())
 			if s.own {
 				s.own = false
@@ -486,9 +564,7 @@ func (a *App) ibxQuestion(c *ui.Context, p *theme.Palette, k *api.InboxAsk, st *
 				own(n)
 				continue
 			}
-			if ask.Source == "approval" {
-				o.Label = leadOptionLabel(o)
-			}
+			o.Label = ibxOptionLabel(ask.Source, o)
 			busy := st.busy != 0
 			if ibxOption(c.Key("o"+itoa(n)), p, o, n, q.Multi, st.picks[i][n], busy).Clicked() && !busy {
 				ibxTick(st, q, i, n)
@@ -498,6 +574,28 @@ func (a *App) ibxQuestion(c *ui.Context, p *theme.Palette, k *api.InboxAsk, st *
 			own(n)
 		}
 	})
+}
+
+// ibxOptionLabel is an answer in the user's language where Alma wrote it.
+func ibxOptionLabel(source string, o api.LeadAskOption) string {
+	switch source + ":" + o.Kind {
+	case "legion:raise":
+		return i18n.T("legion.ask.raise", "Raise the budget")
+	case "legion:end":
+		return i18n.T("legion.ask.end", "End here")
+	case "legion:once_more":
+		return i18n.T("legion.ask.onceMore", "Once more")
+	case "legion:withdraw":
+		return i18n.T("legion.m.withdraw", "Withdraw")
+	case "run:resume":
+		return i18n.T("board.runs.resume", "Resume")
+	case "run:stop":
+		return i18n.T("board.runs.stop", "Stop")
+	}
+	if source == "approval" {
+		return leadOptionLabel(o)
+	}
+	return o.Label
 }
 
 // ibxOwnAt is the number of the box for the user's own words, 0 without one.

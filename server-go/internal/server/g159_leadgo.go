@@ -852,6 +852,15 @@ func (h *leadHost) DefaultAgent(ctx context.Context) string {
 	return h.s.herdrSvc.DefaultAgent(ctx)
 }
 
+// ModelEfforts is the levels a coding agent's catalog on this computer gives
+// a model.
+func (h *leadHost) ModelEfforts(agent, cwd, model string) []string {
+	if h.s.herdrSvc == nil {
+		return nil
+	}
+	return h.s.herdrSvc.ModelEfforts(agent, cwd, model)
+}
+
 func (h *leadHost) Summarize(ctx context.Context, transcript string) (string, error) {
 	if h.gen == nil {
 		st := &providers.Streamer{DB: h.s.DB}

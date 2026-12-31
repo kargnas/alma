@@ -206,7 +206,7 @@ func TestQQ2006RenderAndVisualShots(t *testing.T) {
 		t.Fatal("qq2006On() = false during main window draw")
 	}
 	texts := strings.Join(tt.Texts(), "\n")
-	for _, want := range []string{"Alma · QQ 2006", "在线", "菜单", "查找", "QQ 安全提示:"} {
+	for _, want := range []string{"QQ 2006", "与 给 Alma 加上 QQ 2006 皮肤 聊天中", "在线", "菜单", "查找", "QQ 安全提示:"} {
 		if !strings.Contains(texts, want) {
 			t.Errorf("missing %q in rendered main view texts:\n%s", want, texts)
 		}
@@ -216,6 +216,9 @@ func TestQQ2006RenderAndVisualShots(t *testing.T) {
 	if r, ok := tt.Find("发送窗口抖动"); ok {
 		tt.ClickAt(r.X+r.W/2, r.Y+r.H/2)
 		tt.Advance(32 * time.Millisecond)
+		tt.Frame()
+		tt.Move(10, 10) // clear hover tooltip before subsequent screenshots
+		tt.Advance(16 * time.Millisecond)
 		tt.Frame()
 	}
 
@@ -235,6 +238,66 @@ func TestQQ2006RenderAndVisualShots(t *testing.T) {
 	}
 
 	saveShot("qq2006-chat", tt)
+
+	// Open the right-hand Artifacts Dock so all 3 panes (Left Buddy Window,
+	// Center Chat Window, Right Dock Window) render as independent QQ 2006 windows!
+	ds := a.artS()
+	ds.open = true
+	ds.contentVisible = true
+	ds.tab = artTabFiles
+	ds.threadID = "t1"
+	ds.wsID = wsID
+	ds.width = 320
+	for i := 0; i < max(4, frames); i++ {
+		tt.Advance(32 * time.Millisecond)
+		tt.Frame()
+	}
+	dockTexts := strings.Join(tt.Texts(), "\n")
+	if !strings.Contains(dockTexts, "QQ 工具箱") {
+		t.Errorf("missing independent right dock QQ window title %q in:\n%s", "QQ 工具箱", dockTexts)
+	}
+	saveShot("qq2006-dock", tt)
+
+	// Close dock and open a split chat pane so two independent QQ 2006 chat
+	// windows render side-by-side beside the independent left buddy window!
+	ds.open = false
+	ds.contentVisible = false
+	ts2 := a.state("t2")
+	ts2.data = &api.ThreadWithMessages{
+		Thread: a.threads[1],
+		Messages: []api.Message{
+			{
+				ID: "m3", ThreadID: "t2", CreatedAt: now,
+				Message: api.UIMessage{
+					ID: "m3", Role: "user",
+					Parts: []api.Part{{Type: "text", Text: "右边分屏也应该是独立的 QQ 2006 聊天窗口！"}},
+				},
+			},
+			{
+				ID: "m4", ThreadID: "t2", CreatedAt: now,
+				Message: api.UIMessage{
+					ID: "m4", Role: "assistant",
+					Parts: []api.Part{{Type: "text", Text: "搞定！左右两个对话窗口各自拥有独立的蓝色渐变标题栏、状态徽章、最小化/最大化/关闭按钮和独立外框。"}},
+				},
+			},
+		},
+	}
+	a.cvs.loaded = true
+	a.cvs.trees = []*cvSplitBranch{{
+		axis:     "row",
+		children: []cvSplitNode{{id: "t1"}, {id: "t2"}},
+		ratios:   []float64{0.5, 0.5},
+	}}
+	for i := 0; i < max(4, frames); i++ {
+		tt.Advance(32 * time.Millisecond)
+		tt.Frame()
+	}
+	splitTexts := strings.Join(tt.Texts(), "\n")
+	if !strings.Contains(splitTexts, "与 音效与窗口抖动测试 聊天中") {
+		t.Errorf("missing second split QQ window title in:\n%s", splitTexts)
+	}
+	saveShot("qq2006-split", tt)
+	a.cvs.trees = nil
 
 	// Home view screenshot
 	a.current = ""

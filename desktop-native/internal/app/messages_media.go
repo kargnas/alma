@@ -518,7 +518,7 @@ func (a *App) msgFilePart(c *ui.Context, p *theme.Palette, ts *threadState, m *a
 		if m.Role() == "user" {
 			maxW, maxH = msgUserImgMaxW, min(maxH, msgUserImgMaxH)
 		}
-		ui.Box(key).Margin(6.5, 0).AlignSelf(ui.Start).MaxWidthPercent(100).Children(func() {
+		ui.Box(key).Margin(chatPartGap(m), 0).AlignSelf(ui.Start).MaxWidthPercent(100).Children(func() {
 			a.cvInlineVideo(c, p, m.ID+":file:"+itoa(idx), pt.URL, maxW, maxH)
 		})
 	case strings.Contains(pt.MediaType, "image"):
@@ -528,7 +528,7 @@ func (a *App) msgFilePart(c *ui.Context, p *theme.Palette, ts *threadState, m *a
 		}
 		// relative inline-block my-2 group/img, with the Annotate & Edit
 		// button that shows on hover at top-2 right-2.
-		box := ui.Box(key).Margin(6.5, 0).AlignSelf(ui.Start).MaxWidthPercent(100) // w5: inline-block, so the button sits on the image
+		box := ui.Box(key).Margin(chatPartGap(m), 0).AlignSelf(ui.Start).MaxWidthPercent(100) // w5: inline-block, so the button sits on the image
 		hov := box.Hovered()
 		box.Children(func() {
 			maxW, maxH := float32(0), wh*.6
@@ -553,7 +553,7 @@ func (a *App) msgFilePart(c *ui.Context, p *theme.Palette, ts *threadState, m *a
 		if name == "" {
 			name = "text file"
 		}
-		ui.Column(key).Margin(6.5, 0, 0, 0).Padding(9.75).Radius(radiusXl).Border(1, p.Border).Background(p.Muted.Alpha(.3)).
+		ui.Column(key).Margin(chatPartGap(m), 0, 0, 0).Padding(9.75).Radius(radiusXl).Border(1, p.Border).Background(p.Muted.Alpha(.3)).
 			MaxWidth(520).Children(func() {
 			ui.Row(c).Gap(6.5).AlignItems(ui.Center).Margin(0, 0, 6.5, 0).Children(func() {
 				ui.Icon(c, msgFileIcon("document")).Size(13, 13)
@@ -575,7 +575,7 @@ func (a *App) msgFilePart(c *ui.Context, p *theme.Palette, ts *threadState, m *a
 		if name == "" {
 			name = "Unknown file"
 		}
-		card := ui.Row(key).Margin(6.5, 0, 0, 0).Padding(9.75).Gap(9.75).AlignItems(ui.Center).Radius(radiusXl).
+		card := ui.Row(key).Margin(chatPartGap(m), 0, 0, 0).Padding(9.75).Gap(9.75).AlignItems(ui.Center).Radius(radiusXl).
 			Border(1, p.Border).MaxWidth(312)
 		bg := p.Muted.Alpha(.3)
 		if w4IsGalleryAttachment(pt.URL) {

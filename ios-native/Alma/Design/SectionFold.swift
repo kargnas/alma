@@ -96,7 +96,8 @@ struct GlyphColumn: View {
 }
 
 /// The header of a folding section: its title (after a mark, for a smart
-/// category), the count while folded, a chevron that turns.
+/// category), a quiet label; while folded the count and a chevron say there
+/// is more in it.
 struct FoldHeader: View {
     let title: Text
     var symbol: String?
@@ -132,8 +133,9 @@ struct FoldHeader: View {
                 Image(systemName: "chevron.down")
                     .font(.caption2.weight(.semibold))
                     .rotationEffect(.degrees(folded ? -90 : 0))
+                    .opacity(folded ? 1 : 0)
             }
-            .font(.footnote.weight(.semibold))
+            .font(.footnote.weight(.medium))
             .foregroundStyle(Theme.Text.secondary)
             .contentShape(Rectangle())
             .animation(Motion.snappy, value: folded)

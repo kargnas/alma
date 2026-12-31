@@ -1271,7 +1271,10 @@
             "joinDiscord": "Tham gia Discord",
             "help": "Trợ giúp",
             "checkNow": "Kiểm tra ngay",
-            "feedbackTitle": "Phản hồi"
+            "feedbackTitle": "Phản hồi",
+            "mobileApp": "Ứng dụng di động",
+            "openTestFlight": "Mở TestFlight",
+            "downloadAPK": "Tải APK"
         },
         "memory": {
             "title": "Bộ nhớ",

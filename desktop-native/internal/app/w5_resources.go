@@ -146,7 +146,7 @@ func (a *App) w5Resources(c *ui.Context, p *theme.Palette, id string, d *msgDeri
 // the cards: a lone card keeps a column's width instead of stretching
 // across the chat with its arrow stranded at the far edge.
 func (a *App) w5ResCards(c *ui.Context, p *theme.Palette, list []msgResource, ws string) {
-	grid := ui.Column(c.Key("w5res")).Margin(16.3, 0, 0, 0).Gap(w5ResGap).AlignSelf(ui.Stretch)
+	grid := ui.Column(c.Key("w5res")).Gap(w5ResGap).AlignSelf(ui.Stretch)
 	cols := w5ResCols(grid.Bounds().W)
 	grid.Children(func() {
 		for i := 0; i < len(list); i += cols {

@@ -302,7 +302,11 @@ func (a *App) gwmChrome(c *ui.Context, p *theme.Palette) {
 	gwmWindowEdge(c, p, a.win)
 	if name != "" {
 		// .win98-controls-host: fixed top 2, right 6, 26 high.
-		ui.Row(c).Absolute().Top(2).Right(6).Height(26).AlignItems(ui.Center).Children(func() {
+		top, h := float32(2), float32(26)
+		if name == "qq2006" {
+			top, h = 7, 16 // vertically centered in QQ 2006's 30px top metallic strip
+		}
+		ui.Row(c).Absolute().Top(top).Right(6).Height(h).AlignItems(ui.Center).Children(func() {
 			gwmWin98Controls(c, name, a.win)
 		})
 		return

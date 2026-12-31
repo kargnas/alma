@@ -1282,7 +1282,10 @@
             "joinDiscord": "Discord 참여",
             "help": "도움말",
             "checkNow": "지금 확인",
-            "feedbackTitle": "피드백"
+            "feedbackTitle": "피드백",
+            "mobileApp": "모바일 앱",
+            "openTestFlight": "TestFlight 열기",
+            "downloadAPK": "APK 다운로드"
         },
         "memory": {
             "title": "메모리",
@@ -8294,6 +8297,16 @@
         "muteTip": "QQ 2006 소리 끄기",
         "unmuteTip": "QQ 2006 소리 켜기",
         "systemNotice": "QQ 시스템 메시지",
+        "windowTitle": "QQ 2006",
+        "chatTitle": "{{name}} · 채팅 중",
+        "dockTitle": "QQ 도구 상자",
+        "dockMin": "패널 접기",
+        "winMin": "채팅 창 최소화",
+        "winMax": "채팅 창 최대화/복원",
+        "winClose": "채팅 창 닫기",
+        "badgeTyping": "입력 중…",
+        "badgeWaiting": "답장을 기다려요!",
+        "switchSkin": "스킨",
         "sfxMsg": "삐빅",
         "sfxKnock": "노크",
         "sfxCough": "알림"

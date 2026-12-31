@@ -1274,7 +1274,10 @@
             "joinDiscord": "加入 Discord",
             "help": "說明",
             "checkNow": "立即檢查",
-            "feedbackTitle": "意見回饋"
+            "feedbackTitle": "意見回饋",
+            "mobileApp": "手機 App",
+            "openTestFlight": "開啟 TestFlight",
+            "downloadAPK": "下載 APK"
         },
         "memory": {
             "title": "記憶",
@@ -8159,6 +8162,16 @@
         "muteTip": "靜音 QQ 2006 音效",
         "unmuteTip": "開啟 QQ 2006 音效",
         "systemNotice": "QQ 系統訊息",
+        "windowTitle": "QQ 2006",
+        "chatTitle": "與 {{name}} 聊天中",
+        "dockTitle": "QQ 工具箱",
+        "dockMin": "收起視窗",
+        "winMin": "最小化聊天視窗",
+        "winMax": "最大化／還原聊天視窗",
+        "winClose": "關閉聊天視窗",
+        "badgeTyping": "對方正在輸入…",
+        "badgeWaiting": "等待你回覆!",
+        "switchSkin": "換膚",
         "sfxMsg": "滴滴滴滴",
         "sfxKnock": "咚咚咚",
         "sfxCough": "咳咳"

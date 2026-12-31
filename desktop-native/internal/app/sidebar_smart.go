@@ -487,7 +487,9 @@ func (a *App) sbSmartCard(c *ui.Context, p *theme.Palette, op float32) {
 	defer func() { a.f6.inSide = card.FocusWithin() }()
 
 	card.Children(func() {
-		ui.Box(c).Height(39).Shrink(0).DragWindow()
+		if !a.qq2006SidebarTitleBar(c, p) {
+			ui.Box(c).Height(39).Shrink(0).DragWindow()
+		}
 		a.qq2006ProfileCard(c, p)
 		if !collapsed {
 			a.hdsToggle(c, p, 0)
@@ -509,7 +511,11 @@ func (a *App) sbSmartCard(c *ui.Context, p *theme.Palette, op float32) {
 		}
 
 		vis := a.sbVisible()
-		ui.Column(c).Grow(1).Padding(6.5).Children(func() {
+		smartCol := ui.Column(c).Grow(1).Padding(6.5)
+		if qq2006On() {
+			qq2006BevelWell(smartCol.Margin(4, 4, 4, 4).Padding(4, 6, 4, 6), w3Re(qqC.listBg))
+		}
+		smartCol.Children(func() {
 			if a.selectMode {
 				a.selectBar(c, p, vis)
 			}

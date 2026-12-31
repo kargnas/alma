@@ -30,13 +30,21 @@ final class SmartHeaderAlignTests: XCTestCase {
     }
 
     /// A category's header is the other sections' header with a mark: the
-    /// same leading edge, height and chevron.
+    /// same leading edge, height and, while folded, chevron.
     func testCategoryHeaderIsTheSectionsHeader() throws {
         for folded in [false, true] {
             let plain = try ink(FoldHeader(title: "Pinned", count: 7, folded: folded) {})
             let smart = try ink(FoldHeader(Text(verbatim: "Misc tasks"), symbol: "sparkles", count: 7, folded: folded) {})
             XCTAssertEqual(plain.columns.first!, smart.columns.first!, accuracy: 1.5, "leading edge, folded \(folded)")
-            XCTAssertEqual(plain.columns.last!, smart.columns.last!, accuracy: 0.34, "chevron, folded \(folded)")
+            // The chevron stands at the row's end while folded; an open
+            // section draws none, and its row ends with the name.
+            if folded {
+                XCTAssertGreaterThan(plain.columns.last!, width - 4, "chevron at the end")
+                XCTAssertEqual(plain.columns.last!, smart.columns.last!, accuracy: 0.34, "chevron")
+            } else {
+                XCTAssertLessThan(plain.columns.last!, width / 2, "no chevron while open")
+                XCTAssertLessThan(smart.columns.last!, width / 2, "no chevron while open")
+            }
             XCTAssertEqual(plain.height, smart.height, accuracy: 1, "height, folded \(folded)")
         }
     }

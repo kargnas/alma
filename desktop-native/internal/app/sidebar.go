@@ -55,7 +55,9 @@ func (a *App) sbSimpleCard(c *ui.Context, p *theme.Palette, op float32) {
 	defer func() { a.f6.inSide = card.FocusWithin() }() // F6 (ux19_focus.go)
 	card.Children(func() {
 		// The h-12 drag strip; the button cluster floats over it (sbChrome).
-		ui.Box(c).Height(39).Shrink(0).DragWindow()
+		if !a.qq2006SidebarTitleBar(c, p) {
+			ui.Box(c).Height(39).Shrink(0).DragWindow()
+		}
 		a.qq2006ProfileCard(c, p)
 		if !collapsed {
 			a.hdsToggle(c, p, 0) // Alma/Herdr (hds_toggle.go)
@@ -214,7 +216,11 @@ func (a *App) threadListView(c *ui.Context, p *theme.Palette, collapsed bool) {
 		lead = 1
 	}
 	a.sb.simpleLead = lead
-	ui.Column(c).Grow(1).Padding(6.5).Children(func() {
+	listCol := ui.Column(c).Grow(1).Padding(6.5)
+	if qq2006On() {
+		qq2006BevelWell(listCol.Margin(4, 4, 4, 4).Padding(4, 6, 4, 6), w3Re(qqC.listBg))
+	}
+	listCol.Children(func() {
 		if a.selectMode && !collapsed {
 			a.selectBar(c, p, vis)
 		}

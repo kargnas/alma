@@ -117,7 +117,7 @@ func (a *App) hdcMarkdown(p *theme.Palette) *hdcMd {
 		th.NestedListSpacing *= k
 		th.FontSize = size
 		th.LineHeight = lh
-		th.Text, th.Strong = fg, fg
+		th.Text, th.Strong, th.Marker, th.QuoteText = fg, fg, fg, fg
 		o.Theme = &th
 		// The link keeps code's color, not a link's.
 		code := th.Code
@@ -809,7 +809,7 @@ func (a *App) hdcUserBubble(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, it *
 			images = append(images, u)
 		}
 	}
-	col := ui.Column(c.Key("user")).FillWidth().AlignItems(ui.End).Gap(4.875).Padding(0, 0, 0, 39)
+	col := ui.Column(c.Key("user")).FillWidth().AlignItems(ui.End).Gap(chatTight).Padding(0, 0, 0, 39)
 	hov := col.Hovered()
 	col.Children(func() {
 		for _, src := range images {
@@ -899,7 +899,7 @@ func hdcStreaming(ps *hdcPaneSt, it *herdr.ChatItem) bool {
 
 func (a *App) hdcAssistant(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, id, text string, live bool) {
 	md := a.hdcMarkdown(p)
-	col := ui.Column(c.Key("reply")).FillWidth().MinWidth(0).Gap(6.5)
+	col := ui.Column(c.Key("reply")).FillWidth().MinWidth(0).Gap(chatBlock)
 	if id != "" { // hdc_cite.go: a selection's reply is the one under it
 		if ps.citeRects == nil {
 			ps.citeRects = map[string]ui.Rect{}
@@ -1001,7 +1001,7 @@ func hdcThinking(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, it *herdr.ChatI
 		open = v
 	}
 	ui.Column(c.Key("think")).Children(func() {
-		b := ui.ButtonBase(c.Key("btn")).Gap(3.25).AlignItems(ui.Center).AlignSelf(ui.Start)
+		b := ui.ButtonBase(c.Key("btn")).Height(chatLine).Gap(3.25).AlignItems(ui.Center).AlignSelf(ui.Start)
 		fg := p.MutedForeground
 		if b.Hovered() {
 			fg = p.Foreground
@@ -1016,8 +1016,9 @@ func hdcThinking(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, it *herdr.ChatI
 			ps.open[id] = !open
 		}
 		hdcReveal(c, "reveal", open, func() {
-			ui.Column(c).Padding(4.875, 0, 0, 0).Children(func() {
-				ui.Column(c).BorderWidth(0, 0, 0, 2).BorderColor(p.Border).Padding(0, 0, 0, 8.125).Children(func() {
+			// The rail of a run of steps (hdcStepsGroup).
+			ui.Column(c).Padding(chatStep, 0, chatStepEnd, 5).Children(func() {
+				ui.Column(c).BorderWidth(0, 0, 0, 1).BorderColor(p.Border).Padding(0, 0, 0, 10).Children(func() {
 					hdcThoughtBody(c, p, it, md)
 				})
 			})
@@ -1108,10 +1109,10 @@ func (a *App) hdcNotice(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, it *herd
 	}
 	if len([]rune(body)) <= 80 && !strings.Contains(body, "\n") {
 		fg := p.MutedForeground.Alpha(.8)
-		ui.Row(c.Key("divider")).FillWidth().AlignItems(ui.Center).Gap(9.75).Padding(1.625, 0).Children(func() {
-			ui.Box(c).Height(1).Grow(1).Gradient(p.Border.Alpha(0), p.Border, 90)
+		ui.Row(c.Key("divider")).FillWidth().AlignItems(ui.Center).Gap(9.75).Children(func() {
+			ui.Box(c).Height(1).Grow(1).Background(p.Border)
 			ui.Text(c, body).FontSize(11.5).TextColor(fg).SingleLine().Ellipsis("…").MaxWidthPercent(70).Shrink(1).Selectable()
-			ui.Box(c).Height(1).Grow(1).Gradient(p.Border, p.Border.Alpha(0), 90)
+			ui.Box(c).Height(1).Grow(1).Background(p.Border)
 		})
 		return
 	}
@@ -1149,19 +1150,19 @@ func (a *App) hdcCompacted(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, itemI
 	id := "notice:" + itemID
 	open := ps.open[id]
 	ui.Column(c.Key("compacted")).FillWidth().Children(func() {
-		b := ui.ButtonBase(c.Key("btn")).FillWidth().MinWidth(0).AlignItems(ui.Center).Gap(9.75).Padding(1.625, 0).Label(body)
+		b := ui.ButtonBase(c.Key("btn")).FillWidth().MinWidth(0).AlignItems(ui.Center).Gap(9.75).Label(body)
 		fg := p.MutedForeground.Alpha(.8)
 		if b.Hovered() {
 			fg = p.Foreground
 		}
 		fg = fadeColor(b, "fg", fg, hoverDuration)
 		b.Children(func() {
-			ui.Box(c).Height(1).Grow(1).Gradient(p.Border.Alpha(0), p.Border, 90)
+			ui.Box(c).Height(1).Grow(1).Background(p.Border)
 			ui.Row(c).Gap(4.875).AlignItems(ui.Center).MaxWidthPercent(70).Shrink(1).Children(func() {
 				ui.Text(c, body).FontSize(11.5).TextColor(fg).SingleLine().Ellipsis("…").MinWidth(0).Shrink(1)
 				hdcChevron(c, "chev", open, 9.75, fg)
 			})
-			ui.Box(c).Height(1).Grow(1).Gradient(p.Border, p.Border.Alpha(0), 90)
+			ui.Box(c).Height(1).Grow(1).Background(p.Border)
 		})
 		if b.Clicked() {
 			hdcToggle(ps, id)
@@ -1560,14 +1561,13 @@ func hdcToolStatus(c *ui.Context, p *theme.Palette, t *herdr.ToolCall) {
 func hdcStr(v any) (string, bool) { s, ok := v.(string); return s, ok }
 
 func (a *App) hdcCode(c *ui.Context, p *theme.Palette, code, lang string) {
-	// ai-elements CodeBlock: no header, rounded-md border bg-background,
-	// p-4 text-sm leading-[1.5], scrolling sideways; shiki's one-light /
+	// The box Alma's own steps use, scrolling sideways; shiki's one-light /
 	// one-dark-pro colours (hdc_code.go).
-	box := ui.Column(c).FillWidth().MinWidth(0).Radius(radiusMd).Border(1, p.Border).Background(p.Background).TextColor(p.Foreground).Clip()
+	box := msgToolBox(c, p).FillWidth().MinWidth(0).TextColor(p.Foreground)
 	blocks := hdcCodeBlocks(box, code, lang, p.Dark)
 	box.Children(func() {
 		ui.ScrollHorizontal(c.Key("x")).FillWidth().Children(func() {
-			ui.Column(c.Key("lines")).Padding(13).Children(func() {
+			ui.Column(c.Key("lines")).Padding(chatBoxY, chatBoxX).Children(func() {
 				codeFont := a.uiCodeFont()
 				for i, b := range blocks {
 					ui.RichText(c.Key(i), b.spans...).Font(codeFont).FontSize(hdcCodeSize).LineHeight(1.5).NoWrap().
@@ -1642,7 +1642,7 @@ func hdcTodoList(c *ui.Context, p *theme.Palette, todos []herdr.TodoItem) {
 func (a *App) hdcToolDetail(c *ui.Context, p *theme.Palette, t *herdr.ToolCall) {
 	in := t.Input
 	filePath, _ := hdcStr(in["file_path"])
-	ui.Column(c.Key("detail")).FillWidth().MinWidth(0).Gap(8.125).Children(func() {
+	ui.Column(c.Key("detail")).FillWidth().MinWidth(0).Gap(chatStep).Children(func() {
 		switch t.Name {
 		case "Bash":
 			if s, ok := hdcStr(in["command"]); ok && s != "" {
@@ -1728,7 +1728,7 @@ func (a *App) hdcToolCard(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, t *her
 	// call's gist in mono, the status at the end; a soft wash on hover, and
 	// the detail opens indented under the name, with no box around it.
 	ui.Column(c.Key("tool:" + t.ID)).FillWidth().Children(func() {
-		b := ui.ButtonBase(c.Key("btn")).FillWidth().MinWidth(0).Height(26).Gap(6.5).AlignItems(ui.Center).Padding(0, hdcToolPadX).Radius(radiusMd).Transition(colorFade(hoverDuration))
+		b := ui.ButtonBase(c.Key("btn")).FillWidth().MinWidth(0).Height(chatLine).Gap(6.5).AlignItems(ui.Center).Padding(0, hdcToolPadX).Radius(radiusMd).Transition(colorFade(hoverDuration))
 		if b.Hovered() {
 			b.Background(rowHover(p))
 		}
@@ -1750,7 +1750,7 @@ func (a *App) hdcToolCard(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, t *her
 			}
 		}
 		if open {
-			ui.Column(c.Key("detail")).FillWidth().Padding(3, hdcToolPadX, 6, hdcToolIndent).Children(func() {
+			ui.Column(c.Key("detail")).FillWidth().Padding(chatTight, hdcToolPadX, chatTight, hdcToolIndent).Children(func() {
 				a.hdcToolDetail(c, p, t)
 			})
 		}
@@ -1758,7 +1758,7 @@ func (a *App) hdcToolCard(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, t *her
 			strip := ui.ScrollHorizontal(c.Key("imgs")).FillWidth()
 			vp := strip.Bounds()
 			strip.Children(func() {
-				ui.Row(c).Gap(6.5).Padding(3, hdcToolPadX, 6, hdcToolIndent).Children(func() {
+				ui.Row(c).Gap(6.5).Padding(chatTight, hdcToolPadX, chatTight, hdcToolIndent).Children(func() {
 					for _, im := range t.ResultImages {
 						a.hdcImage(c, p, ps, im.URL, 200, vp)
 					}
@@ -2079,7 +2079,7 @@ func (a *App) hdcStepsGroup(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, item
 		}
 	}
 	if len(tools) == 0 {
-		ui.Column(c.Key("steps")).FillWidth().Gap(11.375).Children(func() {
+		ui.Column(c.Key("steps")).FillWidth().Gap(chatStep).Children(func() {
 			for i := range items {
 				ui.Column(c.Key(items[i].ID)).FillWidth().Children(func() { a.hdcItemView(c, p, ps, &items[i], nil) })
 			}
@@ -2112,7 +2112,7 @@ func (a *App) hdcStepsGroup(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, item
 	open := shows == hdcStepsAll
 	ui.Column(c.Key("steps")).FillWidth().Children(func() {
 		foldedImgs := !open && !live && len(images) > 0
-		ui.Row(c.Key("hdr")).FillWidth().AlignItems(ui.Center).Gap(8).Children(func() {
+		ui.Row(c.Key("hdr")).FillWidth().MinHeight(chatLine).AlignItems(ui.Center).Gap(8).Children(func() {
 			b := ui.ButtonBase(c.Key("btn")).MinWidth(0).Shrink(1).Gap(3.25).AlignItems(ui.Center)
 			fg := p.MutedForeground
 			if b.Hovered() {
@@ -2175,8 +2175,8 @@ func (a *App) hdcStepsGroup(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, item
 				tail = tail[len(tail)-hdcStepsLiveTail:]
 			}
 			foldThinking := a.hdcFoldThinking()
-			ui.Column(c).FillWidth().Padding(6, 0, 3, 5).Children(func() {
-				ui.Column(c).FillWidth().Gap(6).Padding(0, 0, 0, 5).BorderWidth(0, 0, 0, 1).BorderColor(p.Border).Children(func() {
+			ui.Column(c).FillWidth().Padding(chatStep, 0, chatStepEnd, 5).Children(func() {
+				ui.Column(c).FillWidth().Gap(chatStep).Padding(0, 0, 0, 5).BorderWidth(0, 0, 0, 1).BorderColor(p.Border).Children(func() {
 					for i := range tail {
 						it := &tail[i]
 						if it.Kind == herdr.KindThinking {
@@ -2205,8 +2205,8 @@ func (a *App) hdcStepsGroup(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, item
 			// Whole points: a run unfolding above a chat held at its end
 			// grows it by a whole number, which the scroll's whole-pixel
 			// end takes up exactly (at 6.5 the last line slid 0.4pt).
-			ui.Column(c).FillWidth().Padding(6, 0, 3, 5).Children(func() {
-				ui.Column(c).FillWidth().Gap(6).Padding(0, 0, 0, 5).BorderWidth(0, 0, 0, 1).BorderColor(p.Border).Children(func() {
+			ui.Column(c).FillWidth().Padding(chatStep, 0, chatStepEnd, 5).Children(func() {
+				ui.Column(c).FillWidth().Gap(chatStep).Padding(0, 0, 0, 5).BorderWidth(0, 0, 0, 1).BorderColor(p.Border).Children(func() {
 					for i := range items {
 						if items[i].Kind == herdr.KindThinking {
 							a.hdcStepThinking(c, p, ps, &items[i])

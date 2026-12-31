@@ -150,7 +150,7 @@ func (a *App) hdcFileCards(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, text 
 	if len(files) == 0 {
 		return
 	}
-	ui.Column(c.Key("hdc-files")).Gap(6.5).FillWidth().MaxWidth(440).Margin(3.25, 0, 0, 0).Children(func() {
+	ui.Column(c.Key("hdc-files")).Gap(chatStep).FillWidth().MaxWidth(440).Children(func() {
 		for _, abs := range files {
 			if ps.sentFiles[abs] {
 				continue // its card is with the call that sent it
@@ -649,7 +649,7 @@ func hdcSentCaption(c *ui.Context, p *theme.Palette, caption string) {
 	if caption == "" {
 		return
 	}
-	ui.Text(c, caption).FontSize(11.5).LineHeight(1.4).TextColor(p.MutedForeground).MaxWidth(440).Margin(4.875, 3.25, 0, 3.25)
+	ui.Text(c, caption).FontSize(11.5).LineHeight(1.4).TextColor(p.MutedForeground).MaxWidth(440).Margin(chatTight, 0, 0, 0)
 }
 
 // hdcSentCards shows, under a group of steps, the files its calls sent:
@@ -672,7 +672,7 @@ func (a *App) hdcSentCards(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, g []h
 	if ps.sentFiles == nil {
 		ps.sentFiles = map[string]bool{}
 	}
-	ui.Column(c.Key("hdc-sent")).Gap(6.5).FillWidth().Children(func() {
+	ui.Column(c.Key("hdc-sent")).Gap(chatStep).FillWidth().Children(func() {
 		for i, s := range files {
 			abs := s.path
 			ps.sentFiles[abs] = true
@@ -696,7 +696,7 @@ func (a *App) hdcSentCards(c *ui.Context, p *theme.Palette, ps *hdcPaneSt, g []h
 			}
 			// A caption keeps to its picture, not to what comes next.
 			if s.caption != "" && i < len(files)-1 {
-				cell.Margin(0, 0, 4.875, 0)
+				cell.Margin(0, 0, chatTight, 0)
 			}
 		}
 	})

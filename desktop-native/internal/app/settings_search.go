@@ -260,6 +260,7 @@ var settingsExtra = []struct {
 	{"about", "settings-about-update-schedule", "settings.about.schedule.title", "Check for updates", "update updates schedule daily time interval manual 更新 检查 每天 アップデート 毎日", ""},
 	{"about", "settings-about-auto-restart", "settings.about.autoRestart", "Restart automatically after updating", "update restart relaunch automatic 更新 重启 自动 再起動", ""},
 	{"about", "settings-about-auto-download", "settings.about.autoDownload", "Download updates automatically", "update download automatic 更新 下载 ダウンロード", ""},
+	{"about", mobileAppAnchor, "settings.about.mobileApp", "Mobile app", "mobile phone tablet iphone ipad ios android apk testflight qr code download install app 手机 平板 安卓 苹果 下载 安装 二维码 扫码 手機 下載 安裝 スマホ スマートフォン アプリ ダウンロード 휴대폰 앱 다운로드 телефон приложение скачать telefon indir điện thoại tải", ""},
 	{"general", "settings-general-analytics", "settings.general.analytics.enable", "Enable anonymous analytics", "analytics telemetry privacy", ""},
 	{"chat", "settings-chat-selection-actions", "settings.chat.selectionActions.title", "Ask about selected text", "selection actions selected text", ""},
 	{"chat", "settings-chat-auto-settle", "settings.chat.autoSettle.title", "Mark inactive threads Done", "auto settle inactive done inbox", ""},

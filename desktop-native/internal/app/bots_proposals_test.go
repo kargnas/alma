@@ -190,6 +190,10 @@ func TestSidebarProposalOpensWhereItIsAnswered(t *testing.T) {
 	x.open(bpDM)
 	x.changed()
 	x.until("the sidebar's rows", func() bool { return len(x.tt.FindAll("Awaiting approval")) == 3 })
+	for range 40 {
+		x.tt.Advance(16 * time.Millisecond)
+		x.tt.Frame()
+	}
 	click := func(name string) {
 		t.Helper()
 		if err := x.tt.Click(name); err != nil {

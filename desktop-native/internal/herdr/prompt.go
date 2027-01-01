@@ -33,6 +33,15 @@ type PromptOption struct {
 	// Keys: what answers it in place of its number, groups of keys with a
 	// pause between them (agy's approval panel; AgyApprovalOptions).
 	Keys [][]string `json:"keys,omitempty"`
+	// Write: the choice takes the user's words, in a field Keys open (Dim).
+	Write *PromptWrite `json:"write,omitempty"`
+}
+
+// PromptWrite is how words go into a choice's field: as many erased as it
+// holds, then the words, then the keys that send them.
+type PromptWrite struct {
+	Erase int        `json:"erase"`
+	Done  [][]string `json:"done"`
 }
 
 // PromptContext is what the question is about.
@@ -68,6 +77,8 @@ type PendingPrompt struct {
 	// Header: the short tag over the question (an AskUserQuestion's header).
 	Header *string
 	Submit *PromptSubmit
+	// SubmitKeys submit it, where no cursor goes to its row (Dim).
+	SubmitKeys [][]string
 	// Cursor: the row the cursor is on, -1 when unknown.
 	Cursor int
 	// Bare: the choices carry no numbers on screen (theirs are made up), so
@@ -142,12 +153,18 @@ func WriteInOpenOn(screen string) bool {
 
 // NoWordsYet: a free text row that shows its own name, not what was typed.
 func (o PromptOption) NoWordsYet() bool {
+	if o.Write != nil {
+		return o.Write.Erase == 0
+	}
 	return strings.HasPrefix(o.Label, "Type something") || o.IsWriteIn()
 }
 
 // IsFreeText is isFreeText.
 func (p *PendingPrompt) IsFreeText(i int) bool {
 	o := p.Options[i]
+	if o.Write != nil || len(o.Keys) > 0 {
+		return o.Write != nil
+	}
 	if o.NoWordsYet() {
 		return true
 	}
@@ -364,6 +381,9 @@ func ParsePrompt(screen string) *PendingPrompt {
 		return p
 	}
 	if p := ompApproval(whole); p != nil {
+		return p
+	}
+	if p := dimPrompt(whole); p != nil {
 		return p
 	}
 	if p := ompSwitchSheet(whole); p != nil {

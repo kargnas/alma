@@ -27,6 +27,10 @@ import (
 
 // settingsWindow is the Settings window's state.
 type settingsWindow struct {
+	// unsetNum is what a number's field shows while its setting is 0, "none
+	// set": the value in force.
+	unsetNum map[string]float64
+
 	m2SelRadius float32 // m2: sSelect trigger radius when not swCardRadius
 	win         *mygo.Window
 	opening     bool

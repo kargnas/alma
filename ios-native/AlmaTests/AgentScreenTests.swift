@@ -1148,6 +1148,26 @@ final class HerdrPaneChatTests: XCTestCase {
         XCTAssertEqual(AgentLaunch.applyPermissionMode("ask", to: ["-y", "--model", "m1"], agent: .codebuddy), ["--model", "m1"])
     }
 
+    /// Dim is in the new-tab menu with its mark, opens as a chat and can be
+    /// started again in another permission mode (X: @T_t__biu).
+    func testDimIsKnownByName() {
+        XCTAssertEqual(AgentKind(rawValue: "dim"), .dim)
+        XCTAssertEqual(AgentKind.dim.title, "Dim")
+        XCTAssertTrue(AgentKind.dim.hasChat)
+        XCTAssertNotNil(UIImage(named: AgentKind.dim.image))
+        XCTAssertNotNil(UIImage(named: AgentKind.dim.menuImage))
+        let p = pane(#","agent":"dim","agent_session":{"agent":"dim","kind":"id","value":"s1"}"#)
+        XCTAssertEqual(p?.hasChat, true)
+        XCTAssertEqual(p?.opensInChat, true)
+        XCTAssertEqual(p?.canRestart, true)
+        XCTAssertEqual(p?.agentName, "Dim")
+        XCTAssertEqual(p?.supportsPermissionMode, true)
+        XCTAssertEqual(pane(#","agent":"dim""#)?.opensInChat, true)
+        XCTAssertEqual(AgentLaunch.applyPermissionMode("bypass", to: ["--model", "m1"], agent: .dim), ["--permission", "full-access", "--model", "m1"])
+        XCTAssertEqual(AgentLaunch.applyPermissionMode("ask", to: ["--permission", "full-access"], agent: .dim), ["--permission", "workspace-write"])
+        XCTAssertEqual(AgentLaunch.applyPermissionMode("ask", to: ["--permission=read-only"], agent: .dim), ["--permission=read-only"])
+    }
+
     /// CodeBuddy's screen at work: its own spinner, its tip and a waiting
     /// message above a > between two rules.
     func testCodeBuddyStatusLine() {

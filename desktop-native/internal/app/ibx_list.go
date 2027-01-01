@@ -45,7 +45,7 @@ func (a *App) ibxFolds() sbFoldList[ibxLine] {
 // ibxLines lays the list out, headers and all; empty parts have none.
 func (a *App) ibxLines() (out []ibxLine) {
 	s := &a.ibx
-	for sec, items := range ibxLists(s.data, s.gone, nowMs()) {
+	for sec, items := range ibxLists(a.ibxAll(), s.gone, nowMs()) {
 		if len(items) == 0 {
 			continue
 		}
@@ -263,7 +263,7 @@ func (a *App) ibxHead(c *ui.Context, p *theme.Palette, l ibxLine, first bool) {
 func (a *App) ibxReadAll(sec int) {
 	var items, work []api.InboxItem
 	open := false
-	for _, it := range ibxLists(a.ibx.data, a.ibx.gone, nowMs())[sec] {
+	for _, it := range ibxLists(a.ibxAll(), a.ibx.gone, nowMs())[sec] {
 		if ibxStays(it) {
 			work = append(work, *it)
 			continue
@@ -323,10 +323,14 @@ func (a *App) ibxRow(c *ui.Context, p *theme.Palette, it *api.InboxItem, last bo
 		row.Background(p.Foreground.Alpha(.03))
 	}
 	ink, weight := p.Foreground, 500
-	if it.Seen || it.Group == ibxPast { // looked at already
+	away := a.ibxAway(it.Host)
+	if it.Seen || it.Group == ibxPast || away { // looked at already, or only to be looked at
 		ink, weight = p.Foreground.Alpha(.6), 400
 	}
 	fg := w3SideRow(c, row, active, ink)
+	if active && w3On() {
+		p = w3SelPalette(p, fg)
+	}
 	row.Transition(colorFade(rowDuration))
 	fg = fadeColor(row, ibxRowFgKey{}, fg, rowDuration)
 	when := ibxWhen(it)
@@ -342,7 +346,11 @@ func (a *App) ibxRow(c *ui.Context, p *theme.Palette, it *api.InboxItem, last bo
 					TextColor(p.MutedForeground.Alpha(.75)).Shrink(0).NoWrap()
 			})
 			ui.Row(c.Key("under")).FillWidth().AlignItems(ui.Center).Gap(10).Children(func() {
-				ui.Text(c.Key("about"), a.ibxAbout(it)).FontSize(ibxAboutFs).LineHeight(lhSm).TextColor(p.MutedForeground).
+				about := a.ibxAbout(it)
+				if away {
+					about = i18n.T("herdr.route.offline", "Offline") + " · " + about
+				}
+				ui.Text(c.Key("about"), about).FontSize(ibxAboutFs).LineHeight(lhSm).TextColor(p.MutedForeground).
 					TextAlign(ui.Start).MaxLines(1).Ellipsis("…").Grow(1).Shrink(1).MinWidth(0)
 				if ibxMarked(it) {
 					a.ibxMark(c, p, it, "ibx-row", ibxMarkW)
@@ -446,7 +454,7 @@ func ibxPRNeed(pr *api.InboxPR) string {
 // ibxMark is who the row is from: Alma, the agent, or the bot's face.
 func (a *App) ibxMark(c *ui.Context, p *theme.Palette, it *api.InboxItem, slot string, box float32) {
 	if it.Source == "bot" {
-		if bot := a.botDMFor(it.Open.ThreadID); bot != nil {
+		if bot := a.ibxBot(it); bot != nil {
 			botTitleFace(c, p, bot, box+1, slot+":"+it.Key)
 			return
 		}
@@ -516,6 +524,9 @@ func (a *App) ibxCtxMenu(c *ui.Context, p *theme.Palette) {
 				s.ctx = nil
 				openExternalWeb(pr.URL)
 			}
+			if a.ibxAway(row.Host) {
+				return
+			}
 			if row.Group == ibxReview && row.Later == 0 {
 				if item("done", sbICircleCheck, ibxDoneWord(&row)) {
 					s.ctx = nil
@@ -540,7 +551,7 @@ func (a *App) ibxCtxMenu(c *ui.Context, p *theme.Palette) {
 			if row.Later > 0 {
 				if item("back", luUndo2, i18n.T("herdr.later.backToList", "Back to the list")) {
 					s.ctx = nil
-					a.ibxWake([]string{row.Key})
+					a.ibxWake(a.ibxWith([]api.InboxItem{row}))
 				}
 			} else if item("later", sbIClock, i18n.T("inbox.later", "Later")) {
 				s.ctx.later = true

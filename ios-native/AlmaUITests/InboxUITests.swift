@@ -330,6 +330,30 @@ final class InboxUITests: XCTestCase {
         XCTAssertTrue(keys().contains("herdr:w9:p3"))
     }
 
+    /// The daily reminder is picked in Settings, for a computer that has one.
+    func testTheDailyReminderIsPicked() throws {
+        launch()
+        toTheInbox()
+        let gear = app.buttons["Settings"].firstMatch
+        wait(gear, "no way to the settings")
+        gear.tap()
+        let at = any("settings.inboxReminder")
+        for _ in 0 ..< 8 where !(at.exists && at.isHittable) { app.swipeUp(velocity: .slow) }
+        wait(at, "no reminder to set")
+        shot("reminder-off")
+        at.tap()
+        let nine = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "9:00.AM")).firstMatch
+        wait(nine, "no times")
+        shot("reminder-times")
+        nine.tap()
+        wait(nine, "the times stayed", gone: true)
+        let saved = expectation(for: NSPredicate { [self] _, _ in
+            (fixture("api/settings")["general"] as? [String: Any])?["inboxReminder"] as? String == "09:00"
+        }, evaluatedWith: nil)
+        wait(for: [saved], timeout: 12)
+        shot("reminder-on")
+    }
+
     /// The rows go under the title and the clock, and must not be read through
     /// them.
     func testRowsFadeUnderTheTop() throws {

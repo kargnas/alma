@@ -20,9 +20,14 @@ final class InboxModelTests: XCTestCase {
         private var _none = false
         private var _deaf = false
 
-        init(_ rows: [JSONValue], past: [JSONValue]? = nil) {
+        /// Which computer's agents it lists; nil on an Alma that doesn't say.
+        private let core: String?
+        private var _lines: [Line] = []
+
+        init(_ rows: [JSONValue], past: [JSONValue]? = nil, core: String? = nil) {
             _rows = rows
             _past = past
+            self.core = core
         }
 
         var sent: [(path: String, body: JSONValue)] { lock.withLock { _sent } }
@@ -32,10 +37,17 @@ final class InboxModelTests: XCTestCase {
         func hasNone() { lock.withLock { _none = true } }
         /// No socket comes up.
         func hangsUp() { lock.withLock { _deaf = true } }
+        /// It is there no more.
+        func cut() async {
+            hangsUp()
+            for l in lock.withLock({ _lines }) { await l.close() }
+        }
+        func comesBack() { lock.withLock { _deaf = false } }
         func set(_ rows: [JSONValue]) { lock.withLock { _rows = rows; _rev += 1 } }
 
         private var list: JSONValue {
-            let j: JSONValue = ["rev": .number(_rev), "items": .array(_rows)]
+            var j: JSONValue = ["rev": .number(_rev), "items": .array(_rows)]
+            if let core { j = j.with("core", .string(core)) }
             return _past.map { j.with("read", .array($0)) } ?? j
         }
 
@@ -89,7 +101,9 @@ final class InboxModelTests: XCTestCase {
         func stream(_ method: String, _ path: String, headers: [String: String], body: Data?) async throws -> (RelayResponseHead, AsyncThrowingStream<Data, Error>) { throw CancellationError() }
         func socket(path: String) async throws -> any BackendSocket {
             if lock.withLock({ _deaf }) { throw CancellationError() }
-            return Line(says: ["type": "inbox_changed", "data": ["rev": .number(lock.withLock { _rev })]])
+            let l = Line(says: ["type": "inbox_changed", "data": ["rev": .number(lock.withLock { _rev })]])
+            lock.withLock { _lines.append(l) }
+            return l
         }
         func shutdown() async {}
     }
@@ -214,6 +228,95 @@ final class InboxModelTests: XCTestCase {
         m.done(m.parts.review[0])
         XCTAssertTrue(mac.sent.isEmpty)
         XCTAssertEqual(keys(m.parts.review), ["alma:r"])
+    }
+
+    // MARK: Several computers that show the same agents
+
+    /// An agent's chat: `mesh` is the same on every computer that shows it.
+    private static func agent(_ key: String, _ group: String = "review", at: Double, _ mesh: String) -> JSONValue {
+        item(key, group, at: at, asks: group == "decide" ? [ask("a-" + mesh, ref: key)] : [])
+            .with("open", ["pane": .string(key), "mesh": .string(mesh)])
+    }
+
+    /// The desktop's table (TestIbxMergeListsAChatOnce).
+    func testAChatIsListedOnce() {
+        func list(_ core: String, _ rows: [JSONValue] = [], read: [JSONValue] = []) -> InboxList {
+            InboxList(["rev": 1, "core": .string(core), "items": .array(rows), "read": .array(read)])!
+        }
+        let own = Self.agent("own", at: 1, "B|t1"), copy = Self.agent("copy", at: 2, "B|t1")
+        let x = Self.item("x", at: 1), y = Self.item("y", at: 2)
+        typealias S = InboxMerge.Source
+        let cases: [(String, [S], rows: [String], past: [String])] = [
+            ("the owner answers", [S(computer: "a", list: list("A", [copy]), away: false), S(computer: "b", list: list("B", [own]), away: false)], ["own"], []),
+            ("the owner answers and has nothing to say", [S(computer: "a", list: list("A", [copy]), away: false), S(computer: "b", list: list("B"), away: false)], [], []),
+            ("the owner is away", [S(computer: "a", list: list("A", [copy]), away: false), S(computer: "b", list: list("B", [own]), away: true)], ["copy"], []),
+            ("the owner is not connected", [S(computer: "a", list: list("A", [copy]), away: false)], ["copy"], []),
+            ("only the owner, away", [S(computer: "a", list: list("A"), away: false), S(computer: "b", list: list("B", [own]), away: true)], ["own"], []),
+            ("two that show it", [S(computer: "c", list: list("C", [copy]), away: false), S(computer: "d", list: list("D", [Self.agent("copy2", at: 3, "B|t1")]), away: false)], ["copy"], []),
+            ("all away: the owner's", [S(computer: "a", list: list("A", [copy]), away: true), S(computer: "b", list: list("B", [own]), away: true)], ["own"], []),
+            ("servers from before", [S(computer: "a", list: list("", [x]), away: false), S(computer: "b", list: list("", [y]), away: false)], ["x", "y"], []),
+            ("read there, still new here", [S(computer: "a", list: list("A", [copy]), away: false), S(computer: "b", list: list("B", read: [Self.read(own, at: 5)]), away: false)], [], ["own"]),
+        ]
+        for c in cases {
+            let m = InboxMerge(c.1)
+            XCTAssertEqual(keys(m.rows), c.rows, c.0)
+            XCTAssertEqual(keys(m.past), c.past, c.0)
+        }
+        let m = InboxMerge(cases[0].1)
+        XCTAssertEqual(m.copies["B|t1"]?.map(\.id), ["a|copy"])
+        XCTAssertEqual(m.stands, ["a|copy": "b|own"])
+    }
+
+    func testDoneWithAChatIsDoneOnEveryComputer() async {
+        let a = Mac([Self.agent("herdr:hc:b/t1", at: ms - 5, "B|t1")], core: "A"), b = Mac([Self.agent("herdr:w1:p1", at: ms, "B|t1")], core: "B")
+        let m = await model([("a", a), ("b", b)])
+        XCTAssertEqual(m.parts.all.map(\.id), ["b|herdr:w1:p1"])
+        a.refuse(500)
+        m.done(m.parts.review[0])
+        XCTAssertTrue(m.parts.all.isEmpty)
+        await wait { a.sent.count == 1 && b.sent.count == 1 }
+        XCTAssertEqual(a.sent[0].body["keys"]?.array?.compactMap(\.string), ["herdr:hc:b/t1"])
+        XCTAssertEqual(a.sent[0].body["at"]?.double, ms - 5, "up to what that computer has")
+        XCTAssertEqual(b.sent[0].body["keys"]?.array?.compactMap(\.string), ["herdr:w1:p1"])
+        XCTAssertEqual(b.sent[0].body["at"]?.double, ms)
+        await m.refresh()
+        XCTAssertTrue(m.parts.all.isEmpty, "the copy doesn't come up in its place")
+        XCTAssertNil(m.failure, "that a copy wasn't told is not the user's")
+    }
+
+    func testTheCardStaysWhenItsComputerGoes() async {
+        let a = Mac([Self.agent("herdr:hc:b/t1", "decide", at: 1, "B|t1")], core: "A"), b = Mac([Self.agent("herdr:w1:p1", "decide", at: 1, "B|t1")], core: "B")
+        let m = await model([("a", a), ("b", b)])
+        var left: [String] = []
+        m.left = { left += $0.map(\.id) }
+        m.open(m.parts.decide[0])
+        await wait { m.detail?.value != nil }
+        var d = LeadAskDraft(LeadAsk(["id": "x", "questions": [["question": "Which?"]]])!)
+        d.texts = ["half an answer"]
+        m.keep(d, of: m.ask!, on: m.current!)
+        await b.cut()
+        await wait { m.offline == ["b"] }
+        XCTAssertEqual(m.current?.id, "a|herdr:hc:b/t1", "the one that can be answered")
+        XCTAssertFalse(m.elsewhere)
+        XCTAssertNotNil(m.detail?.value, "the words stay on show")
+        XCTAssertEqual(m.draft(m.ask!, on: m.current!)?.texts, ["half an answer"])
+        b.comesBack()
+        await wait { m.offline.isEmpty }
+        XCTAssertEqual(m.current?.id, "b|herdr:w1:p1")
+        XCTAssertEqual(m.draft(m.ask!, on: m.current!)?.texts, ["half an answer"])
+        XCTAssertEqual(left, [], "its notifications stay")
+        b.set([])
+        await m.refresh()
+        XCTAssertTrue(m.elsewhere)
+        XCTAssertEqual(left.sorted(), ["a|herdr:hc:b/t1", "b|herdr:w1:p1"], "of both computers")
+    }
+
+    func testANotificationFromACopyOpensTheChat() async {
+        let a = Mac([Self.agent("herdr:hc:b/t1", "decide", at: 1, "B|t1")], core: "A"), b = Mac([Self.agent("herdr:w1:p1", "decide", at: 1, "B|t1")], core: "B")
+        let m = await model([("a", a), ("b", b)])
+        XCTAssertTrue(m.open(computer: "a", ref: "herdr:hc:b/t1"))
+        XCTAssertEqual(m.current?.id, "b|herdr:w1:p1")
+        XCTAssertEqual(m.ask?.askID, "a-B|t1")
     }
 
     // MARK: The number on the icon

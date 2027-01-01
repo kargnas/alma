@@ -101,12 +101,18 @@ func errorBody(msg string) *jsonx.Object {
 
 func inboxErr(status int, msg string) error { return &lead.Error{Status: status, Msg: msg} }
 
+// core is what this computer's terminals are known by on others; empty
+// without herdr.
+func (b *inboxHub) core() string {
+	if b.s.herdrSvc == nil {
+		return ""
+	}
+	return b.s.herdrSvc.CoreID()
+}
+
 // payload is GET /api/inbox.
 func (b *inboxHub) payload(ctx context.Context) *jsonx.Object {
-	fresh, core := b.store.Meta(ctx, inboxAdopted) == "", ""
-	if b.s.herdrSvc != nil {
-		core = b.s.herdrSvc.CoreID()
-	}
+	fresh, core := b.store.Meta(ctx, inboxAdopted) == "", b.core()
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	o := b.countsLocked()
@@ -123,6 +129,9 @@ func (b *inboxHub) payload(ctx context.Context) *jsonx.Object {
 	if core != "" {
 		o.Set("core", core)
 	}
+	// It can say once a day what waits (inbox_daily.go): a phone that is
+	// newer than its computer has nothing to set there.
+	o.Set("daily", true)
 	if fresh {
 		// Asks one client that keeps its own list of unread chats for it.
 		o.Set("adopt", true)
@@ -509,7 +518,10 @@ func (b *inboxHub) adopt(ctx context.Context, o *jsonx.Object) error {
 		}
 		var id, ts string
 		err = db.QueryRowContext(ctx, `SELECT "id", "timestamp" FROM "chat_messages" WHERE "thread_id" = ? AND "parent_tool_call_id" IS NULL
-			AND json_valid("message") AND json_extract("message", '$.role') = 'assistant' ORDER BY "timestamp" DESC LIMIT 1`, p.ThreadID).Scan(&id, &ts)
+			AND json_valid("message") AND json_extract("message", '$.role') = 'assistant'
+			AND NOT COALESCE(json_extract(CASE WHEN json_valid("metadata") THEN "metadata" END, '$.isCompactionIndicator'), 0)
+			AND NOT COALESCE(json_extract(CASE WHEN json_valid("metadata") THEN "metadata" END, '$.isCompactionSummary'), 0)
+			ORDER BY "timestamp" DESC LIMIT 1`, p.ThreadID).Scan(&id, &ts)
 		if errors.Is(err, sql.ErrNoRows) {
 			continue
 		}

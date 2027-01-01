@@ -37,6 +37,7 @@ type ibxRig struct {
 	calls  []string // "answer herdr:w1:p2 [{[2] }]"
 	refuse int      // the status the next write fails with
 	none   bool     // a server from before the inbox
+	core   string   // its herdr's name for the computer
 }
 
 func ibxAgo(d time.Duration) float64 { return float64(time.Now().Add(-d).UnixMilli()) }
@@ -246,7 +247,7 @@ func (g *ibxRig) serve(w http.ResponseWriter, r *http.Request) {
 }
 
 func (g *ibxRig) write(w http.ResponseWriter, err string) {
-	_ = json.NewEncoder(w).Encode(api.Inbox{Rev: g.rev, Items: g.items, Read: g.past, Error: err})
+	_ = json.NewEncoder(w).Encode(api.Inbox{Rev: g.rev, Items: g.items, Read: g.past, Core: g.core, Error: err})
 }
 
 // drop takes a row out as another device would.
@@ -316,7 +317,7 @@ func (g *ibxRig) read() {
 	g.tt.Frame()
 	g.until("the open row's words", func() bool {
 		k, ref := g.a.ibxAsk(), ""
-		if k != nil && k.Ref != g.a.ibx.sel {
+		if it := g.a.ibxItem(g.a.ibx.sel); k != nil && it != nil && k.Ref != it.Raw() {
 			ref = k.Ref
 		}
 		d := g.a.ibx.det[ibxDetKey(g.a.ibx.sel, ref)]
@@ -624,14 +625,14 @@ func TestInboxReadAll(t *testing.T) {
 // the row, in whichever part it is. What is not in the inbox opens itself.
 func TestInboxOpensUnread(t *testing.T) {
 	g := newIbxRig(t)
-	if g.a.ibxOpenUnread("alma:ages") {
+	if g.a.ibxOpenUnread("", "alma:ages") {
 		t.Fatal("opens the inbox without being set to")
 	}
 	g.a.settingsTree = map[string]any{"general": map[string]any{"unreadOpens": "inbox"}}
-	if g.a.ibxOpenUnread("alma:nowhere") || g.a.cvRoute() == ibxRoute {
+	if g.a.ibxOpenUnread("", "alma:nowhere") || g.a.cvRoute() == ibxRoute {
 		t.Fatal("opens the inbox for a chat that is not in it")
 	}
-	if !g.a.ibxOpenUnread("alma:ages") {
+	if !g.a.ibxOpenUnread("", "alma:ages") {
 		t.Fatal("does not open the inbox")
 	}
 	g.settle()
@@ -639,7 +640,7 @@ func TestInboxOpensUnread(t *testing.T) {
 	if !g.tt.HasText("Compare the three hosts") {
 		t.Fatalf("the row is out of sight: %v", g.tt.Texts())
 	}
-	if !g.a.ibxOpenUnread("alma:kid") { // a thread of the lead's
+	if !g.a.ibxOpenUnread("", "alma:kid") { // a thread of the lead's
 		t.Fatal("does not find an ask of a lead's thread")
 	}
 	g.sel("alma:lead")

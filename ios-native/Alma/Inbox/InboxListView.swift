@@ -40,6 +40,9 @@ struct InboxListPage: View {
     @Environment(\.sidebarSettings) private var settings
     @Environment(\.openURL) private var openURL
     @State private var putOff: InboxRow?
+    /// It is the page on the screen: the daily reminder has done its job, also
+    /// one that came while the app was away.
+    @State private var seen = false
 
     init(headerInPage: Bool, onBack: (() -> Void)?, beside: Bool = false, open: @escaping () -> Void) {
         self.headerInPage = headerInPage
@@ -74,6 +77,11 @@ struct InboxListPage: View {
         .navigationBarBackButtonHidden(onBack != nil)
         .toolbar { if !headerInPage { bar } }
         .modifier(LaterDialog(row: $putOff))
+        .onAppear { seen = true; PushCenter.removeReminders() }
+        .onDisappear { seen = false }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            if seen { PushCenter.removeReminders() }
+        }
         .accessibilityIdentifier("inboxList")
     }
 
@@ -178,7 +186,7 @@ struct InboxListPage: View {
             case let .head(p, _, _, _): "#\(p)"
             // Not by its part: a chat answered and then with a reply to read
             // moves down, it doesn't leave and come back.
-            case let .row(r, _): r.id
+            case let .row(r, _): r.chat
             case .empty: "#empty"
             case let .skeleton(n): "#s\(n)"
             }
@@ -465,7 +473,7 @@ struct InboxChatRow: View {
         var parts: [String] = []
         if app.inbox.feeds.count > 1 || offline {
             let name = app.inboxComputer(row.computer)
-            if offline { parts.append(name + " " + String(localized: "Offline")) } else if row.computer != app.pairing?.id { parts.append(name) }
+            if offline { parts.append((name + " " + String(localized: "Offline")).trimmingCharacters(in: .whitespaces)) } else if row.computer != app.pairing?.id { parts.append(name) }
         }
         parts.append(Self.about(row, app))
         return parts.joined(separator: " · ")

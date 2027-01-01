@@ -593,7 +593,7 @@ struct ThreadsView: View {
         let keepsArchived = layout == .gtd
         // Rooms and bots' 1:1 chats are in the cards on top (Discord: yetone,
         // "为什么有两个 all").
-        let inCards = q.isEmpty && botsListed ? BotsSidebar.cardThreadIds(bots: app.bots.bots, rooms: app.bots.rooms) : []
+        let inCards = q.isEmpty && botsListed ? BotsSidebar.cardThreadIds(bots: app.bots.bots, rooms: app.bots.rooms, chatBot: app.bots.chatBot) : []
         let base = all.filter { t in
             !removed.contains(t.id) && !inCards.contains(t.id)
                 && (!q.isEmpty || calls.contains(t.id) || (later[t.id] == nil && (keepsArchived || !t.isArchived)))
@@ -668,6 +668,12 @@ struct ThreadsView: View {
         s.version = sectionsVersion.value
         let faces = Set(app.bots.bots.compactMap(\.dmThreadId) + app.bots.rooms.map(\.threadId))
         if !faces.isEmpty { for t in app.threads where faces.contains(t.id) { s.spoke[t.id] = t.updatedAt } }
+        // A bot spoke last where any of its chats did.
+        for bot in app.bots.bots {
+            let topics = Set(app.bots.topicIds(of: bot))
+            guard !topics.isEmpty, let dm = bot.dmThreadId else { continue }
+            for t in app.threads where topics.contains(t.id) { s.spoke[dm] = max(s.spoke[dm] ?? .distantPast, t.updatedAt) }
+        }
         let later = later
         if !later.isEmpty {
             s.laterShown = app.threads.filter { later[$0.id] != nil && !removed.contains($0.id) }.sorted { later[$0.id]! < later[$1.id]! }
@@ -2469,6 +2475,13 @@ struct ThreadsView: View {
         .environment(\.faceRing, inSidebar ? Theme.Personal.sidebarRing : Theme.Personal.hairline)
     }
 
+    /// A bot's: its main chat's mark, else what one of its topics has.
+    private func faceMark(of bot: BotProfile) -> FaceMark? {
+        let topics = app.bots.topicIds(of: bot).compactMap(faceMark)
+        let own = faceMark(bot.dmThreadId)
+        return own == .waiting || topics.contains(.waiting) ? .waiting : own ?? topics.first
+    }
+
     private func faceMark(_ threadId: String?) -> FaceMark? {
         guard let threadId else { return nil }
         if app.waitingKind(for: threadId) != nil { return .waiting }
@@ -2500,16 +2513,18 @@ struct ThreadsView: View {
     /// on the Mac the first time.
     private func botFace(_ bot: BotProfile) -> some View {
         let dm = bot.dmThreadId
-        let target: String? = bot.isDefault && personalEntryShown ? PersonalRoute.home : bot.isDefault && personalHomeShown ? nil : dm
+        let target: String? = bot.isDefault && personalEntryShown ? PersonalRoute.home : bot.isDefault && personalHomeShown ? nil : app.chatBehindFace(of: bot)
+        let open = split ? path.first.flatMap { app.bots.dmBot(for: $0)?.id } : nil
         // The dot at the corner says there is something new; the face says
         // what it is doing.
         let mood = app.botMood(bot)
-        return FaceButton(name: bot.name, mark: faceMark(dm), picked: split && target != nil && path.first == target,
+        return FaceButton(name: bot.name, mark: faceMark(of: bot), picked: split && target != nil && (path.first == target || open == bot.id),
                           ready: { if let target { app.readyThread(target) } },
                           action: { if let target { openFromCard(target) } else { openBotChat(bot) } }) {
             BotAvatarCircle(avatar: bot.avatar, fallback: bot.slug, colorHex: bot.color, size: ChatHome.face, mood: mood == .notify ? .idle : mood)
         } menu: {
             if app.status.isOnline {
+                BotTopicsMenu(bot: bot) { botsError = $0 }
                 BotChatsMenu(bot: bot, almaPast: bot.isDefault ? personalPast : []) { botsError = $0 }
                 Button { newRoom = NewRoomRequest(botId: bot.id) } label: {
                     Label(String(format: String(localized: "New Room with @%@"), bot.slug), systemImage: "number")

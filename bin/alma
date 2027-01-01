@@ -252,6 +252,9 @@ const BROWSER_HELP = `alma browser — work in the user's own Chrome (signed in 
 const BROWSER_VALUE_FLAGS = ['tab', 'ref', 'max', 'gone', 'url', 'seconds', 'timeout', 'size', 'out', 'mod', 'limit'];
 const BROWSER_BOOL_FLAGS = ['front', 'interactive', 'full', 'png', 'mobile', 'double', 'right', 'middle', 'enter', 'append', 'slowly', 'errors', 'network'];
 
+/** The extension in the Chrome Web Store (browser_guide_open.go has it too). */
+const BROWSER_STORE = 'https://chromewebstore.google.com/detail/alma-browser/meaojblmncdbfbkgfefiimiekddebmhd';
+
 /** What an agent does about an extension that isn't there, by its code. */
 function browserMissing(code, extensionPath) {
     const what = {
@@ -270,7 +273,9 @@ function browserMissing(code, extensionPath) {
         lines.push('Ask the user to press the reload button of "Alma" on chrome://extensions, then try again.');
     } else {
         lines.push(
-            'To add it (once): open chrome://extensions in the browser (edge://extensions in Edge), turn on Developer mode, and drag this folder onto the page:',
+            'To add it (once), open this page in the browser and press Add to Chrome:',
+            `  ${BROWSER_STORE}`,
+            'Without the store: open chrome://extensions (edge://extensions in Edge), turn on Developer mode, and drag this folder onto the page:',
             `  ${extensionPath || '(Alma › Settings › Browser Extension shows it)'}`
         );
     }

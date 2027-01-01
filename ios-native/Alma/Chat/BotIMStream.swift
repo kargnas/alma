@@ -384,7 +384,7 @@ struct BotIMRow: View {
            let author = BotAuthorMeta(original.metadata.raw["botAuthor"]), !author.name.isEmpty {
             return author.name
         }
-        if let id = thread?.threadId, let bot = app?.bots.bots.first(where: { $0.dmThreadId == id }) {
+        if let id = thread?.threadId, let bot = app?.bots.bots.first(where: { $0.dmThreadId == id }) ?? app?.bots.topicBot(for: id) {
             return bot.name
         }
         return "Alma"

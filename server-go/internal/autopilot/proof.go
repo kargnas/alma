@@ -107,6 +107,13 @@ func (m *Manager) prove(ctx context.Context, cardID, trackID, wtDir, repoRoot, b
 	if wtDir == repoRoot || base == "" {
 		return proofUnknown, nil // the user's own checkout: not to be taken apart
 	}
+	defer m.awayFrom(cardID, trackID, oid)()
+	return proveChange(ctx, wtDir, base, oid, verify, env, logPath, bootstrapPaths(repoRoot))
+}
+
+// awayFrom notes that a track's worktree is about to hold something other than
+// its attempt oid, until the returned function is called.
+func (m *Manager) awayFrom(cardID, trackID, oid string) (back func()) {
 	mark := func(commit string) {
 		m.mu.Lock()
 		defer m.mu.Unlock()
@@ -118,8 +125,7 @@ func (m *Manager) prove(ctx context.Context, cardID, trackID, wtDir, repoRoot, b
 		}
 	}
 	mark(oid)
-	defer mark("")
-	return proveChange(ctx, wtDir, base, oid, verify, env, logPath, bootstrapPaths(repoRoot))
+	return func() { mark("") }
 }
 
 // putBackProven gives a track its change again when Alma was closed while

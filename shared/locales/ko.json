@@ -3309,14 +3309,14 @@
         },
         "chromeRelay": {
             "title": "브라우저 확장 프로그램",
-            "regenerateConfirm": "새 인증 토큰을 만들까요? 확장 프로그램은 자기 폴더에서 새 토큰을 읽어요. 다른 폴더에서 불러온 확장 프로그램은 다시 추가해야 해요.",
+            "regenerateConfirm": "새 인증 토큰을 만들까요? 확장 프로그램은 Alma에서 새 토큰을 자동으로 받아요. 다른 폴더에서 불러온 확장 프로그램은 다시 추가해야 해요.",
             "connected": "연결됨",
             "disconnected": "연결 안 됨",
             "authToken": "인증 토큰",
             "copied": "복사됨",
             "copy": "복사",
             "regenerate": "다시 생성",
-            "tokenDescription": "확장 프로그램이 자기 폴더에서 토큰을 읽어요. 다른 사람에게 알려 주지 마세요.",
+            "tokenDescription": "확장 프로그램이 Alma에서 토큰을 자동으로 받아요. 다른 사람에게 알려 주지 마세요.",
             "launchChrome": "시작",
             "launchDescription": "Chromium과 Chrome for Testing에서 동작해요.",
             "launchUnsupported": "Google Chrome에서는 허용되지 않아요. 위 단계에 따라 확장 프로그램을 추가하세요.",
@@ -5412,7 +5412,8 @@
         "dockRestore": "복원",
         "hdUnavailable": "여기서는 이 채팅의 폴더를 열 수 없어요.",
         "hdMachineGone": "그 컴퓨터에 더 이상 없어요.",
-        "hdMachineFilesOnly": "{{machine}}에 있는 채팅은 여기서 파일만 볼 수 있어요.",
+        "hdMachineFilesOnly": "{{machine}}에 있는 채팅은 여기서 파일과 변경 사항만 볼 수 있어요.",
+        "hdMachineGitOld": "여기서 커밋을 보려면 {{machine}}에 연결하는 컴퓨터의 Alma를 업데이트하세요.",
         "changeKind": {
             "code": "코드",
             "tests": "테스트",
@@ -7436,6 +7437,10 @@
         "lead": "Alma는 전용 탭 그룹에서만 작업하고 사용 중인 탭은 건드리지 않아요.",
         "yourTab": "내 탭",
         "browser": "내 브라우저",
+        "addTo": "{{browser}}에 추가",
+        "storeHint": "열린 페이지에서 Alma Browser를 추가하세요",
+        "byHand": "직접 추가",
+        "store": "웹 스토어",
         "step1": "확장 프로그램 페이지 열기",
         "step1Paste": "주소창에 {{address}} 붙여넣기",
         "step2": "오른쪽 위에서 개발자 모드 켜기",
@@ -8238,6 +8243,11 @@
         "download": "다운로드"
     },
     "bots": {
+        "topics": {
+            "new": "새 주제",
+            "hide": "주제 숨기기",
+            "show": "주제 보기"
+        },
         "responding": "{{name}} 답변 중…",
         "thinking": "{{name}} 생각 중",
         "thinkingTwo": "{{a}}, {{b}} 생각 중",

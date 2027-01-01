@@ -33,7 +33,7 @@ Pick a pane in the sidebar and Alma shows the agent's session as a conversation 
 
 - **Claude Code**, **Codex**, **pi**, **omp**, **Antigravity** (agy), **OpenCode**, **Grok Build**, **CodeBuddy Code** and **Dim** (dima) transcripts are read directly, with tool calls, subagents and file changes laid out in order. Any other agent shows as its live terminal.
 - Type in the composer to answer. What you send goes to the agent in its pane, as if you had typed it there.
-- Pick the agent's model and reasoning effort under the composer, for Claude Code, Codex, OpenCode 2 and others that can switch.
+- Pick the agent's model and reasoning effort under the composer, for Claude Code, Codex, OpenCode 2, Dim and others that can switch.
 - Switch to the **screen** view any time to see the real terminal.
 
 ## Who needs you
@@ -94,7 +94,7 @@ Alma runs agents in Herdr Core. If you already have chats in the herdr TUI, a no
 
 One Alma can drive the agents of several computers. In **Add computer…**, paste the pairing link from **Settings › Remote Access** in Alma on the other computer. Alma connects straight over the local network when it can, and through the end-to-end encrypted Alma relay otherwise.
 
-A computer without Alma works too, as long as you can `ssh` to it: enter `user@host` (or a name from your `~/.ssh/config`) in the same dialog. If it wants a password, the dialog asks once and uses it to put this computer's SSH key there; Alma doesn't keep it. If Herdr Core isn't there yet, Alma offers to install it. That computer then shows in **New Workspace**, where you pick its folder and an agent installed on it; what runs there goes on when your own computer sleeps. This needs Herdr Core on the computer Alma runs on, and is for macOS and Linux computers at the other end. **Delete** on a chat there ends it on that computer and leaves the agent's own session files in place. New worktrees and model choices aren't offered there yet.
+A computer without Alma works too, as long as you can `ssh` to it: enter `user@host` (or a name from your `~/.ssh/config`) in the same dialog. If it wants a password, the dialog asks once and uses it to put this computer's SSH key there; Alma doesn't keep it. If Herdr Core isn't there yet, Alma offers to install it. That computer then shows in **New Workspace**, where you pick its folder and an agent installed on it; what runs there goes on when your own computer sleeps. This needs Herdr Core on the computer Alma runs on, and is for macOS and Linux computers at the other end. **Delete** on a chat there ends it on that computer and leaves the agent's own session files in place. **Archive** works too: this computer keeps the entry, and opening it again resumes the session over there. Claude Code and Codex chats whose tab was closed on that computer are listed under **Past chats**, for the folders you have open there. **Changes** and **Commit** work for a chat there as well: status, diffs, staging, commits and pushes run on that computer, with its own git and its own sign-ins. New worktrees and model choices aren't offered there yet.
 
 To see the list computer by computer, click the filter icon beside the list's tabs on the desktop and choose **Group and sort › Group by workspace**: each computer you reach over SSH gets a heading with its workspaces under it, and the **+** on the heading starts a workspace there.
 

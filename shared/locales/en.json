@@ -3309,14 +3309,14 @@
         },
         "chromeRelay": {
             "title": "Browser extension",
-            "regenerateConfirm": "Make a new auth token? The extension picks it up from its folder; one loaded from another folder has to be added again.",
+            "regenerateConfirm": "Make a new auth token? The extension gets it from Alma by itself; one loaded from another folder has to be added again.",
             "connected": "Connected",
             "disconnected": "Not connected",
             "authToken": "Auth token",
             "copied": "Copied",
             "copy": "Copy",
             "regenerate": "Regenerate",
-            "tokenDescription": "The extension reads it from its folder. Keep it secret.",
+            "tokenDescription": "The extension gets it from Alma by itself. Keep it secret.",
             "launchChrome": "Start",
             "launchDescription": "Works with Chromium and Chrome for Testing.",
             "launchUnsupported": "Google Chrome doesn't allow this. Add the extension with the steps above.",
@@ -5412,7 +5412,8 @@
         "dockRestore": "Restore",
         "hdUnavailable": "This chat's folder can't be opened from here.",
         "hdMachineGone": "It's not there on that machine anymore.",
-        "hdMachineFilesOnly": "For a chat on {{machine}}, only its files can be shown here.",
+        "hdMachineFilesOnly": "For a chat on {{machine}}, only its files and changes can be shown here.",
+        "hdMachineGitOld": "Update Alma on the computer that connects to {{machine}} to see its commits here.",
         "changeKind": {
             "code": "Code",
             "tests": "Tests",
@@ -7436,6 +7437,10 @@
         "lead": "Alma works in a tab group of its own and leaves your tabs alone.",
         "yourTab": "Your tab",
         "browser": "your browser",
+        "addTo": "Add to {{browser}}",
+        "storeHint": "Add Alma Browser on the page that opened",
+        "byHand": "Add by Hand",
+        "store": "Web Store",
         "step1": "Open the extensions page",
         "step1Paste": "Paste {{address}} into the address bar",
         "step2": "Turn on Developer mode, top right",
@@ -8238,6 +8243,11 @@
         "download": "Download"
     },
     "bots": {
+        "topics": {
+            "new": "New topic",
+            "hide": "Hide its topics",
+            "show": "Show its topics"
+        },
         "responding": "{{name}} is responding…",
         "thinking": "{{name}} is thinking",
         "thinkingTwo": "{{a}} and {{b}} are thinking",

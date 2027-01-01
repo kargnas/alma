@@ -985,7 +985,8 @@
                 font-family: var(--mono);
                 font-size: 12px;
             }
-            .download-btn[data-loading] {
+            .download-btn[data-loading],
+            .btn[data-loading] {
                 opacity: 0.55;
             }
             .hint {
@@ -1352,14 +1353,14 @@
                     client for herdr on Mac, Windows, Linux, iPhone and Android: every Claude Code, Codex and pi agent as a clean chat, the ones that need you first.
                 </p>
                 <div class="hero-buttons">
-                    <a href="#download" class="btn btn-primary"
+                    <a href="#download" class="btn btn-primary" id="hero-download"
                         ><svg class="ic" aria-hidden="true"><use href="#i-download" /></svg><span id="hero-download-label">Download for macOS</span></a
                     >
                     <span class="hero-phones">
                         <a href="https://testflight.apple.com/join/rSzrhtBH" class="btn btn-outline" id="hero-mobile" target="_blank" rel="noopener"
                             ><span data-i18n="hero.beta">iPhone beta</span><svg class="ic" aria-hidden="true"><use href="#i-arrow-up-right" /></svg
                         ></a>
-                        <a href="https://github.com/yetone/alma-releases/releases/download/android-v11.59/Alma-11.59.apk" class="btn btn-outline" id="hero-android"
+                        <a href="https://github.com/yetone/alma-releases/releases/download/android-v11.61/Alma-11.61.apk" class="btn btn-outline" id="hero-android"
                             ><svg class="ic" aria-hidden="true"><use href="#i-download" /></svg><span data-i18n="hero.android">Android APK</span></a
                         >
                     </span>
@@ -1493,7 +1494,7 @@
                             <a href="https://testflight.apple.com/join/rSzrhtBH" class="btn btn-primary btn-sm" target="_blank" rel="noopener"
                                 ><span data-i18n="ios.cta">Join on TestFlight</span><svg class="ic" aria-hidden="true"><use href="#i-arrow-up-right" /></svg
                             ></a>
-                            <a href="https://github.com/yetone/alma-releases/releases/download/android-v11.59/Alma-11.59.apk" class="btn btn-outline btn-sm"
+                            <a href="https://github.com/yetone/alma-releases/releases/download/android-v11.61/Alma-11.61.apk" class="btn btn-outline btn-sm"
                                 ><svg class="ic" aria-hidden="true"><use href="#i-download" /></svg><span data-i18n="dl.apk">Download APK</span></a
                             >
                         </div>
@@ -1749,7 +1750,7 @@
                         </div>
                         <div class="dl-links">
                             <span class="hint" data-i18n="dl.pairs">Pairs with Alma on your computer</span>
-                            <a class="download-btn" href="https://github.com/yetone/alma-releases/releases/download/android-v11.59/Alma-11.59.apk">
+                            <a class="download-btn" href="https://github.com/yetone/alma-releases/releases/download/android-v11.61/Alma-11.61.apk">
                                 <span data-i18n="dl.apk">Download APK</span><span class="meta">.apk</span>
                             </a>
                         </div>
@@ -1921,6 +1922,8 @@
             function detectOS() {
                 const ua = navigator.userAgent || '';
                 if (/iPhone|iPad|Android/i.test(ua)) return 'other';
+                // Safari on an iPad says it is a Mac; no Mac has a touch screen.
+                if (/Mac/i.test(ua) && navigator.maxTouchPoints > 1) return 'other';
                 if (/Mac/i.test(ua)) return 'mac';
                 if (/Win/i.test(ua)) return 'win';
                 if (/Linux|X11/i.test(ua)) return 'linux';
@@ -2138,7 +2141,51 @@
                 }
             }
 
-            fetchDownloadInfo()
+            // 'arm64' or 'x64', or '' when the browser doesn't say: Chromium has a
+            // name for it, Safari and Firefox only show the graphics chip. ASTC
+            // textures are Apple silicon's; no Intel Mac has them.
+            async function macChip() {
+                const { architecture } = (await navigator.userAgentData?.getHighEntropyValues?.(['architecture'])) ?? {};
+                if (architecture) return architecture === 'arm' ? 'arm64' : 'x64';
+                const gl = document.createElement('canvas').getContext('webgl');
+                if (!gl) return '';
+                const names = gl.getExtension('WEBGL_debug_renderer_info');
+                const gpu = String(gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+                if (/Intel|AMD|Radeon|NVIDIA|GeForce/i.test(gpu)) return 'x64';
+                if (/Apple M\d/.test(gpu) || gl.getExtension('WEBGL_compressed_texture_astc')) return 'arm64';
+                return '';
+            }
+
+            // The hero button downloads the file for this computer. It goes to the
+            // table where there is something to choose (Linux has three packages, a
+            // phone none, a Mac may not say its chip) or the file isn't known.
+            const heroBtn = document.getElementById('hero-download');
+            const heroOS = detectOS();
+            let heroKnown = heroOS !== 'mac' && heroOS !== 'win';
+            async function aimHero(links) {
+                await links;
+                const chip = heroOS === 'mac' ? await macChip() : 'x64';
+                const link = chip && document.getElementById(heroOS === 'mac' ? `mac-${chip}-dmg` : 'win-x64-exe').href;
+                if (link && link.startsWith(BASE_URL)) heroBtn.href = link;
+            }
+            heroBtn.addEventListener('click', e => {
+                if (heroKnown || e.metaKey || e.ctrlKey || e.shiftKey) return;
+                e.preventDefault(); // it goes when the file is known
+                heroBtn.dataset.loading = 'true';
+            });
+
+            const downloadLinks = fetchDownloadInfo();
+            if (!heroKnown) {
+                aimHero(downloadLinks)
+                    .catch(() => {})
+                    .then(() => {
+                        heroKnown = true;
+                        if (!heroBtn.dataset.loading) return;
+                        delete heroBtn.dataset.loading;
+                        location.href = heroBtn.href;
+                    });
+            }
+            downloadLinks
                 .catch(error => console.error('Failed to fetch download info:', error))
                 // Never leave a button dimmed-and-loading: whatever happened,
                 // the links on the page have to end up clickable.

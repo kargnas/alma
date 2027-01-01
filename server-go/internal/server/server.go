@@ -1500,6 +1500,10 @@ func New(cfg Config) *Server {
 		wss.RemoteTree = s.herdrRemoteTree    // G379: their file tree from the host's daemon
 		wss.RemoteCall = s.remoteFS.Call      // G380: their file reads (stat, readFile)
 	}
+	wss.Machine = func(machine, line string, timeoutS int) (int, []byte, error) { // the git of a folder on one of hc's machines
+		res, err := s.herdrSvc.MachineRun(machine, line, timeoutS)
+		return res.Code, res.Stdout, err
+	}
 	wss.Register(r)
 	s.Workspaces = wss
 	s.turnTools = &turnkeys.Service{DB: s.DB, Settings: s.Settings.Stored, Agents: s.Settings.ManagedAgents,

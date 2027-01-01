@@ -76,6 +76,9 @@ type farMerges struct {
 	now   func() time.Time
 	// counted hears that the others' archives grew or shrank.
 	counted func()
+	// sessions are the past chats on a computer without an Alma (farpast.go).
+	sessions func(machine string) (any, bool)
+	alone    map[string]bool // the computers that said they have no Alma
 
 	mu   sync.Mutex
 	kept map[string]*farKept
@@ -90,7 +93,7 @@ func (m *farMerges) look(key string, good time.Duration, read func() (any, bool)
 	for k, e := range m.kept {
 		// The archives' stay, and the computers they are of: they are counted
 		// (archived).
-		if e.done == nil && now.Sub(e.used) > farPartIdle && k != "" && !strings.HasSuffix(k, " "+farArchivePath) {
+		if e.done == nil && now.Sub(e.used) > farPartIdle && k != "" && !strings.HasSuffix(k, " "+farArchivePath) && !strings.HasSuffix(k, farPastKey) {
 			delete(m.kept, k)
 		}
 	}
@@ -107,11 +110,11 @@ func (m *farMerges) look(key string, good time.Duration, read func() (any, bool)
 			for reading := true; reading; {
 				v, ok := read()
 				m.mu.Lock()
-				before := m.archivedLocked()
+				before := m.archivedLocked() + m.pastLocked()
 				if ok {
 					k.v = v
 				}
-				changed := m.archivedLocked() != before
+				changed := m.archivedLocked()+m.pastLocked() != before
 				// Asked for anew meanwhile: what was read may be from
 				// before, and whoever waits is after the new one.
 				reading, k.stale = k.stale, false
@@ -178,6 +181,7 @@ func (m *farMerges) count(machine string) {
 	}
 	m.mu.Unlock()
 	m.archive(machine, good)
+	m.past(machine, max(good, farPastGood))
 }
 
 func (m *farMerges) archive(machine string, good time.Duration) *farKept {
@@ -204,6 +208,14 @@ func (m *farMerges) parts(ctx context.Context, path string, good, wait time.Dura
 
 func (m *farMerges) get(machine, path string) (any, bool) {
 	a, e := m.ask(context.Background(), machine, FarRequest{Method: http.MethodGet, Path: path, Polled: true})
+	if path == farArchivePath && (e == nil || farAlone(e)) {
+		m.mu.Lock()
+		if m.alone == nil {
+			m.alone = map[string]bool{}
+		}
+		m.alone[machine] = e != nil
+		m.mu.Unlock()
+	}
 	if e != nil {
 		return nil, false
 	}
@@ -239,6 +251,17 @@ func (m *farMerges) archived() int {
 	return m.archivedLocked()
 }
 
+// pastLocked counts the past chats known on the computers without an Alma.
+func (m *farMerges) pastLocked() int {
+	n := 0
+	for key, k := range m.kept {
+		if l, ok := k.v.([]farPastChat); ok && strings.HasSuffix(key, farPastKey) {
+			n += len(l)
+		}
+	}
+	return n
+}
+
 func (m *farMerges) archivedLocked() int {
 	all := m.kept[""]
 	if all == nil {
@@ -268,11 +291,12 @@ func (m *farMerges) archivedLocked() int {
 func (rt *Runtime) farMerges() *farMerges {
 	rt.farMergeOnce.Do(func() {
 		rt.farMerge = &farMerges{
-			ask:     rt.farAlmas().Ask,
-			names:   rt.farNames,
-			now:     time.Now,
-			counted: rt.archivesCounted,
-			kept:    map[string]*farKept{},
+			ask:      rt.farAlmas().Ask,
+			names:    rt.farNames,
+			now:      time.Now,
+			counted:  rt.archivesCounted,
+			sessions: rt.farPastRead,
+			kept:     map[string]*farKept{},
 		}
 	})
 	return rt.farMerge

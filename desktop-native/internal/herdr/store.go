@@ -2074,7 +2074,9 @@ func (s *Store) loadAgentsQuery(ctx context.Context, q string) {
 	}
 }
 
-// takeAgents reads /api/herdr/agents: {installed: [kind…] | null}.
+// takeAgents reads /api/herdr/agents: {installed: [kind…] | null}. The answer
+// for a machine or a WSL distro (its name with it) says nothing of what the
+// host can install or of its accounts, which stay.
 func (s *Store) takeAgents(v any) {
 	l, ok := jobj(v)["installed"].([]any)
 	var kinds []AgentKind
@@ -2098,9 +2100,13 @@ func (s *Store) takeAgents(v any) {
 			}
 		}
 	}
-	accounts := parseAccounts(jobj(v)["accounts"])
+	accounts := AccountsIn(v)
+	elsewhere := jstr(jobj(v), "machine") != "" || jstr(jobj(v), "wsl") != ""
 	s.update(func(st *State) {
 		st.Installed = kinds
+		if elsewhere {
+			return
+		}
 		st.Installable = can
 		st.Accounts = accounts
 	})

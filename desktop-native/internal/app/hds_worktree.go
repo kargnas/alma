@@ -95,8 +95,11 @@ func (a *App) hdsOpenWorktree(host string, ws herdr.Workspace) {
 	d := &a.hds.worktree
 	*d = hdsWorktreeDlg{open: true, pres: d.pres, host: host, ws: ws, on: ws.Worktree.On, base: ws.Worktree.Base, seq: d.seq + 1}
 	st, seq := a.hdsOnHost(a.hdsSelected(), host).Store, d.seq
-	if st == nil || ws.Machine != "" { // Herdr Core makes no worktree on another machine
+	if st == nil {
 		return
+	}
+	if ws.Machine != "" {
+		a.hdsAskMachineAgents(st, ws.Machine) // for hdsGoWorktree
 	}
 	go func() {
 		list, err := st.Worktrees(a.ctx, ws.ID)
@@ -128,8 +131,8 @@ func (a *App) hdsGoWorktree(sel hdsSel, w *herdr.Worktree) {
 		}
 		return
 	}
-	host, agent, seq := sel.Host.ID, a.hdsFallbackAgent(sel.State.Installed), d.seq
-	folder, base := sel.State.Snapshot.WorkspaceFolder(d.ws), d.base
+	host, agent, seq := sel.Host.ID, a.hdsFallbackAgent(a.hdsInstalledFor(sel, d.ws)), d.seq
+	folder, base, machine := sel.State.Snapshot.WorkspaceFolder(d.ws), d.base, d.ws.Machine
 	label, path := "", ""
 	d.opening, d.err = hdsWtNew, ""
 	if w != nil {
@@ -145,9 +148,9 @@ func (a *App) hdsGoWorktree(sel hdsSel, w *herdr.Worktree) {
 			err  error
 		)
 		if path != "" {
-			pane, err = st.NewWorkspace(a.ctx, label, path, "", nil)
+			pane, err = st.NewWorkspaceOn(a.ctx, machine, label, path, "", nil, "")
 		} else {
-			pane, err = st.NewWorktreeWorkspace(a.ctx, folder, base)
+			pane, err = st.NewWorktreeWorkspace(a.ctx, machine, folder, base)
 		}
 		a.update(func() {
 			here := d.seq == seq && d.open
@@ -380,6 +383,9 @@ type hdsCreating struct {
 	account         string
 	accountRestored bool
 	accountPop      cmpHover
+	// farAccounts: the logins on the machine ws is on (hd_far_new.go).
+	farAccounts []herdr.AgentAccount
+	farAsked    bool
 }
 
 // hdsWtLine is a step in the creating log; shown once it has played its

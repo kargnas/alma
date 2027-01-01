@@ -483,7 +483,7 @@ func ParsePrompt(screen string) *PendingPrompt {
 	p := &PendingPrompt{Options: best.options, Cursor: -1, MoreAbove: best.base - 1, MoreBelow: best.more}
 	q := -1
 	for k := len(above) - 1; k >= 0; k-- {
-		if above[k] != "" && !allIn(above[k], "─━═╭╮╰╯") {
+		if above[k] != "" && !allIn(above[k], "─━═╭╮╰╯▔▁") {
 			s := above[k]
 			p.Question = &s
 			q = k
@@ -539,7 +539,7 @@ func promptWraps(raw, line string) bool {
 	if line == "" || raw == "" || raw[0] == ' ' || raw[0] == '\t' || trimFrame(raw) != strings.TrimSpace(raw) {
 		return false
 	}
-	if rePromptOption.MatchString(line) || rePromptClosing.MatchString(line) || isRule(line) || allIn(line, "─━═╭╮╰╯") {
+	if rePromptOption.MatchString(line) || rePromptClosing.MatchString(line) || isRule(line) || allIn(line, "─━═╭╮╰╯▔▁") {
 		return false
 	}
 	return !rePromptHint.MatchString(reParen.ReplaceAllString(line, ""))

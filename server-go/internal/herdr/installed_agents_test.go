@@ -258,3 +258,49 @@ func TestAnAgentInstalledSinceWindowsAlmaStarted(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+// A machine's own Alma says what is installed there, so a new tab offers the
+// same as with that computer chosen; its shell does when that Alma can't.
+func TestFarInstalledIsWhatItsOwnAlmaLists(t *testing.T) {
+	d := newFarDesk(t)
+	d.s.Runtime.Router.Core = &CoreSource{exec: func(machine, _ string, _ int) (MachineResult, error) {
+		if machine != "box" {
+			t.Errorf("asked the shell of %q", machine)
+		}
+		return MachineResult{Stdout: []byte(installedAgentMark + "pi\n")}, nil
+	}}
+	d.s.Runtime.Installed = NewInstalledAgents(InstalledAgentsOptions{GOOS: "linux", Home: t.TempDir()})
+	get := func(q string) string {
+		t.Helper()
+		w := httptest.NewRecorder()
+		if err := d.s.installedAgentsRoute(w, httptest.NewRequest("GET", "/api/herdr/agents"+q, nil), nil, false); err != nil {
+			t.Fatal(err)
+		}
+		return strings.TrimSpace(w.Body.String())
+	}
+	const there, shells = `{"installed":["claude","amp"],"machine":"box"}`, `{"installed":["pi"],"machine":"box"}`
+
+	d.box.says(200, `{"installed":["claude","amp"],"installable":["codex"],"accounts":[{"id":"a","name":"Work","agent":"claude"}]}`)
+	for _, q := range []string{"?machine=box", "?workspace=hc%3Abox%2Fw1"} {
+		if got := get(q); got != there {
+			t.Fatal(q, got)
+		}
+		if asked := d.box.was(); len(asked) != 1 || asked[0].method != "GET" || asked[0].uri != "/api/herdr/agents" {
+			t.Fatalf("%s asked %v", q, asked)
+		}
+	}
+	// It can't tell, fails, or is not there: the shell says.
+	for _, a := range []struct {
+		status int
+		body   string
+	}{{200, `{"installed":null}`}, {200, `{"installed":[]}`}, {200, `[]`}, {500, `{"installed":["claude"]}`}, {404, `{"error":"Route not found","path":"/api/herdr/agents"}`}} {
+		d.box.says(a.status, a.body)
+		if got := get("?machine=box"); got != shells {
+			t.Fatal(a, got)
+		}
+	}
+	d.box.set(func() { d.box.down = true })
+	if got := get("?machine=box"); got != shells {
+		t.Fatal("away:", got)
+	}
+}

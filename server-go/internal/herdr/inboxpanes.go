@@ -141,10 +141,14 @@ func (s *Service) Listed(pane string) bool {
 
 // LookedAt is whether Herdr.app showed the user the pane's terminal after at.
 func (s *Service) LookedAt(pane string, at int64) bool {
-	if s.Runtime == nil || s.Runtime.CoreSource == nil {
+	return s.Runtime != nil && s.Runtime.lookedAt(pane, at)
+}
+
+func (rt *Runtime) lookedAt(pane string, at int64) bool {
+	if rt.CoreSource == nil {
 		return false
 	}
-	seenAt, terms := s.Runtime.CoreSource.seen()
+	seenAt, terms := rt.CoreSource.seen()
 	return terms[strings.TrimPrefix(pane, "hc:")] && int64(seenAt) >= at
 }
 

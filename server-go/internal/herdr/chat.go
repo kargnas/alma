@@ -139,6 +139,9 @@ func (s *Service) chatPage(w http.ResponseWriter, r *http.Request, _ []byte, _ b
 	if h == "" {
 		return readFailed(w, r, errors.New("no home folder"))
 	}
+	if s.Runtime != nil && s.Runtime.farPane(q["pane"]) && s.Runtime.Transcripts != nil {
+		h = s.Runtime.Transcripts.HomeFor(q["pane"])
+	}
 	// Errors (read_failed in Node, with Node's message) are Node's to send,
 	// or, with Node's herdr routes off, this route's (readFailed).
 	var page *herdrtranscript.Page

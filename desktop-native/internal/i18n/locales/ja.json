@@ -3287,14 +3287,14 @@
         },
         "chromeRelay": {
             "title": "ブラウザ拡張機能",
-            "regenerateConfirm": "認証トークンを作り直しますか？拡張機能は自分のフォルダから新しいトークンを読み込みます。別のフォルダから読み込んだ拡張機能は追加し直しが必要です。",
+            "regenerateConfirm": "認証トークンを作り直しますか？拡張機能は新しいトークンを Alma から自動で受け取ります。別のフォルダから読み込んだ拡張機能は追加し直しが必要です。",
             "connected": "接続済み",
             "disconnected": "未接続",
             "authToken": "認証トークン",
             "copied": "コピー済み",
             "copy": "コピー",
             "regenerate": "再生成",
-            "tokenDescription": "拡張機能が自分のフォルダから読み込みます。他人に教えないでください。",
+            "tokenDescription": "拡張機能が Alma から自動で受け取ります。他人に教えないでください。",
             "launchChrome": "起動",
             "launchDescription": "Chromium と Chrome for Testing で使えます。",
             "launchUnsupported": "Google Chrome ではこの方法は使えません。上の手順で追加してください。",
@@ -5352,7 +5352,8 @@
         "dockRestore": "元に戻す",
         "hdUnavailable": "このチャットのフォルダはここから開けません。",
         "hdMachineGone": "そのマシン上にはもうありません。",
-        "hdMachineFilesOnly": "{{machine}} で動いている会話は、ここではファイルのみ表示できます。",
+        "hdMachineFilesOnly": "{{machine}} で動いている会話は、ここではファイルと変更のみ表示できます。",
+        "hdMachineGitOld": "ここでコミットを見るには、{{machine}} に接続しているコンピューターの Alma を更新してください。",
         "changeKind": {
             "code": "コード",
             "tests": "テスト",
@@ -7389,6 +7390,10 @@
         "lead": "Alma は専用のタブグループの中だけで動き、使用中のタブには触れません。",
         "yourTab": "あなたのタブ",
         "browser": "ブラウザ",
+        "addTo": "{{browser}} に追加",
+        "storeHint": "開いたページで Alma Browser を追加してください",
+        "byHand": "手動で追加",
+        "store": "ウェブストア",
         "step1": "拡張機能ページを開く",
         "step1Paste": "{{address}} をアドレスバーに貼り付ける",
         "step2": "右上の「デベロッパー モード」をオンにする",
@@ -8191,6 +8196,11 @@
         "download": "ダウンロード"
     },
     "bots": {
+        "topics": {
+            "new": "新しいトピック",
+            "hide": "トピックを隠す",
+            "show": "トピックを表示"
+        },
         "responding": "{{name}} が応答中…",
         "errOpenDM": "ボット DM を開けませんでした：{{error}}",
         "newChat": {

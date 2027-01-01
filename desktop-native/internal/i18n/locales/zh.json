@@ -3307,14 +3307,14 @@
         },
         "chromeRelay": {
             "title": "浏览器扩展",
-            "regenerateConfirm": "确定重新生成认证 token？扩展会从它的文件夹里读取新 token；从别的文件夹加载的扩展需要重新安装。",
+            "regenerateConfirm": "确定重新生成认证 token？扩展会自动从 Alma 获取新 token；从别的文件夹加载的扩展需要重新安装。",
             "connected": "已连接",
             "disconnected": "未连接",
             "authToken": "认证 Token",
             "copied": "已复制",
             "copy": "复制",
             "regenerate": "重新生成",
-            "tokenDescription": "扩展会从自己的文件夹里读取，请保密。",
+            "tokenDescription": "扩展会自动从 Alma 获取，请保密。",
             "launchChrome": "启动",
             "launchDescription": "适用于 Chromium 和 Chrome for Testing。",
             "launchUnsupported": "Google Chrome 不允许这样加载扩展，请按上面的步骤安装。",
@@ -5403,7 +5403,8 @@
         "dockRestore": "还原",
         "hdUnavailable": "无法从这里打开这条对话的文件夹。",
         "hdMachineGone": "那台机器上已经没有它了。",
-        "hdMachineFilesOnly": "{{machine}} 上的会话，这里只能查看它的文件。",
+        "hdMachineFilesOnly": "{{machine}} 上的会话，这里只能查看文件、变更和提交。",
+        "hdMachineGitOld": "请更新连接 {{machine}} 的那台电脑上的 Alma，才能在这里查看提交。",
         "changeKind": {
             "code": "代码",
             "tests": "测试",
@@ -7412,6 +7413,10 @@
         "lead": "Alma 只在自己的标签页组里操作，不会动你正在用的标签页。",
         "yourTab": "你的标签页",
         "browser": "你的浏览器",
+        "addTo": "添加到 {{browser}}",
+        "storeHint": "在打开的页面上添加 Alma Browser",
+        "byHand": "手动添加",
+        "store": "应用商店",
         "step1": "打开扩展程序页面",
         "step1Paste": "把 {{address}} 粘贴到地址栏",
         "step2": "打开右上角的「开发者模式」",
@@ -8214,6 +8219,11 @@
         "download": "去下载"
     },
     "bots": {
+        "topics": {
+            "new": "新话题",
+            "hide": "收起它的话题",
+            "show": "展开它的话题"
+        },
         "responding": "{{name}} 正在回复…",
         "thinking": "{{name}} 正在思考",
         "thinkingTwo": "{{a}} 和 {{b}} 正在思考",

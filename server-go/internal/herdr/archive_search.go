@@ -83,9 +83,23 @@ loop:
 // searchArchived reads one chat from its end to the first message found. A
 // chat whose session is gone or can't be read is one without a hit.
 func (r *Runtime) searchArchived(ctx context.Context, chat *jsonx.Object, find *messageFinder) (snippet string, ok, cut bool) {
-	session, _ := chat.Val("session").(string)
-	where, _ := firstTruthy(chat.Val("cwd"), chat.Val("folder"), "").(string)
-	file := r.Transcripts.ForSession(jsonx.ToString(chat.Val("agent")), session, where)
+	var file PaneTranscript
+	if jsonx.Truthy(chat.Val("machine")) {
+		// Its copy is brought up to date first, which may take longer than
+		// a search does.
+		got := make(chan PaneTranscript, 1)
+		go func() {
+			f, _ := r.archivedTranscript(chat)
+			got <- f
+		}()
+		select {
+		case file = <-got:
+		case <-ctx.Done():
+			return "", false, true
+		}
+	} else {
+		file, _ = r.archivedTranscript(chat)
+	}
 	if file.Code != "" || !chatFormat(file.Format) {
 		return "", false, false
 	}

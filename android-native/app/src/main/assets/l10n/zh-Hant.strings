@@ -1199,6 +1199,7 @@
 "Go to Chat…" = "前往對話…";
 "Search Chats" = "搜尋對話";
 "New Chat" = "新對話";
+"New Topic" = "新話題";
 "Error ID: %@" = "錯誤 ID：%@";
 "Inbox" = "收件匣";
 "To Do" = "待辦";
@@ -1348,6 +1349,7 @@
 "This agent's folder isn't on the computer." = "這個 Agent 的資料夾不在電腦上。";
 "Not a git repository" = "不是 Git 儲存庫";
 "Couldn't read git" = "無法讀取 Git";
+"Update Alma on the computer that connects to %@ to see its git here." = "請更新連線到 %@ 的那台電腦上的 Alma，才能在這裡檢視它的 Git。";
 "Discard changes to %@?" = "放棄對 %@ 的更改？";
 "Discard Changes" = "放棄更改";
 "The file will be deleted. This can't be undone." = "這個檔案會被刪除，無法撤銷。";
@@ -1899,7 +1901,11 @@
 "Add It Again" = "重新安裝";
 "Reload the extension once" = "把擴充功能重新載入一次";
 "Press the reload button on Alma's card. After that it updates by itself." = "點一下 Alma 卡片上的重新載入按鈕，以後它會自動更新。";
-"Open this chat in Alma on your computer: the steps and the folder are there." = "在電腦上開啟 Alma 裡的這個對話，那裡有安裝步驟和要拖的資料夾。";
+"Open this chat in Alma on your computer and add it there." = "在電腦上開啟 Alma 裡的這個對話，在那裡新增。";
+"Add to %@" = "新增到 %@";
+"Add by Hand" = "手動新增";
+"Web Store" = "應用程式商店";
+"Add Alma Browser on the page that opened on your computer" = "在電腦上開啟的頁面裡新增 Alma Browser";
 "Coding agents" = "程式設計代理程式";
 "Not installed" = "未安裝";
 "Update" = "更新";
@@ -2027,3 +2033,4 @@
 "OpenAI compatible" = "OpenAI 相容";
 "Keys and Trackpad" = "鍵盤和觸控板";
 "Hide Keys and Trackpad" = "隱藏鍵盤和觸控板";
+"Update Alma on your computer to open several chats with a bot." = "更新電腦上的 Alma 後才能和一個機器人同時開幾個對話。";

@@ -996,7 +996,11 @@ func (a *App) cmpSubmit(key, text string) bool {
 	}
 	if rest, ok := cmpNewCommand(text); ok {
 		if bot := a.botDMFor(key); bot != nil {
-			a.botNewChat(bot.ID, rest) // bots_new_chat.go
+			if a.botTopicFor(key) != nil { // a topic's, never the bot's main chat
+				a.botNewTopic(bot.ID, key, rest) // bots_topics.go
+			} else {
+				a.botNewChat(bot.ID, rest) // bots_new_chat.go
+			}
 			return true
 		}
 	}

@@ -3301,14 +3301,14 @@
         },
         "chromeRelay": {
             "title": "瀏覽器擴充功能",
-            "regenerateConfirm": "確定重新生成認證 token？擴充功能會從它的資料夾裡讀取新 token；從別的資料夾載入的擴充功能需要重新安裝。",
+            "regenerateConfirm": "確定重新生成認證 token？擴充功能會自動從 Alma 取得新 token；從別的資料夾載入的擴充功能需要重新安裝。",
             "connected": "已連線",
             "disconnected": "未連線",
             "authToken": "認證 Token",
             "copied": "已複製",
             "copy": "複製",
             "regenerate": "重新生成",
-            "tokenDescription": "擴充功能會從自己的資料夾裡讀取，請保密。",
+            "tokenDescription": "擴充功能會自動從 Alma 取得，請保密。",
             "launchChrome": "啟動",
             "launchDescription": "適用於 Chromium 和 Chrome for Testing。",
             "launchUnsupported": "Google Chrome 不允許這樣載入擴充功能，請按上面的步驟安裝。",
@@ -5397,7 +5397,8 @@
         "dockRestore": "還原",
         "hdUnavailable": "無法從這裡開啟這條對話的資料夾。",
         "hdMachineGone": "那台機器上已經沒有它了。",
-        "hdMachineFilesOnly": "{{machine}} 上的工作階段，這裡只能檢視它的檔案。",
+        "hdMachineFilesOnly": "{{machine}} 上的工作階段，這裡只能檢視檔案、變更和提交。",
+        "hdMachineGitOld": "請更新連線到 {{machine}} 的那台電腦上的 Alma，才能在這裡檢視提交。",
         "changeKind": {
             "code": "程式碼",
             "tests": "測試",
@@ -7350,6 +7351,10 @@
         "lead": "Alma 只在自己的分頁群組裡操作，不會動你正在用的分頁。",
         "yourTab": "你的分頁",
         "browser": "你的瀏覽器",
+        "addTo": "新增到 {{browser}}",
+        "storeHint": "在開啟的頁面上新增 Alma Browser",
+        "byHand": "手動新增",
+        "store": "應用程式商店",
         "step1": "開啟擴充功能頁面",
         "step1Paste": "把 {{address}} 貼上到位址列",
         "step2": "開啟右上角的「開發者模式」",
@@ -8104,6 +8109,11 @@
         }
     },
     "bots": {
+        "topics": {
+            "new": "新話題",
+            "hide": "收起它的話題",
+            "show": "展開它的話題"
+        },
         "responding": "{{name}} 正在回覆…",
         "thinking": "{{name}} 正在思考",
         "thinkingTwo": "{{a}} 和 {{b}} 正在思考",

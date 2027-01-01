@@ -57,6 +57,14 @@ struct DevThreadsSurface: View {
                     }
                 }
             }
+            // ALMA_DEV_THREADS_TOPICS=1: two topics open with Designer (with
+            // ALMA_DEV_THREADS_BOTS).
+            if ProcessInfo.processInfo.environment["ALMA_DEV_THREADS_TOPICS"] == "1" {
+                for (i, title) in ["Icon for the spring release", "Colours of the charts"].enumerated() {
+                    threads.append(["id": .string("topic\(i)"), "title": .string(title), "metadata": ["botDm": ["botId": "designer", "slug": "designer"]],
+                                    "updatedAt": Self.iso(Double(3 + i * 20)), "createdAt": Self.iso(Double(60 + i))])
+                }
+            }
             app.devSeedThreads(threads.compactMap(ChatThread.init), workspaces: workspaces.compactMap(Workspace.init),
                                labels: Self.labels.compactMap(ThreadLabel.init))
             if longMeta {

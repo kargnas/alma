@@ -3295,14 +3295,14 @@
     },
     "chromeRelay": {
       "title": "Tarayıcı Eklentisi",
-      "regenerateConfirm": "Yeni bir yetkilendirme jetonu oluşturulsun mu? Eklenti klasöründen alıyor; başka bir klasörden yüklenmişse yeniden eklenmesi gerekir.",
+      "regenerateConfirm": "Yeni bir yetkilendirme jetonu oluşturulsun mu? Eklenti yenisini Alma'dan kendiliğinden alır; başka bir klasörden yüklenmişse yeniden eklenmesi gerekir.",
       "connected": "Bağlandı",
       "disconnected": "Bağlı değil",
       "authToken": "Yetkilendirme Jetonu",
       "copied": "Kopyalandı",
       "copy": "Kopyala",
       "regenerate": "Yeniden Oluştur",
-      "tokenDescription": "Eklenti klasöründen okur. Gizli tutun.",
+      "tokenDescription": "Eklenti bunu Alma'dan kendiliğinden alır. Gizli tutun.",
       "launchChrome": "Başlat",
       "launchDescription": "Chromium ve Chrome for Testing ile çalışır.",
       "launchUnsupported": "Google Chrome buna izin vermiyor. Yukarıdaki adımlarla eklentiyi ekleyin.",
@@ -5377,7 +5377,8 @@
     "dockRestore": "Geri yükle",
     "hdUnavailable": "Bu sohbetin klasörü buradan açılamıyor.",
     "hdMachineGone": "O makinede artık orada değil.",
-    "hdMachineFilesOnly": "{{machine}} üzerindeki sohbet için yalnızca dosyaları burada gösterilebilir.",
+    "hdMachineFilesOnly": "{{machine}} üzerindeki sohbet için burada yalnızca dosyalar ve değişiklikler gösterilebilir.",
+    "hdMachineGitOld": "Commit'leri burada görmek için {{machine}} makinesine bağlanan bilgisayardaki Alma'yı güncelleyin.",
     "changeKind": {
       "code": "Kod",
       "tests": "Testler",
@@ -7388,6 +7389,10 @@
     "lead": "Alma kendi sekme grubunda çalışır ve sekmenize dokunmaz.",
     "yourTab": "Sekmeniz",
     "browser": "tarayıcınız",
+    "addTo": "{{browser}} tarayıcısına ekle",
+    "storeHint": "Açılan sayfada Alma Browser'ı ekleyin",
+    "byHand": "Elle ekle",
+    "store": "Web Mağazası",
     "step1": "Uzantılar sayfası açın",
     "step1Paste": "{{address}}'yı adres çubuğuna yapıştırın",
     "step2": "Geliştirici modunu etkinleştirin, sağ üstte",
@@ -8156,6 +8161,11 @@
     }
   },
   "bots": {
+    "topics": {
+      "new": "Yeni konu",
+      "hide": "Konularını gizle",
+      "show": "Konularını göster"
+    },
     "responding": "{{name}} yanıt veriyor…",
     "thinking": "{{name}} düşünüyor",
     "thinkingTwo": "{{a}} ve {{b}} düşünüyor",

@@ -20,7 +20,7 @@ type botsState struct {
 	proposals        []api.BotProposal
 	deciding         bool // an answer to a proposal is on its way
 	templates        []api.BotTemplate
-	roles            []api.BotRole // role files a new bot can start from
+	roles            api.BotRoleFiles // role files a new bot can start from
 	rooms            []api.BotRoom
 	groupTargets     []api.GroupTarget
 	groupMemberships []api.BotGroupMembership

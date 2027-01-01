@@ -26,12 +26,36 @@ class L10nTest {
         assertEquals(File("../../ios-native/Alma/Resources/ko.lproj/Localizable.strings").readText(), File("src/main/assets/l10n/ko.strings").readText())
     }
 
+    @Test fun koreanIOSDemoIsWhole() {
+        val demo = File("../../ios-native/Alma/Demo")
+        val english = demo.listFiles()!!.flatMap { f -> Regex("""\b[ts]\("((?:[^"\\]|\\.)*)",\s*"""").findAll(f.readText()).map { it.groupValues[1] } }
+            .filter { "\\(" !in it }
+        val korean = Regex("""(?m)^        "((?:[^"\\]|\\.)*)": """").findAll(File(demo, "DemoKorean.swift").readText()).map { it.groupValues[1] }.toList()
+        assertEquals(english.distinct().sorted(), korean.sorted())
+    }
+
     @Test fun koreanStrings() {
         val t = L10n.Table().apply { for (f in listOf("ko.strings", "ko.android.strings")) load(File("src/main/assets/l10n/$f").readText()) }
         assertEquals("채팅 3개", t.lookup("3 chats"))
         assertEquals("언어", t.lookup("Language"))
         assertEquals("Designer 외 3명 생각 중", t.lookup("Designer and 3 more are thinking"))
         assertEquals("30분마다", t.lookup("Every 30 minutes"))
+    }
+
+    /** `T` translates what it draws, and the "Remove %@" keys match people's
+     *  own words too: those are drawn `verbatim` (postmortem 841). */
+    @Test fun peoplesOwnWordsAreNotTranslated() {
+        assertEquals("移除 duplicates", table().lookup("Remove duplicates"))
+        assertEquals("3 个完成", table().lookup("3 done"))
+        assertEquals("1,204 个完成", table().lookup("1,204 done"))
+        assertEquals(null, table().lookup("Asks for proof before anything is called done"))
+        val own = Regex("""\bT\((\w+\??\.displayTitle|\w+\??\.targetName|(bot|room|author|squad|skill|file|pane|thread|chat)\??\.(name|title|displayName)|attachment\.filename|snapshot\.name\(pane\))\b""")
+        val missed = File("src/main/java").walkTopDown().filter { it.extension == "kt" }.flatMap { f ->
+            f.readLines().mapIndexedNotNull { i, line ->
+                if (own.containsMatchIn(line) && "verbatim = " !in line) "${f.name}:${i + 1} ${line.trim()}" else null
+            }
+        }.toList()
+        assertEquals(emptyList<String>(), missed)
     }
 
     @Test fun exactKeys() {

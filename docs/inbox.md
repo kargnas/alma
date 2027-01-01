@@ -115,6 +115,9 @@ shows several has the chat once: when it can reach the computer the terminal
 lives on, what that one says of it counts, a row or none; else the row of
 another that lists it.
 
+`daily: true` says that this computer has the daily reminder (below): a phone
+shows the setting only for one that does.
+
 ```ts
 type Item = {
   key: string;
@@ -195,6 +198,12 @@ message goes (`ibx_open.go`, the setting `general.unreadOpens`: `chat` or
 `inbox`). In the inbox, reading never leaves it: only the right side changes.
 It can be hidden in Settings, "Features to show" (`inbox`).
 
+Every remembered computer that is connected has its inbox in the same list
+(`ibx_far.go`), through the connection its chats already use. A row says which
+computer it is on, and is read and answered there. One that drops out for a
+moment changes nothing; after 15 seconds its rows say it is offline, and can
+only be read.
+
 ## On the phones
 
 iOS `ios-native/Alma/Inbox/`, Android `android-native/.../inbox/`: the first
@@ -205,8 +214,12 @@ On every client `read` is a folded group at the end of the list. It never opens
 by itself, and a card of it brings up no other when it is put back.
 
 - **Every paired computer** keeps its own inbox. The phone follows
-  `/ws/inbox` of each and puts the lists together; what was last seen of a
-  computer that is away stays in the list, and can only be read.
+  `/ws/inbox` of each and puts the lists together, a Herdr chat that several
+  of them list once (`InboxMerge`, the same rule as on the desktop). What was
+  last seen of a computer that is away stays in the list, and can only be read.
+- **Done, Later and seen** go to every computer in reach that lists the chat,
+  an answer only to the one its row is from. When that changes, with the card
+  open, what was begun on the card stays.
 - **The number** on the tab and on the app's icon is `decide`, added up over
   the computers.
 - **A click on an unread message** (a notification, a row under Unread) opens
@@ -220,18 +233,38 @@ is shown and nothing rings. A phone asks for it in its push settings
 (`inbox`: `count` or `wake`); one that turned notifications off gets none.
 
 ```json
-{"kind": "inbox", "count": "2", "gone": "alma:t1@1767190000000 herdr:w1:p2@1767190000000", "mac": "mac1"}
+{"kind": "inbox", "count": "2", "far": "core2:1", "gone": "alma:t1@1767190000000 herdr:w1:p2@1767190000000", "mac": "mac1"}
 ```
 
 - `count`: how many wait for a decision on that computer. A phone paired with
   this computer alone asks for `count`, and iOS sets it as the icon's number
   (`aps.badge`) without starting the app; one with several asks for `wake`
   and adds them up itself.
+- `far`: how many of those live on which other computer, by its `core`. That
+  one tells of them too, so a phone paired with both leaves them out here.
 - `gone`: chats that left the inbox, and when. Their notifications leave the
   phone, except those that came later. At most 40.
 
 Android gets the push only when `gone` has something in it: its icon has no
 number of its own to set.
+
+## The daily reminder
+
+Off by default. `general.inboxReminder` is a time of the computer's clock,
+`"HH:MM"`, or empty, set in Settings, General, or on a phone. Once a day, at
+that time, the computer says how many wait for a decision and how many to be
+read, without the replies the lists fold away as old
+(`internal/server/inbox_daily.go`). It says nothing when nothing waits, or
+while the inbox is hidden. A computer that was asleep says it when it wakes, if
+the day isn't over; a time set after it has passed counts from tomorrow.
+
+- The desktop app gets `inbox_reminder` (`{decide, review}`) on `/ws/threads`,
+  adds the inboxes of the computers it is connected to, and shows one
+  notification that stays until it is clicked or the inbox is opened
+  (`ibx_daily.go`).
+- The phones get a push of the kind `reminder` when nobody is at the computer.
+  It is of no chat: a tap opens the list. It isn't held back for a summary, and
+  a phone that turned notifications off gets none.
 
 ## From the command line
 

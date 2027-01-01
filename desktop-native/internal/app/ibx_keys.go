@@ -54,7 +54,7 @@ func (a *App) ibxShortcuts(c *ui.Context) {
 			a.ibxKeep(s.sel)
 		}
 	case once(ui.KeyH):
-		if s.sel != "" && !s.elsewhere && s.cur.Later == 0 && s.cur.Group != ibxPast {
+		if s.sel != "" && !s.elsewhere && s.cur.Later == 0 && s.cur.Group != ibxPast && !a.ibxAway(s.cur.Host) {
 			s.later = true
 		}
 	case once(ui.KeyEnter):
@@ -92,7 +92,7 @@ func (a *App) ibxEscape() bool {
 func (a *App) ibxDigit(n int) {
 	s := &a.ibx
 	k := a.ibxAsk()
-	if k == nil || k.Ask == nil || k.ReadOnly || s.elsewhere || len(k.Ask.Questions) == 0 {
+	if k == nil || k.Ask == nil || k.ReadOnly || s.elsewhere || a.ibxAway(k.Host) || len(k.Ask.Questions) == 0 {
 		return
 	}
 	st := a.ibxDraft(k)

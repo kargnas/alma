@@ -81,6 +81,7 @@ type inboxHub struct {
 	poke   func()
 	ws     *wshub.Channel // /ws/inbox
 	phones *inboxPhones
+	daily  *inboxDaily
 	blind  bool // under looking: the terminals could not be seen
 	// panes is each agent's pane as it last was, missed when one dropped out
 	// of the snapshot, was its status at the last look. All under looking.
@@ -148,7 +149,7 @@ func (s *Server) newInbox() *inboxHub {
 		defer cancel()
 		b.look(ctx)
 	})
-	b.phones = newInboxPhones(s)
+	b.phones, b.daily = newInboxPhones(s), b.newDaily()
 	b.ws = &wshub.Channel{Name: "inbox", Admit: s.admitWS, OnClientOpen: b.greet}
 	var mark string
 	b.panesSeen = later(inboxLookWait, func() {
@@ -658,7 +659,7 @@ func (b *inboxHub) look(ctx context.Context) {
 	if !changed {
 		return
 	}
-	b.phones.changed(before, items, b.blind)
+	b.phones.changed(before, items, b.blind, b.core())
 	b.ws.Broadcast(smallws.Frame(inboxChanged, data, time.Now()), nil)
 	if !(first && len(items) == 0) && b.s.Threads != nil {
 		_ = b.s.Threads.Broadcast(ctx, inboxChanged, json.RawMessage(jsonx.Marshal(data)), nil)
@@ -1488,11 +1489,13 @@ func (b *inboxHub) start(ctx context.Context) {
 		log.Printf("[Inbox] open: %v", err)
 	}
 	b.poke()
+	b.daily.changed(inboxDailyStart)
 }
 
 func (b *inboxHub) stop() {
 	b.closing.Store(true)
 	b.phones.stop()
+	b.daily.stop()
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.wake != nil {

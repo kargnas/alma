@@ -28,7 +28,7 @@ var ibxCup = lucide(`<path d="M4.5 5h12v6.5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"></p
 func (a *App) ibxPage(c *ui.Context, p *theme.Palette) {
 	s := &a.ibx
 	a.hds.shownPane = ""
-	if s.data == nil {
+	if a.ibxAll() == nil {
 		if s.err == "" || s.getting {
 			hdsEmpty(c, p, nil, true, i18n.T("herdr.empty.connecting", "Connecting…"), "")
 			return
@@ -68,7 +68,25 @@ func (a *App) ibxFooted(k *api.InboxAsk) bool {
 	return !a.ibx.elsewhere && (k != nil || a.ibxPR() != nil)
 }
 
-// ibxFrom says where the open row lives.
+// ibxBot is the bot a row's chat is with, nil while its computer's bots are
+// not known here.
+func (a *App) ibxBot(it *api.InboxItem) *api.BotProfile {
+	if it.Host != "" {
+		if a = a.rcRoot().rc.kids[it.Host]; a == nil {
+			return nil
+		}
+	}
+	return a.botDMFor(it.Open.ThreadID)
+}
+
+func (a *App) ibxHostName(host string) string {
+	if h := a.rcHost(host); h != nil {
+		return hdsHostName(h)
+	}
+	return host
+}
+
+// ibxFrom says where the open row lives, another computer included.
 func (a *App) ibxFrom(it *api.InboxItem) string {
 	var words []string
 	switch it.Source {
@@ -76,7 +94,7 @@ func (a *App) ibxFrom(it *api.InboxItem) string {
 		words = append(words, "Herdr", leadAgentLabel(it.Agent))
 	case "bot":
 		words = append(words, "Personal bot")
-		if bot := a.botDMFor(it.Open.ThreadID); bot != nil {
+		if bot := a.ibxBot(it); bot != nil {
 			words[0] = bot.Name
 		}
 	case "board":
@@ -91,6 +109,9 @@ func (a *App) ibxFrom(it *api.InboxItem) string {
 		words = append(words, "Lead")
 	}
 	words = append(words, it.Project)
+	if it.Host != "" {
+		words = append(words, a.ibxHostName(it.Host))
+	}
 	out := words[:0]
 	for _, w := range words {
 		if w = strings.TrimSpace(w); w != "" && w != it.Title {
@@ -143,7 +164,7 @@ func (a *App) ibxBar(c *ui.Context, p *theme.Palette, rows []*api.InboxItem) {
 			}
 		}
 		switch {
-		case s.elsewhere:
+		case s.elsewhere || a.ibxAway(it.Host):
 		case it.Group == ibxPast:
 			if it.Back && ibxWord(c, p, "back", i18n.T("inbox.putBack", "Put back in Inbox"), "U").Clicked() {
 				a.ibxPutBack(it)
@@ -156,7 +177,7 @@ func (a *App) ibxBar(c *ui.Context, p *theme.Palette, rows []*api.InboxItem) {
 			}
 			if it.Later > 0 {
 				if ibxWord(c, p, "back", i18n.T("herdr.later.backToList", "Back to list"), "").Clicked() {
-					a.ibxWake([]string{it.Key})
+					a.ibxWake(a.ibxWith([]api.InboxItem{it}))
 				}
 			} else {
 				later := ibxWord(c, p, "later", i18n.T("inbox.later", "Later"), "H")
@@ -216,6 +237,9 @@ func (a *App) ibxHeading(c *ui.Context, p *theme.Palette) {
 		when = i18n.T("inbox.read", "Read") + " " + when
 	}
 	from += " · " + when
+	if a.ibxAway(it.Host) {
+		from += " · " + i18n.T("herdr.route.offline", "Offline")
+	}
 	ui.Column(c.Key("heading")).FillWidth().Gap(4).Margin(0, 0, 4, 0).Children(func() {
 		ui.Text(c.Key("title"), title).FontSize(17).LineHeight(1.35).FontWeight(600).TextColor(p.Foreground).
 			TextAlign(ui.Start).MaxLines(2).Ellipsis("…").Selectable()
@@ -276,7 +300,7 @@ func (a *App) ibxWords(c *ui.Context, p *theme.Palette, d *ibxDet, k *api.InboxA
 					})
 				} else if s.cur.Preview != "" { // the list has a line of it already
 					ui.Text(c.Key("pre"), s.cur.Preview).FontSize(textSm).LineHeight(1.5).TextColor(p.MutedForeground)
-				} else {
+				} else if !a.ibxAway(s.cur.Host) {
 					ibxWaiting(c, p)
 				}
 				return
@@ -397,11 +421,12 @@ func ibxPRCard(c *ui.Context, p *theme.Palette, pr *api.InboxPR) {
 func (a *App) ibxCardOf(c *ui.Context, p *theme.Palette, k *api.InboxAsk) {
 	s := &a.ibx
 	st := a.ibxDraft(k)
+	away := a.ibxAway(k.Host)
 	busy := st.busy != 0
 	s.typing = false
 	in := func(key string) ui.Element { return ui.Column(c.Key(key)).FillWidth().Padding(0, ibxCardIn) }
-	quiet := func(key, t string) {
-		in(key).Children(func() {
+	quiet := func(key, t string) ui.Element {
+		return in(key).Children(func() {
 			ui.Text(c, t).FontSize(textSm).LineHeight(1.5).TextColor(p.MutedForeground).TextAlign(ui.Start).Selectable()
 		})
 	}
@@ -440,9 +465,13 @@ func (a *App) ibxCardOf(c *ui.Context, p *theme.Palette, k *api.InboxAsk) {
 		} else if len(ask.Questions) > 0 {
 			s.q = min(max(s.q, 0), len(ask.Questions)-1)
 			a.ibxQuestion(c.Key("q"+itoa(s.q)), p, k, st, s.q)
-			if k.Expired {
+			if k.Expired && !away {
 				quiet("late", i18n.T("inbox.expired", "That turn is over. Your answer goes out as a new message."))
 			}
+		}
+		if away {
+			quiet("away", i18n.T("inbox.away", "{{name}} can't be reached. You can answer once it's back.", "name", a.ibxHostName(k.Host))).Padding(0, ibxCardIn, ibxCardIn-2, ibxCardIn)
+			return
 		}
 		if k.ReadOnly && ask.Source == "approval" {
 			return
@@ -558,19 +587,23 @@ func (a *App) ibxQuestion(c *ui.Context, p *theme.Palette, k *api.InboxAsk, st *
 			}
 			s.typing = in.Focused()
 		}
+		away := a.ibxAway(k.Host)
+		writes := !away || st.texts[i] != "" // what was begun stays on show
 		for j, o := range q.Options {
 			n := j + 1
 			if o.Kind == "text" {
-				own(n)
+				if writes {
+					own(n)
+				}
 				continue
 			}
 			o.Label = ibxOptionLabel(ask.Source, o)
-			busy := st.busy != 0
+			busy := st.busy != 0 || away
 			if ibxOption(c.Key("o"+itoa(n)), p, o, n, q.Multi, st.picks[i][n], busy).Clicked() && !busy {
 				ibxTick(st, q, i, n)
 			}
 		}
-		if n := ibxOwnAt(q); n > len(q.Options) {
+		if n := ibxOwnAt(q); n > len(q.Options) && writes {
 			own(n)
 		}
 	})
@@ -647,7 +680,7 @@ func ibxAllows(ask *api.LeadAsk, st *leadDetailSt) bool {
 func (a *App) ibxSubmit() {
 	s := &a.ibx
 	k := a.ibxAsk()
-	if k == nil || k.Ask == nil || k.ReadOnly || s.elsewhere {
+	if k == nil || k.Ask == nil || k.ReadOnly || s.elsewhere || a.ibxAway(k.Host) {
 		return
 	}
 	st := a.ibxDraft(k)

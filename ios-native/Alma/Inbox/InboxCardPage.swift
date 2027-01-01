@@ -93,7 +93,7 @@ struct InboxCardPage: View {
         }
     }
 
-    private func cardID(_ row: InboxRow) -> String { row.id + "|" + (inbox.ask?.id ?? "") }
+    private func cardID(_ row: InboxRow) -> String { row.place(inbox.ask) }
     private func barName(_ row: InboxRow) -> String? { unnamed == cardID(row) ? row.item.name : nil }
 
     private func place(_ name: String?) -> some View {

@@ -823,6 +823,7 @@
 "Download the %@ model in Settings → Voice Input." = "설정 → 음성 입력에서 %@ 모델을 다운로드하세요.";
 "Add your Doubao keys in Settings → Voice Input." = "설정 → 음성 입력에서 Doubao 키를 추가하세요.";
 "Dictation didn't start. Try again." = "받아쓰기가 시작되지 않았어요. 다시 시도해 주세요.";
+"Dictation stopped when you left Alma." = "Alma에서 나가 받아쓰기가 중지되었어요.";
 "Speech recognition can't take this audio." = "음성 인식에서 이 오디오를 처리할 수 없어요.";
 "The microphone is busy with a call or another app." = "통화나 다른 앱이 마이크를 사용하고 있어요.";
 "No microphone input." = "마이크 입력이 없어요.";
@@ -830,6 +831,12 @@
 "Finishing…" = "마무리하는 중…";
 "No display" = "디스플레이 없음";
 "Copied from the computer" = "컴퓨터에서 복사했어요";
+"Picture in Picture" = "PIP";
+"Showing in Picture in Picture" = "PIP로 표시 중";
+"Picture in Picture could not start" = "PIP를 시작하지 못했어요";
+"Showing in its own window" = "별도 창에 표시 중";
+"The window could not open" = "창을 열지 못했어요";
+"Alma is open in another window" = "Alma가 다른 창에 열려 있어요";
 "Unlocking…" = "잠금 해제 중…";
 "Enter its login password to unlock it." = "잠금을 해제하려면 컴퓨터의 로그인 비밀번호를 입력하세요.";
 "Forward Delete" = "앞으로 삭제";

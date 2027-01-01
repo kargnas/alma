@@ -67,7 +67,7 @@ func AgentsOnPath(pathValue, goos, agyPath string) map[string]bool {
 	dirs:
 		for _, d := range dirs {
 			for _, e := range exts {
-				if executable(filepath.Join(d, kind+e), goos) {
+				if executable(filepath.Join(d, AgentProgram(kind)+e), goos) {
 					found[kind] = true
 					break dirs
 				}
@@ -91,26 +91,35 @@ func ParseShellProbe(stdout string) map[string]bool {
 		if i < 0 {
 			continue
 		}
-		kind := jsonx.TrimJS(line[i+len(installedAgentMark):])
+		program := jsonx.TrimJS(line[i+len(installedAgentMark):])
 		for _, k := range taskAgents {
-			if k == kind {
-				found[kind] = true
+			if AgentProgram(k) == program {
+				found[k] = true
 			}
 		}
 	}
 	return found
 }
 
+// taskPrograms is taskPrograms(): the command of each of taskAgents.
+func taskPrograms() []string {
+	out := make([]string, len(taskAgents))
+	for i, k := range taskAgents {
+		out[i] = AgentProgram(k)
+	}
+	return out
+}
+
 // ShellProbeScript is shellProbeScript().
 func ShellProbeScript() string {
-	return `for a in ` + strings.Join(taskAgents, " ") + `; do command -v "$a" >/dev/null 2>&1 && printf '` + installedAgentMark + `%s\n' "$a"; done; exit 0`
+	return `for a in ` + strings.Join(taskPrograms(), " ") + `; do command -v "$a" >/dev/null 2>&1 && printf '` + installedAgentMark + `%s\n' "$a"; done; exit 0`
 }
 
 // WslProbeScript is wslProbeScript(): only commands the distro has itself.
 // WSL puts Windows' PATH after its own, so npm's extensionless shims under
 // /mnt/c would pass for Linux agents.
 func WslProbeScript() string {
-	return `for a in ` + strings.Join(taskAgents, " ") + `; do p=$(command -v "$a" 2>/dev/null) && case "$p" in /mnt/*) ;; *) printf '` + installedAgentMark + `%s\n' "$a" ;; esac; done; exit 0`
+	return `for a in ` + strings.Join(taskPrograms(), " ") + `; do p=$(command -v "$a" 2>/dev/null) && case "$p" in /mnt/*) ;; *) printf '` + installedAgentMark + `%s\n' "$a" ;; esac; done; exit 0`
 }
 
 // WslProbeArgs is wslProbeArgs: wsl.exe's arguments, the probe in the

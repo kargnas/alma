@@ -2266,7 +2266,8 @@ func New(cfg Config) *Server {
 			return s.memories.Related(ctx, query)
 		},
 		GoHerdrAvailable: s.herdrGoCoding, GoHerdrChats: s.herdrGoChats, // G143
-		AutoResumeOn: func(ctx context.Context) bool { return autoResumeUsageLimitStored(ctx, s.DB()) }}
+		AutoResumeOn: func(ctx context.Context) bool { return autoResumeUsageLimitStored(ctx, s.DB()) },
+		LastSaid:     s.lastSaid, NewTopicChat: s.newTopicChat}
 	s.Personal = &personal.Service{Node: personalHost, Idle: s.personalIdle} // G22
 	// G38a: the agent Go attaches at a lazy boot (g38_personal.go).
 	personalHost.Pending, personalHost.Idle = s.Personal.Pending, s.nodeIdle

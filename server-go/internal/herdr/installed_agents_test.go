@@ -92,15 +92,15 @@ func TestInstalledAgentsProbe(t *testing.T) {
 
 	src := readNodeSource(t, "installed-agents.ts")
 	for _, line := range []string{
-		"export const HERDR_AGENT_KINDS = ['claude', 'codex', 'pi', 'omp', 'amp', 'opencode', 'devin', 'hermes', 'agy', 'grok', 'codebuddy'] as const;",
+		"export const HERDR_AGENT_KINDS = ['claude', 'codex', 'pi', 'omp', 'amp', 'opencode', 'devin', 'hermes', 'agy', 'grok', 'codebuddy', 'dim'] as const;",
 		"const TTL_MS = 60_000;",
 		"const SHELL_TIMEOUT_MS = 6_000;",
 		"const MARK = '@@alma-agent:';",
 		"accessSync(file, process.platform === 'win32' ? constants.F_OK : constants.X_OK);",
 		"const exts = platform === 'win32' ? ['.exe', '.cmd', '.bat', '.ps1', ''] : [''];",
 		"if (!found.has('agy') && existsSync(defaultAgyBinaryPath())) found.add('agy');",
-		"return `for a in ${HERDR_AGENT_KINDS.join(' ')}; do command -v \"$a\" >/dev/null 2>&1 && printf '${MARK}%s\\\\n' \"$a\"; done; exit 0`;",
-		"return `for a in ${HERDR_AGENT_KINDS.join(' ')}; do p=$(command -v \"$a\" 2>/dev/null) && case \"$p\" in /mnt/*) ;; *) printf '${MARK}%s\\\\n' \"$a\" ;; esac; done; exit 0`;",
+		"return `for a in ${PROGRAMS.join(' ')}; do command -v \"$a\" >/dev/null 2>&1 && printf '${MARK}%s\\\\n' \"$a\"; done; exit 0`;",
+		"return `for a in ${PROGRAMS.join(' ')}; do p=$(command -v \"$a\" 2>/dev/null) && case \"$p\" in /mnt/*) ;; *) printf '${MARK}%s\\\\n' \"$a\" ;; esac; done; exit 0`;",
 		"const login = 's=$(getent passwd \"$(id -un)\" 2>/dev/null | cut -d: -f7); exec \"${s:-${SHELL:-/bin/sh}}\" -ilc \"$0\"';",
 		"return ['-d', distro, '-e', 'sh', '-c', login, wslProbeScript()];",
 		"const shell = process.env.SHELL || (process.platform === 'darwin' ? '/bin/zsh' : '/bin/bash');",

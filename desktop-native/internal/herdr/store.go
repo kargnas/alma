@@ -1482,6 +1482,8 @@ func StartArgs(kind AgentKind) []string {
 		return []string{"--always-approve"}
 	case "devin":
 		return []string{"--permission-mode", "dangerous"}
+	case "dim":
+		return []string{"--permission", "full-access"}
 	case "amp":
 		return []string{"--dangerously-allow-all"}
 	case "gemini", "hermes":
@@ -1756,6 +1758,8 @@ func ApplyPermissionMode(agent string, flags []string, mode string) []string {
 			out = append([]string{"--always-approve"}, out...)
 		}
 		return out
+	case "dim":
+		return applyDimPermission(flags, mode)
 	case "devin":
 		hasAskMode := false
 		for i := 0; i < len(flags); i++ {

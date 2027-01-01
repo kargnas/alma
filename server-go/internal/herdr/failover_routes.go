@@ -298,7 +298,7 @@ func (s *Service) handoffRoute(w http.ResponseWriter, r *http.Request, body []by
 		toAgent = trimmedStr(b.Val("agent"))
 	}
 	if toAgent != "" && !isTaskAgent(toAgent) {
-		rpcError(w, r, 400, "bad_request", "to agent must be one of claude, codex, pi, omp, amp, opencode, devin, hermes, agy, grok or codebuddy")
+		rpcError(w, r, 400, "bad_request", "to agent must be one of claude, codex, pi, omp, amp, opencode, devin, hermes, agy, grok, codebuddy or dim")
 		return nil
 	}
 	account := trimmedStr(b.Val("account"))

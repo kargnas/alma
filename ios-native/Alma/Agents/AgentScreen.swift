@@ -541,6 +541,8 @@ struct PendingPrompt: Equatable, Sendable {
         /// What answers it in place of its number: groups of keys, a pause
         /// between them (agy's approval panel, `agyApprovalOptions`).
         var keys: [[String]]? = nil
+        /// The choice takes the user's words, in a field `keys` open (Dim).
+        var write: Write? = nil
         var id: String { number }
 
         /// agy's own row for the user's words. Claude Code's "Type
@@ -551,6 +553,13 @@ struct PendingPrompt: Equatable, Sendable {
         var writeInIsOpen: Bool { label.hasPrefix(PendingPrompt.writeInOpen) }
         /// A row for the user's words that still shows its hint.
         var hasNoWordsYet: Bool { label.hasPrefix("Type something") || isWriteIn }
+    }
+
+    /// How words go into a choice's field: as many erased as it holds, then
+    /// the words, then the keys that send them.
+    struct Write: Equatable, Sendable {
+        var erase: Int
+        var done: [[String]]
     }
 
     /// What the question is about, from the panel above it: the tool, what
@@ -581,6 +590,8 @@ struct PendingPrompt: Equatable, Sendable {
     /// A multiple-choice question's closing row (`Submit`, or `Next` before
     /// another question): its label, and its row, after the options it follows.
     var submit: (label: String, row: Int)?
+    /// What submits it, where no cursor goes to its row (Dim).
+    var submitKeys: [[String]]?
     /// The row the cursor is on. Rows run the options, with `submit` among them.
     var cursor: Int?
     /// The choices carry no numbers on screen (Claude Code's own dialogs,
@@ -618,7 +629,7 @@ struct PendingPrompt: Equatable, Sendable {
 
     static func == (a: Self, b: Self) -> Bool {
         a.question == b.question && a.options == b.options && a.cursor == b.cursor && a.context == b.context && a.header == b.header && a.bare == b.bare && a.cancel == b.cancel
-            && a.hints == b.hints && a.fromCall == b.fromCall && a.spaceToggles == b.spaceToggles
+            && a.hints == b.hints && a.fromCall == b.fromCall && a.spaceToggles == b.spaceToggles && a.submitKeys == b.submitKeys
             && a.tabs == b.tabs && a.tab == b.tab
             && a.submit?.label == b.submit?.label && a.submit?.row == b.submit?.row
     }
@@ -678,6 +689,7 @@ struct PendingPrompt: Equatable, Sendable {
     /// "Write-in...".
     func isFreeText(_ i: Int) -> Bool {
         let option = options[i]
+        if option.write != nil || option.keys != nil { return option.write != nil }
         if option.hasNoWordsYet { return true }
         return submit != nil && option.checked != nil && i == options.lastIndex { $0.checked != nil }
     }
@@ -869,6 +881,7 @@ struct PendingPrompt: Equatable, Sendable {
         var whole = blankHcNotes(screen.components(separatedBy: "\n"))
         if let approval = agyApproval(whole) { return approval }
         if let approval = ompApproval(whole) { return approval }
+        if let asked = dimPrompt(whole) { return asked }
         if let sheet = ompSwitchSheet(whole) { return sheet }
         let off = max(0, whole.count - 40)
         var raw = Array(whole[off...])
@@ -1116,8 +1129,8 @@ struct PendingPrompt: Equatable, Sendable {
     /// (X: @Orz_C). desktop-native's herdr.InputBoxShows.
     static func inputBoxShows(_ screen: String) -> Bool {
         let lines = blankHcNotes(screen.components(separatedBy: "\n"))
-        // agy's and omp's approval panels stand over their input boxes.
-        if agyApprovalRow(lines) != nil || ompApprovalRow(lines) != nil { return false }
+        // agy's, omp's and Dim's panels stand over their input boxes.
+        if agyApprovalRow(lines) != nil || ompApprovalRow(lines) != nil || dimPrompt(lines) != nil { return false }
         var h = hintRow(lines)
         if h == nil, let last = lines.lastIndex(where: { !$0.trimmingCharacters(in: frame).isEmpty }),
            lines[last].trimmingCharacters(in: frame).prefixMatch(of: /(\? for shortcuts|Press up to edit queued messages)\b/) != nil {
@@ -1169,7 +1182,7 @@ struct PendingPrompt: Equatable, Sendable {
     /// its input box all through a turn. desktop-native's herdr.ScreenDialog.
     static func screenDialog(_ screen: String) -> Bool {
         let lines = blankHcNotes(screen.components(separatedBy: "\n"))
-        if agyApprovalRow(lines) != nil || ompApprovalRow(lines) != nil || ompSwitchSheet(lines) != nil { return true }
+        if agyApprovalRow(lines) != nil || ompApprovalRow(lines) != nil || ompSwitchSheet(lines) != nil || dimPrompt(lines) != nil { return true }
         guard let h = hintRow(lines) else { return false }
         // Keys above the input box are the transcript's: a dialog takes its place.
         return !underInputBox(lines, h) && !inputBoxBelow(lines, h)
@@ -1199,7 +1212,7 @@ struct PendingPrompt: Equatable, Sendable {
 
     /// A choice's label with the row it wraps onto: a space between words,
     /// none between Chinese or Japanese characters.
-    private static func join(_ label: String, _ more: String) -> String {
+    static func join(_ label: String, _ more: String) -> String {
         guard let l = label.last, let m = more.first else { return label + more }
         return TerminalCells.width(of: l) == 2 && TerminalCells.width(of: m) == 2 ? label + more : label + " " + more
     }

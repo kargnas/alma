@@ -90,6 +90,17 @@ type promptOption struct {
 	selected bool
 	checked  *bool
 	keys     [][]string
+	// detail is what a choice means, where the screen says it (Dim).
+	detail string
+	// write: the choice takes the user's words, in a field its keys open.
+	write *promptWrite
+}
+
+// promptWrite is how words go into a field: as many erased as it holds, then
+// the words, then the keys that send them.
+type promptWrite struct {
+	erase int
+	done  [][]string
 }
 
 type promptContext struct {
@@ -107,6 +118,8 @@ type promptContext struct {
 type promptSubmit struct {
 	label string
 	row   int
+	// keys send it, where no cursor goes to its row (Dim).
+	keys [][]string
 }
 
 type pendingPrompt struct {
@@ -152,6 +165,12 @@ func (p *pendingPrompt) json() *jsonx.Object {
 				ks[j] = strs(grp)
 			}
 			x.Set("keys", ks)
+		}
+		if op.detail != "" {
+			x.Set("detail", op.detail)
+		}
+		if op.write != nil {
+			x.Set("free", true)
 		}
 		opts[i] = x
 	}
@@ -222,6 +241,9 @@ func isWriteIn(label string) bool {
 
 func isFreeText(p *pendingPrompt, i int) bool {
 	option := p.options[i]
+	if option.write != nil || len(option.keys) > 0 {
+		return option.write != nil
+	}
 	if strings.HasPrefix(option.label, "Type something") || isWriteIn(option.label) {
 		return true
 	}
@@ -492,6 +514,9 @@ func parsePrompt(screen string) *pendingPrompt {
 	// the top of the screen (a long command), so the whole screen is kept.
 	whole := BlankHcNotes(strings.Split(screen, "\n"))
 	if p := ompApproval(whole); p != nil {
+		return p
+	}
+	if p := dimPrompt(whole); p != nil {
 		return p
 	}
 	off := max(0, len(whole)-40)
@@ -1060,6 +1085,14 @@ type answerStep struct {
 	until  string
 }
 
+func keySteps(groups [][]string) []answerStep {
+	out := make([]answerStep, len(groups))
+	for i, ks := range groups {
+		out[i] = answerStep{keys: ks}
+	}
+	return out
+}
+
 // answerSteps is the keys that answer a choice on screen; a non-empty
 // string is why it can't be answered. option 0 means none given.
 func answerSteps(p *pendingPrompt, option int, text *string, submit bool) ([]answerStep, string) {
@@ -1067,6 +1100,9 @@ func answerSteps(p *pendingPrompt, option int, text *string, submit bool) ([]ans
 	if submit {
 		if p.submit == nil {
 			return nil, "this choice has no Submit row; pick an option"
+		}
+		if len(p.submit.keys) > 0 {
+			return keySteps(p.submit.keys), ""
 		}
 		steps, ok := stepsTo(p, p.submit.row)
 		if !ok {
@@ -1080,12 +1116,27 @@ func answerSteps(p *pendingPrompt, option int, text *string, submit bool) ([]ans
 	}
 	i := n - 1
 	opt := p.options[i]
-	if len(opt.keys) > 0 {
-		out := make([]answerStep, len(opt.keys))
-		for j, ks := range opt.keys {
-			out[j] = answerStep{keys: ks}
+	if w := opt.write; w != nil {
+		words := ""
+		if text != nil {
+			words = jsTrim(*text)
 		}
-		return out, ""
+		if words == "" {
+			return nil, "option " + strconv.Itoa(n) + " takes your own words: pass --text"
+		}
+		out := keySteps(opt.keys)
+		if w.erase > 0 {
+			keys := make([]string, w.erase)
+			for j := range keys {
+				keys[j] = "backspace"
+			}
+			out = append(out, answerStep{keys: keys})
+		}
+		out = append(out, answerStep{text: words, isText: true})
+		return append(out, keySteps(w.done)...), ""
+	}
+	if len(opt.keys) > 0 {
+		return keySteps(opt.keys), ""
 	}
 	steps, ok := stepsTo(p, rowOfOption(p, i))
 	if isFreeText(p, i) {

@@ -118,6 +118,7 @@
 
 - 목적: herdr-core로 연결된 다른 컴퓨터의 채팅이 일하는 중에 유휴나 빈 셸로 보이지 않는다. 터미널 제목을 끈 Claude는 herdr-core에 상태를 알리지 않으므로 세션 파일의 상태를 쓴다. 윈도우 셸 안에서 일하는 에이전트는 herdr-core가 알린 상태를 버리지 않는다. 원본이 같은 문제를 고치면 원본 코드로 바꾸고 이 항목을 지운다.
 - 위치: `server-go/internal/herdr/corestatus.go`의 `inferRemoteClaude`와 `atWorkOnWindows`, `coremachine.go`, `coresessions.go`.
+- 원본과의 관계: 원본은 v0.4.3252부터 그 컴퓨터의 Alma에 상태를 물어 화면에 쓴다(`farstate.go`, [docs/far-computers.md](docs/far-computers.md)). 그 컴퓨터에 Alma가 꺼져 있거나 오래됐거나 윈도우이면 묻지 못하므로, 그때는 이 수정이 정한 상태가 보인다.
 - 남은 한계: 다른 컴퓨터의 윈도우 셸에서 일을 마친 에이전트는 여전히 셸로 보인다.
 - 원본 검색(2026-12-27): 두 저장소에서 "remote idle", "herdr status", "machine idle", "terminal title", "windows shell agent"를 찾았고 같은 문제를 다룬 이슈와 PR이 없었다.
 - 확인: `(cd server-go && go test -count=1 ./internal/herdr -run 'TestRemoteClaudeStatus|TestAgentAtWorkInARemoteWindowsShell')`가 0으로 끝난다.

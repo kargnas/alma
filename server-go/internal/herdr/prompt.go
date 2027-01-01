@@ -466,7 +466,7 @@ func promptWraps(raw, line string) bool {
 	if line == "" || raw == "" || promptInsetRe.MatchString(raw) || promptWallRe.MatchString(raw) {
 		return false
 	}
-	if optionRe.MatchString(line) || closingRe.MatchString(line) || allIn(line, "─━═╭╮╰╯") {
+	if optionRe.MatchString(line) || closingRe.MatchString(line) || allIn(line, "─━═╭╮╰╯▔▁") {
 		return false
 	}
 	return !hintRe.MatchString(parenRe.ReplaceAllString(line, ""))
@@ -588,7 +588,7 @@ func parsePrompt(screen string) *pendingPrompt {
 	above := lines[:best.start]
 	p := &pendingPrompt{options: best.options}
 	for i := len(above) - 1; i >= 0; i-- {
-		if l := above[i]; l != "" && !allIn(l, "─━═╭╮╰╯") {
+		if l := above[i]; l != "" && !allIn(l, "─━═╭╮╰╯▔▁") {
 			q := l
 			p.question = &q
 			break
@@ -859,7 +859,7 @@ func screenText(rows []string) string {
 
 // promptContextOf is what the question at row q is about, from the rows
 // above it, by their shape rather than their count: up to the rule that
-// opens the panel (─ or ╭), or to the top of the screen when the panel is
+// opens the panel (─, ▔ or ╭), or to the top of the screen when the panel is
 // taller than it (clipped). In it, blocks part at blank and dashed (╌) rows,
 // and a block's rows are quoted (│) or not: the title and detail, then the
 // command (the first quoted block), then notes. An older panel boxes it (╭)
@@ -868,7 +868,7 @@ func screenText(rows []string) string {
 func promptContextOf(raw []string, q int) *promptContext {
 	i := q - 1
 	for i >= 0 {
-		if t := jsTrim(raw[i]); t != "" && allIn(t, "─━═╭╮") {
+		if t := jsTrim(raw[i]); t != "" && allIn(t, "─━═╭╮▔▁") {
 			break
 		}
 		i--
@@ -897,7 +897,7 @@ func promptContextOf(raw []string, q int) *promptContext {
 	// with none, the screen's).
 	width := 0
 	for _, l := range raw[max(i, 0):q] {
-		if t := jsTrim(l); t != "" && allIn(t, "─━═╭╮╌┄┈╍") {
+		if t := jsTrim(l); t != "" && allIn(t, "─━═╭╮╌┄┈╍▔▁") {
 			width = max(width, textWidth(strings.TrimRight(l, " ")))
 		}
 	}

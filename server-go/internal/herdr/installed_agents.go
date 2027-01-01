@@ -393,6 +393,25 @@ func (a *InstalledAgents) elsewhere(key string, probe func() string) []string {
 	return run.kinds
 }
 
+// farInstalled is what machine's own Alma lists as installed there, so that a
+// new tab offers the same as with that computer chosen; nil when it can't say.
+func (rt *Runtime) farInstalled(ctx context.Context, machine string) any {
+	if w, ok := rt.Router.Core.(interface{ IsWslMachine(string) bool }); ok && w.IsWslMachine(machine) {
+		return nil // this computer's: its Alma is the one asked
+	}
+	a, err := rt.farAlmas().Ask(ctx, machine, FarRequest{
+		Method: http.MethodGet, Path: "/api/herdr/agents", Polled: true, Timeout: wslProbeTimeout,
+	})
+	if err != nil {
+		return nil
+	}
+	answer := a.JSON()
+	if in, _ := answer.Val("installed").([]any); a.Status == http.StatusOK && len(in) > 0 {
+		return in
+	}
+	return nil
+}
+
 // machineOfWorkspace is the machine a workspace is on, "" for this one.
 func machineOfWorkspace(snapshot any, workspaceID string) string {
 	list, _ := val(objOf(snapshot), "workspaces").([]any)
@@ -409,7 +428,8 @@ func machineOfWorkspace(snapshot any, workspaceID string) string {
 // start here, for the New Tab menus; null when it can't tell. With
 // ?workspace=, a workspace inside WSL lists the distro's agents, and one
 // on another machine that machine's; with ?folder= (a board's place), a
-// folder inside WSL does; ?machine= asks about a machine itself.
+// folder inside WSL does; ?machine= asks about a machine itself: its own Alma
+// (farInstalled), or its shell where there is none.
 func (s *Service) installedAgentsRoute(w http.ResponseWriter, r *http.Request, _ []byte, _ bool) error {
 	rt := s.Runtime
 	if rt == nil || rt.Installed == nil {
@@ -424,9 +444,11 @@ func (s *Service) installedAgentsRoute(w http.ResponseWriter, r *http.Request, _
 		machine = machineOfWorkspace(rt.snapshot(), ws)
 	}
 	if machine != "" {
-		var installed any
-		if in := rt.Installed.OnMachine(rt.Router.machineExec(), machine); in != nil {
-			installed = stringsAny(in)
+		installed := rt.farInstalled(r.Context(), machine)
+		if installed == nil {
+			if in := rt.Installed.OnMachine(rt.Router.machineExec(), machine); in != nil {
+				installed = stringsAny(in)
+			}
 		}
 		httpx.JSON(w, r, http.StatusOK, obj("installed", installed, "machine", machine))
 		return nil

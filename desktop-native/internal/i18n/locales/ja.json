@@ -217,6 +217,7 @@
             "loopMeta": "{{mins}} 分ごと · {{count}} 回目"
         },
         "linkMenu": {
+            "unknownAlma": "このリンクに対応するページは Alma にありません",
             "open": "リンクを開く",
             "openInApp": "内蔵ブラウザで開く",
             "openExternal": "システムのブラウザで開く",
@@ -226,6 +227,11 @@
         "sendAfterUpload": "アップロード完了後に送信",
         "uploadFailedRetry": "アップロード失敗 · 再試行",
         "retryUpload": "もう一度アップロード",
+        "attachFailedToast": "{{name}} を添付できませんでした。もう一度お試しください。",
+        "attachTooLarge": "{{name}} は上限の {{size}} を超えています。",
+        "attachUpdateOther": "{{name}} は 50 MB を超えています。{{host}} の Alma を更新すると、より大きなファイルを送れます。",
+        "theOtherComputer": "もう一台のコンピュータ",
+        "pasteImageUnreadable": "クリップボードの画像を読み取れませんでした。ファイルに保存してから添付してください。",
         "uploadFailedToast": "{{name}} をアップロードできませんでした。クリックして再試行します。",
         "uploadFailedBlocks": "アップロードできなかった画像があります。再試行するか削除してから送信してください。",
         "find": {
@@ -350,6 +356,7 @@
             "cancelQuote": "引用を外す",
             "notePlaceholder": "この部分への返信…"
         },
+        "replyInterrupted": "返信が中断されました",
         "responseInterrupted": "応答が中断されました。上の内容は不完全な可能性があります。続けるにはメッセージを送信してください。",
         "workedFor": "作業時間 {{duration}}",
         "backgroundAgentsRunning": "バックグラウンドで {{count}} 個のエージェントが実行中 · 完了後に自動で続行",
@@ -1789,6 +1796,7 @@
             "infographicEnabled": "インフォグラフィック可視化を有効にする",
             "companionEnabled": "コンパニオン人格",
             "sidebarAlmaCard": "サイドバー上部の Alma カード",
+            "sidebarAlmaSteady": "メインの会話を開いてもアバターの大きさを変えない",
             "autoSettle": {
                 "title": "非アクティブなスレッドを完了にする",
                 "description": "しばらく動きのない受信箱のスレッドを「完了」に移します。",
@@ -2349,6 +2357,10 @@
             "switchSidebar": {
                 "label": "サイドバーを切り替え",
                 "description": "Alma と Herdr のサイドバーを切り替えます"
+            },
+            "openInbox": {
+                "label": "受信箱を開く",
+                "description": "受信箱を開きます。もう一度押すと元の画面に戻ります"
             },
             "toggleWhisper": {
                 "label": "音声入力切替",
@@ -3761,7 +3773,6 @@
             "msgJoinedGroup": "ボットがグループチャットに参加しました",
             "msgLeftGroup": "ボットがグループチャットから退出しました",
             "errPickMember": "ボットメンバーを 1 人以上選択してください",
-            "msgDeletedRoom": "ルームを削除しました",
             "avatar": "アバター",
             "avatarFace": "ジオメトリ",
             "avatarEmoji": "絵文字",
@@ -4799,15 +4810,20 @@
             "unreadable": "パスを読み取れません：{{path}}",
             "failed": "Alma で開けませんでした：{{error}}"
         },
-        "deleteConfirm": "このプロジェクトを削除しますか？会話は削除されずプロジェクトと一緒に非表示になり、このフォルダを再びプロジェクトとして追加すると元に戻ります。プロジェクトフォルダもそのままです。",
+        "deleteConfirm": "このプロジェクトを削除しますか？会話は削除されずプロジェクトと一緒に非表示になり、「アーカイブしたプロジェクト」から復元できます。プロジェクトフォルダもそのままです。",
         "deleteFailed": "プロジェクトの削除に失敗しました",
         "deleteKeepThreads": {
             "menu": "プロジェクトを削除…",
             "title": "プロジェクト「{{name}}」を削除しますか？",
             "description": "Alma からプロジェクトを外すだけで、プロジェクトフォルダは削除されません。",
-            "descriptionWithThreads": "Alma からプロジェクトを外すだけです。{{count}} 件の会話は残りますがプロジェクトと一緒に非表示になり、このフォルダを再びプロジェクトとして追加すると元に戻ります。プロジェクトフォルダも削除されません。",
+            "descriptionWithThreads": "Alma からプロジェクトを外すだけです。{{count}} 件の会話は残りますが、プロジェクトと一緒に非表示になります。「設定 → プロジェクト」でプロジェクトを復元すると元に戻ります。プロジェクトフォルダも削除されません。",
             "confirm": "プロジェクトを削除"
         },
+        "deleted": "プロジェクトを削除しました",
+        "archivedProjects": "アーカイブしたプロジェクト",
+        "archivedChats": "{{count}} 件の会話",
+        "restore": "復元",
+        "alreadyAdded": "「{{name}}」はすでにプロジェクトです",
         "deleteDefaultForbidden": "デフォルトのプロジェクトは削除できません。",
         "noWorkspaces": "プロジェクトがありません",
         "searchProjects": "プロジェクトを検索…",
@@ -6843,6 +6859,8 @@
                 "unsupported": "このコンピュータにはまだ対応していません",
                 "needs": "インストールに必要なものが不足しています",
                 "needsHint": "詳細を開いて確認するか、報告していただければサポートします。",
+                "admin": "Herdr Core が管理者として実行されています",
+                "adminHint": "管理者としてターミナルを開き、「hc server stop」を実行してから、もう一度お試しください。",
                 "failed": "問題が発生しました",
                 "failedHint": "もう一度お試しいただくか、詳細を添えて報告してください。"
             }
@@ -7813,6 +7831,8 @@
         "handoff": {
             "menu": "引き継ぐ…",
             "title": "引き継ぎ",
+            "to": "引き継ぎ先",
+            "newChat": "新しいチャット",
             "agent": "エージェント",
             "computer": "コンピュータ",
             "thisComputer": "このコンピュータ",
@@ -8234,6 +8254,9 @@
             "pause": "一時停止",
             "pausedByUser": "ユーザーにより一時停止",
             "pausedReason": "一時停止：{{reason}}",
+            "rename": "ルーム名を変更",
+            "delete": "ルームを削除",
+            "deleteDesc": "ボットはこのルームでの作業をやめます。チャットとメッセージはチャット一覧に残ります。",
             "hideGoal": "目標を隠す",
             "showGoal": "目標を表示"
         },

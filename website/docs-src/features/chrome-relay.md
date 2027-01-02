@@ -11,7 +11,8 @@ With Alma's browser extension, a chat can use the browser you already use, where
 Every chat works in **a tab group of its own**, called Alma, opened behind the tab you are on.
 
 - Alma doesn't switch your tab or type into a page you have open. One of its own tabs comes to the front only if you ask to see it.
-- When a link it clicks opens a new tab, that tab joins the group.
+- Tabs and windows its pages open, such as a sign-in window, go into the group too, behind your tab.
+- Its tabs make no sound until you look at them.
 - Point it at one of your tabs and it opens that address again in its own group. Yours stays as it was.
 - Several chats can use the browser at once, each in its own group (Alma, Alma 2, …).
 
@@ -55,7 +56,7 @@ Fill in this form with my company's details, but don't send it
 
 For pages that need no sign-in, Alma uses its built-in browser and leaves yours alone. Say "use my browser" to choose yours.
 
-While Alma works in a tab, the browser shows a bar saying that Alma is debugging it. That is how the browser reports an extension that clicks and types. It goes away about 20 seconds after Alma's last action.
+While Alma works in your browser, every tab shows a bar saying that Alma is debugging it. That is how the browser reports an extension that clicks and types, and no extension can hide it. It goes away within about ten seconds of the end of Alma's turn. [You can turn it off yourself](#the-debugging-bar).
 
 ## From the command line
 
@@ -89,3 +90,16 @@ The extension talks only to Alma on the same computer. What it reads and where t
 **The extension disappeared or won't load.** Add it again from **Settings → Browser Extension**. If you added it by hand, don't move or delete the folder it came from; the browser reads it at every start.
 
 **You pressed Regenerate under Auth Token.** There is nothing to do: the extension gets the new token from Alma by itself.
+
+## The debugging bar
+
+Only a flag at the browser's start keeps the bar away. Quit Chrome completely, then start it like this:
+
+```bash
+# macOS
+open -a "Google Chrome" --args --silent-debugger-extension-api
+```
+
+On Windows, add ` --silent-debugger-extension-api` to the end of **Target** in the properties of the shortcut you start Chrome with.
+
+The browser then shows the bar for no extension at all, so do this only if you trust the ones you have. It lasts until you quit the browser and start it without the flag.

@@ -3346,6 +3346,7 @@ final class AppModel {
             // the header's running-tasks list both refetch.
             personalRuns.changed(api: api)
             personalTick &+= 1
+            PersonalMain.changedElsewhere(e.data["mainThreadId"]?.string, self)
         case "personal_topic_started":
             // The topic changed: her conversation goes on in a new one.
             if let from = e.data["fromThreadId"]?.string, let to = e.data["threadId"]?.string {

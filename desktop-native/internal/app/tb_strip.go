@@ -140,7 +140,14 @@ type tbMetaState struct {
 	last   int     // the level it was last built at
 	level  int     // the level that shows
 	leanW  float32 // its width without the count
+	leanOK bool    // leanW was measured without it, not worked out
+	fullW  float32 // its width with the count, when it last did not fit (0: not seen)
+	fullC  float32 // what the count took then, by cvMetaCountW
 }
+
+// tbMetaSlack is the room past its worked-out width that the count needs
+// to come back.
+const tbMetaSlack = 6
 
 const (
 	tbMetaFull = iota
@@ -159,18 +166,32 @@ func (a *App) tbMeta(c *ui.Context, p *theme.Palette, t *api.Thread, ts *threadS
 		key += "\x00" + ws.Path + "\x00" + ws.Name
 	}
 	if key != m.key {
-		m.key, m.frames, m.leanW = key, 0, 0
+		*m = tbMetaState{key: key, last: m.last, level: m.level}
 	}
 	countW := a.cvMetaCountW(c, ts)
 	if m.leanW > 0 && room >= 0 {
+		// With the count gone, its width is only worked out. Taken at its
+		// word, a row a hair too narrow showed the count, found that it did
+		// not fit, hid it and worked out that it did, on and on
+		// (GitHub: #1419).
+		need := m.leanW + countW
+		if m.level != tbMetaFull {
+			need += tbMetaSlack
+			if m.fullW > 0 {
+				need = max(need, m.fullW-m.fullC+countW)
+			}
+		}
 		level := tbMetaNone
 		switch {
-		case m.leanW+countW <= room:
+		case need <= room:
 			level = tbMetaFull
 		case m.leanW <= room:
 			level = tbMetaLean
 		}
 		if level != m.level {
+			if m.level == tbMetaFull {
+				m.fullW, m.fullC = m.leanW+countW, countW
+			}
 			m.level = level
 			c.Invalidate()
 		}
@@ -193,11 +214,16 @@ func (a *App) tbMeta(c *ui.Context, p *theme.Palette, t *api.Thread, ts *threadS
 	case m.frames == 0:
 		c.Invalidate() // its width is there next frame
 	case !a.mrMetaSettling():
-		lean := w
-		if m.last == tbMetaFull {
+		lean, measured := w, m.last != tbMetaFull
+		if !measured {
 			lean -= countW
 		}
-		if lean = max(1, lean); lean != m.leanW {
+		lean = max(1, lean)
+		if measured && m.leanOK && abs32f(lean-m.leanW) > 1 {
+			m.fullW = 0 // something else in it came or went
+		}
+		m.leanOK = measured
+		if lean != m.leanW {
 			m.leanW = lean
 			c.Invalidate()
 		}

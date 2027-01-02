@@ -102,14 +102,7 @@ enum BotIMLayout {
     /// something in it — words, a picture or a file. A turn of only breaking
     /// work and tool calls has none.
     static func draws(_ m: ChatMessage) -> Bool {
-        guard m.role != .system else { return false }
-        if m.metadata.isCompactionSummary || m.metadata.isCompactionIndicator { return false }
-        if m.isHiddenRepeat || m.isSilentReply { return false }
-        if m.role == .user, m.metadata.raw["personalNudge"]?.bool == true { return false }
-        // Startup recovery's envelope (RecoveryMessage.swift) is the model's,
-        // not something the user said: the "[System: The app was restarted…"
-        // text drew as the user's own bubble in a bot DM (yetone, 12-22).
-        if m.isRecoveryInjected { return false }
+        guard !m.isMachineRow else { return false }
         // A reply that only ran `alma herdr new|send|card` or emitted a
         // widget card still draws (yetone, 12-22).
         return m.imHasContent || !m.imHerdrChats.isEmpty || !m.imWidgets.isEmpty

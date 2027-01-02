@@ -22,6 +22,7 @@ type botsState struct {
 	templates        []api.BotTemplate
 	roles            api.BotRoleFiles // role files a new bot can start from
 	rooms            []api.BotRoom
+	roomAsk          botRoomAsk // the sidebar's rename and delete (bots_room_menu.go)
 	groupTargets     []api.GroupTarget
 	groupMemberships []api.BotGroupMembership
 	channelBindings  []api.BotChannelBinding

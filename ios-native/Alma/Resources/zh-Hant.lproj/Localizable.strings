@@ -293,6 +293,7 @@
 "Install an iOS runtime in Xcode, or create an emulator in Android Studio on the computer. Other Android emulators don't show here yet." = "請在電腦上的 Xcode 中安裝 iOS 執行階段，或在 Android Studio 中建立模擬器。其他 Android 模擬器暫時不會顯示在這裡。";
 "Installing Herdr Core…" = "正在安裝 Herdr Core…";
 "Interrupted" = "已中斷";
+"Reply interrupted" = "回覆已中斷";
 "It's removed from this chat on your computer too. This can't be undone." = "它也會從電腦上的這個對話中刪除，且無法撤銷。";
 "Keep Safe Mode" = "保持安全模式";
 "Keep on Main List" = "保留在主列表";
@@ -1774,6 +1775,7 @@
 "lead.handoff.menu" = "交接…";
 "lead.handoff.go" = "交接";
 "lead.handoff.unavailable" = "這裡無法交接";
+"lead.handoff.to" = "交給";
 "lead.handoff.agent" = "Agent";
 "lead.handoff.computer" = "電腦";
 "lead.handoff.note" = "給下一個 Agent 的備註";

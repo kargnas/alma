@@ -2513,7 +2513,7 @@ private struct AgentChatView: View {
         while !Task.isCancelled {
             if let screen = try? await agents.screen(pane, ansi: false) {
                 guard !Task.isCancelled else { return }
-                let next = PendingPrompt.screenAsks(screen)
+                let next = PendingPrompt.screenAsks(screen, codex: pane.agent == "codex")
                 if next != screenAsks { screenAsks = next }
             }
             try? await Task.sleep(for: .milliseconds(1500))
@@ -3687,7 +3687,7 @@ private struct PromptContextView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if context.raw == nil || !context.title.isEmpty {
+            if !context.title.isEmpty || context.raw == nil && !context.untitled {
                 Text(context.title.isEmpty ? String(localized: "Command") : context.title)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(Theme.Text.secondary)
@@ -4132,7 +4132,7 @@ private struct AgentPromptBanner: View {
                 .scrollBounceBehavior(.basedOnSize)
                 .layoutValue(key: PromptCardScrolls.self, value: 2)
                 if editing == nil, let label = prompt.submitLabel ?? (prompt.submitsByEnter ? String(localized: "Submit") : nil) {
-                    submitButton(label, in: prompt, ready: prompt.options.contains { o in
+                    submitButton(label, in: prompt, ready: prompt.submitEmpty || prompt.options.contains { o in
                         guard let sc = o.checked else { return false }
                         return pendingChecks[o.number] ?? sc
                     })
@@ -4364,16 +4364,16 @@ private struct AgentPromptBanner: View {
         }
     }
 
-    /// Esc, as the dialog's key hints offer: it goes at once, and comes back
-    /// saying why if the key doesn't reach the Mac.
+    /// Esc, as the dialog's key hints offer, or the keys that leave it: it
+    /// goes at once, and comes back saying why if the key doesn't reach the Mac.
     private func dismiss(_ seen: PendingPrompt) {
         Haptics.selection()
         onAnswer(seen)
         Task {
             var reason: String?
-            guard await confirm(seen, failed: { reason = $0 }) != nil else { return onNotSent(reason) }
+            guard let now = await confirm(seen, failed: { reason = $0 }) else { return onNotSent(reason) }
             do {
-                try await agents.sendKeys(pane, ["esc"])
+                try await send(now.cancelKeys ?? [["esc"]])
             } catch {
                 Haptics.notify(.error)
                 onNotSent(error.localizedDescription)
@@ -6233,15 +6233,30 @@ struct AgentCommand: Identifiable, Equatable {
             AgentCommand("compact", String(localized: "Summarize the conversation to free up context")),
             AgentCommand("clear", String(localized: "Start a new conversation")),
             AgentCommand("model", String(localized: "Choose the model")),
-            AgentCommand("review", String(localized: "Review a pull request")),
+            AgentCommand("effort", String(localized: "Set how hard the model thinks"), hint: "<level>"),
             AgentCommand("context", String(localized: "Show how much context is used")),
+            AgentCommand("usage", String(localized: "Show usage and limits")),
+            AgentCommand("code-review", String(localized: "Review the current changes")),
+            AgentCommand("loop", String(localized: "Run a prompt again and again"), hint: "[interval] <prompt>"),
+            AgentCommand("debug", String(localized: "Find out what goes wrong in this session")),
             AgentCommand("resume", String(localized: "Resume an earlier conversation")),
         ]
         case "codex": [
             AgentCommand("compact", String(localized: "Summarize the conversation to free up context")),
             AgentCommand("new", String(localized: "Start a new conversation")),
             AgentCommand("model", String(localized: "Choose the model")),
+            AgentCommand("fast", String(localized: "Answer faster, for more of your usage")),
+            AgentCommand("permissions", String(localized: "Choose what it may do without asking")),
+            AgentCommand("status", String(localized: "Show the session's configuration and token usage")),
             AgentCommand("review", String(localized: "Review the current changes")),
+            AgentCommand("diff", String(localized: "Show the git diff, new files included")),
+            AgentCommand("plan", String(localized: "Plan before making changes")),
+            AgentCommand("goal", String(localized: "Work until a goal is reached"), hint: "<goal>"),
+            AgentCommand("resume", String(localized: "Resume an earlier conversation")),
+            AgentCommand("fork", String(localized: "Fork the conversation")),
+            AgentCommand("rename", String(localized: "Rename the conversation"), hint: "<name>"),
+            AgentCommand("skills", String(localized: "Use a skill")),
+            AgentCommand("mcp", String(localized: "List MCP tools")),
         ]
         // pi's own (Discord: -。-); those that open a full-screen view in its TUI are left out.
         case "pi": [

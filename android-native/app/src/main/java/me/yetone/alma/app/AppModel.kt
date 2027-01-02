@@ -625,6 +625,19 @@ class AppModel private constructor(
         connect()
     }
 
+    /**
+     * Names a paired computer on this phone, connected or not: several of
+     * one model all say "MacBook Pro" (GitHub: alma-releases#1165). An
+     * empty name, or its own, gives it its own name back.
+     */
+    fun rename(id: String, typed: String) {
+        val p = pairings.firstOrNull { it.id == id } ?: return
+        val alias = typed.trim().takeIf { it.isNotEmpty() && it != p.ownName }
+        PairingStore.setAlias(alias, id)
+        pairings = pairings.map { if (it.id == id) it.copy(alias = alias) else it }
+        if (pairing?.id == id) pairing = pairing?.copy(alias = alias)
+    }
+
     fun unpair() { pairing?.id?.let { forget(it) } }
 
     fun forget(id: String) {
@@ -1004,6 +1017,11 @@ class AppModel private constructor(
     fun hasScreen(on: String? = null): Boolean =
         !((if (on == null) pairing else pairings.firstOrNull { it.id == on })?.noDisplay ?: false)
 
+    /** Whether the lists offer that screen: a tab, or the button in their bar.
+     *  Hidden in Features to Show (GitHub: #1565), Control Computer in the
+     *  menus still opens it. */
+    fun offersScreen(on: String? = null): Boolean = hasScreen(on) && settings.shows(me.yetone.alma.settings.Feature.RemoteDesktop)
+
     /** The API client of the computer a page belongs to (null for the active computer). */
     fun api(on: String?): AlmaApi? {
         if (on == null) return api
@@ -1023,8 +1041,8 @@ class AppModel private constructor(
      *  without allocating an [AgentFleet] or merging snapshots. */
     val anyAgentBlocked: Boolean
         get() {
-            if (agents?.snapshot?.anyBlocked == true) return true
-            return peerAgents.values.any { it.available != false && it.snapshot.anyBlocked }
+            if (agents?.anyBlocked == true) return true
+            return peerAgents.values.any { it.available != false && it.anyBlocked }
         }
 
     /** The computers the agents page lists, the one on screen first: every
@@ -1808,11 +1826,13 @@ class AppModel private constructor(
 
     private fun retire(old: Pairing, into: String) {
         PairingScoped.adopt(old.id, into)
+        PairingStore.handAlias(old, into)
         PairingStore.remove(old.id)
         DeviceIdentity.forget(old.link)
         me.yetone.alma.agents.AgentCache.forPairing(old.id)?.clear()
         me.yetone.alma.chat.ThreadCache.forPairing(old.id)?.clear()
         pairings = PairingStore.loadAll()
+        pairings.firstOrNull { it.id == pairing?.id }?.let { pairing = pairing?.copy(alias = it.alias) }
     }
 
     suspend fun refreshThreads() {

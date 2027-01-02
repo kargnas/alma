@@ -243,7 +243,7 @@ internal fun FoldHome(
                         listShown = shown,
                         // On a chat or Alma's conversation the list's button heads the page's own group, as the Duo's bar has them.
                         grouped = side == SidebarSide.Alma && open != null && !deep,
-                        tabs = switchSides(side, herdr, alma, app.hasScreen(), inbox),
+                        tabs = switchSides(side, herdr, alma, app.offersScreen(), inbox),
                         side = side,
                     ) { picked ->
                         Haptics.selection()
@@ -382,7 +382,7 @@ private fun FoldEmptyPage(app: AppModel, state: FoldListState, side: SidebarSide
                 if (side == SidebarSide.Alma && (layout == FoldLayout.Wide || showList != null)) {
                     FoldDevices(app, state)
                     if (showList != null) NavButtonGroup {
-                        if (app.hasScreen()) NavGroupIcon("display", enabled = app.status.isOnline, contentDescription = "Control Computer", onClick = openScreen)
+                        if (app.offersScreen()) NavGroupIcon("display", enabled = app.status.isOnline, contentDescription = "Control Computer", onClick = openScreen)
                         NavGroupIcon("gearshape", contentDescription = "Settings", badge = updateDot(app)) { app.settingsOpen = true }
                     }
                 }

@@ -571,7 +571,7 @@ func (s *CoreSource) agentPrompt(p *jsonx.Object, timeout time.Duration) (any, e
 		if screen, ok := s.readText(address, timeout); ok {
 			screen = s.closeLimitMenu(address, screen, nil, timeout)
 			lastScreen, hasScreen = screen, true
-			if WaitsOnPerson(screen) && !PickerOpen(screen) && !GoalPromptOpen(screen) {
+			if WaitsOnPerson(screen) && !PickerOpen(screen) && !GoalPromptOpen(screen) && !s.codexPanelOn(address, screen) {
 				return nil, &RPCError{Code: "agent_blocked", Message: "The agent is waiting on a choice: answer the question on screen first."}
 			}
 		}
@@ -611,6 +611,10 @@ func (s *CoreSource) agentPrompt(p *jsonx.Object, timeout time.Duration) (any, e
 					return nil, err
 				}
 				lastScreen = s.closeGoalPrompt(address, held, term, timeout)
+				lastScreen = s.closeCodexPanel(address, lastScreen, term, timeout)
+				if CodexResumeOpen(lastScreen) {
+					return nil, &RPCError{Code: "agent_blocked", Message: "Codex is listing earlier chats: pick one or close the list in the terminal first."}
+				}
 			}
 		}
 	}
@@ -818,7 +822,11 @@ func (s *CoreSource) agentPrompt(p *jsonx.Object, timeout time.Duration) (any, e
 	// newline), and the message sits in its input box. Press Enter again
 	// while it does; fail if it never goes (submit.go).
 	started := val(objOf(sent), "started")
-	if started == true {
+	// To hc an agent that was at work has started at once, whatever became
+	// of the message: Codex kept one in its box, and the chat dropped it
+	// (alma-releases#1168).
+	submitIO.Busy = started == true && val(objOf(sent), "status") == "working" && boxKnown(agent)
+	if started == true && !submitIO.Busy {
 		if pi != nil {
 			return pi.went(sent)
 		}

@@ -76,6 +76,12 @@ func (f *allWsFake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		_, _, _ = c.Read(r.Context())
 	case "/api/herdr/info":
 		js(map[string]any{"online": true})
+	case "/api/herdr/done":
+		if r.Method == http.MethodPut {
+			js(map[string]any{"tabs": map[string]any{"t1": 1}})
+			return
+		}
+		w.WriteHeader(http.StatusNotFound)
 	default:
 		w.WriteHeader(http.StatusNotFound)
 	}
@@ -219,7 +225,7 @@ func TestHdsAllComputersCounts(t *testing.T) {
 	s, _ := newAllWsWin(t, hdsWsCards, true)
 	artThumbShot(t, s.tt, "all-ws-dark")
 	all := s.a.hdsFilterSel(s.a.hdsSelected())
-	st := hdsWsStats(all.State.Snapshot)
+	st := s.a.hdsWsStats(all, time.Now().UnixMilli())
 	for id, want := range map[string]hdsWsStat{
 		"":                         {tabs: 5, working: 2},
 		hdsLastKey("local", "w1"):  {tabs: 2, working: 1},
@@ -250,6 +256,40 @@ func TestHdsAllComputersCounts(t *testing.T) {
 	s.a.hdsShowHost("local")
 	if got := s.a.hdsProject("pc"); got != "" {
 		t.Errorf("the pick followed to the computer alone: %q", got)
+	}
+}
+
+// A chat marked Done waits on nobody in the filter either, nor do the agents
+// it started. One of the same id on another computer still does.
+func TestHdsAllComputersDone(t *testing.T) {
+	s, _ := newAllWsWin(t, hdsWsCards, false)
+	a := s.a
+	done := func(host string) {
+		t.Helper()
+		if err := a.hdsSelOf(a.hdsSelected(), host).Store.SetDone(a.ctx, "t1", 1, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+	waiting := func() bool {
+		all := a.hdsFilterSel(a.hdsSelected())
+		return a.hdsWsStats(all, time.Now().UnixMilli())[hdsLastKey("studio", "w1")].waiting
+	}
+	done("local")
+	if !waiting() {
+		t.Error("a chat Done here silenced studio's")
+	}
+	done("studio")
+	if waiting() {
+		t.Error("studio's chat still waits after Done")
+	}
+
+	st := herdr.State{DoneTabs: map[string]int64{hdsLastKey("pc", "t1"): 1}}
+	st.Snapshot = hdsAllSnapshot([]hdsSel{{Host: &herdr.Host{ID: "pc"}, State: herdr.State{Snapshot: herdr.Snapshot{
+		Tabs:  []herdr.Tab{{ID: "t1"}, {ID: "t2"}},
+		Panes: []herdr.Pane{{ID: "p1", TabID: "t1", Agent: "claude"}, {ID: "p2", TabID: "t2", Agent: "claude", Parent: "p1"}},
+	}}}})
+	if !st.PutAway(1)(hdsLastKey("pc", "t2")) {
+		t.Error("an agent its chat started still waits after Done")
 	}
 }
 

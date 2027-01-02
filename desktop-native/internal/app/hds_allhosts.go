@@ -103,7 +103,7 @@ func (a *App) hdsFilterSel(sel hdsSel) hdsSel {
 	}
 	var from []hdsAllFrom
 	var hss []hdsSel
-	muted := map[string]bool{}
+	muted, done := map[string]bool{}, map[string]int64{}
 	for _, h := range sel.Hosts.Hosts {
 		hs := a.hdsSelOf(sel, h.ID)
 		if !hdsListed(hs) {
@@ -114,12 +114,15 @@ func (a *App) hdsFilterSel(sel hdsSel) hdsSel {
 		for id, on := range hs.State.Muted {
 			muted[hdsLastKey(h.ID, id)] = on
 		}
+		for id, at := range hs.State.DoneTabs {
+			done[hdsLastKey(h.ID, id)] = at
+		}
 	}
 	m := &a.hds.allSnap
 	if !slices.Equal(m.from, from) {
 		m.from, m.snap = from, hdsAllSnapshot(hss)
 	}
-	return hdsSel{Reg: sel.Reg, Hosts: sel.Hosts, Host: &herdr.Host{ID: hdsAllID}, State: herdr.State{Snapshot: m.snap, Muted: muted}}
+	return hdsSel{Reg: sel.Reg, Hosts: sel.Hosts, Host: &herdr.Host{ID: hdsAllID}, State: herdr.State{Snapshot: m.snap, Muted: muted, DoneTabs: done}}
 }
 
 // hdsAllSnapshot is hss's snapshots in one, each workspace tagged with its
@@ -146,6 +149,9 @@ func hdsAllSnapshot(hss []hdsSel) herdr.Snapshot {
 		}
 		for _, p := range hs.State.Snapshot.Panes {
 			p.ID, p.TabID, p.WorkspaceID = key(p.ID), key(p.TabID), key(p.WorkspaceID)
+			if p.Parent != "" {
+				p.Parent = key(p.Parent)
+			}
 			out.Panes = append(out.Panes, p)
 		}
 	}
@@ -347,6 +353,7 @@ func (a *App) hdsAllHost(c *ui.Context, p *theme.Palette, hs hdsSel, rows hdsAll
 		if look := hdsLookOf(hs.Host); look != nil && look.text != "" {
 			ui.Text(c, look.text).FontSize(hdsSubFs()).TextColor(p.MutedForeground.Alpha(0.8)).MaxLines(1).Ellipsis("…").Shrink(1).MinWidth(0)
 		}
+		a.hdsAllHostNew(c, p, hs) // hds_newtab_host.go
 	})
 	note := func(text string) {
 		ui.Text(c.Key("note"), text).FillWidth().Padding(2, 8, 4, 8).FontSize(hdsSubFs()).LineHeight(1.5).

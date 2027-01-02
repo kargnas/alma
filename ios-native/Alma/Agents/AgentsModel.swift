@@ -288,7 +288,7 @@ final class AgentsModel {
         let away = putAwayDone(in: snapshot)
         return snapshot.needsYou.filter { pane in
             if pane.agent != nil, pane.agentStatus == .done { return false }
-            // The host takes a chat out of Done as soon as it asks.
+            // The host takes a chat out of Done as soon as it asks something new.
             if away.contains(pane.tabID) { return false }
             return pane.attentionKey.map { !handled.contains($0) } ?? true
         }
@@ -307,6 +307,18 @@ final class AgentsModel {
     private func putAwayDone(in snapshot: HerdrSnapshot) -> Set<String> {
         guard let doneTabs, !doneTabs.isEmpty else { return [] }
         return AgentAttention.away(done: doneTabs, under: AgentSwarmTeam.under(snapshot, swarms))
+    }
+
+    /// The tabs of the chats put away: marked Done, or off until later.
+    private func putAway(in snapshot: HerdrSnapshot) -> Set<String> {
+        let now = Date.now
+        return putAwayDone(in: snapshot).union((later ?? [:]).lazy.filter { $0.value > now }.map(\.key))
+    }
+
+    /// Whether an agent here asks something you haven't put away.
+    var anyBlocked: Bool {
+        // What is put away is worked out only when something asks.
+        snapshot.anyBlocked && !snapshot.asking(away: putAway(in: snapshot)).isEmpty
     }
 
     /// What to go through next, one chat each: what waits on you, then
@@ -663,7 +675,12 @@ final class AgentsModel {
         forgetUnfinishedReads()
         clearSettledNotifications()
         followRestarts()
-        activity?.sync(snapshot)
+        syncActivity()
+    }
+
+    private func syncActivity() {
+        guard live else { return }
+        activity?.sync(snapshot, away: snapshot.anyBlocked ? putAway(in: snapshot) : [])
     }
 
     /// The snapshot came from the Mac, not the disk cache.
@@ -2223,6 +2240,7 @@ final class AgentsModel {
     private func takeLater(_ json: JSONValue?) -> Bool {
         guard let next = Self.tabDates(json) else { return false }
         later = next
+        syncActivity()
         return true
     }
 
@@ -2306,12 +2324,13 @@ final class AgentsModel {
     private func takeDone(_ json: JSONValue?) -> Bool {
         guard let next = Self.tabDates(json) else { return false }
         doneTabs = next
+        syncActivity()
         return true
     }
 
     /// Marks a chat Done on the computer, or puts it back in the list. `at`
     /// gives back a mark it had before (an undo). A chat marked Done is put
-    /// off no longer. The computer won't take one that works or asks.
+    /// off no longer. The computer won't take one that works.
     func setDone(_ tabID: String, _ done: Bool, at: Date? = nil) async throws {
         let prev = doneTabs, put = later?[tabID]
         doneTabs = doneTabs ?? [:]
@@ -3692,16 +3711,28 @@ final class AgentChatModel {
     /// chat's first message, sent just before the phone lost its link, went
     /// after 20s while the chat had not read the transcript yet, and the
     /// chat said "No conversation yet" under a working agent — the message
-    /// looked lost.
+    /// looked lost. So it does while the agent works: Codex takes one in
+    /// only when the command it runs is over (alma-releases#1168).
     func sent(_ id: String) {
         let hold = Self.sentHold
         Task { [weak self] in
             let since = ContinuousClock.now
             repeat {
                 try? await Task.sleep(for: hold)
-            } while self?.waitingForTranscript == true && ContinuousClock.now - since < hold * 90
+            } while self?.mayStillCome(id) == true && ContinuousClock.now - since < hold * 90
             self?.sending.removeAll { $0.id == id }
         }
+    }
+
+    private func mayStillCome(_ id: String) -> Bool {
+        guard let item = sending.first(where: { $0.id == id }) else { return false }
+        return waitingForTranscript || (working && !Self.isCommand(item.text ?? ""))
+    }
+
+    /// A command of the agent's own (/compact): no transcript need ever have it.
+    nonisolated static func isCommand(_ text: String) -> Bool {
+        let first = text.trimmingCharacters(in: .whitespacesAndNewlines).prefix { $0 != " " }
+        return first.first == "/" && !first.dropFirst().contains("/")
     }
 
     /// How long a sent message is shown before the transcript or the queue

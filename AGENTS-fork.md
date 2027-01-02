@@ -105,7 +105,7 @@
 
 - 목적: 원본의 Herdr 사이드바는 한 컴퓨터에 워크스페이스가 2개 이상일 때만 필터 아이콘의 메뉴에 워크스페이스 목록과 "워크스페이스 스타일", "워크스페이스 정렬"을 보여 주고, "모든 컴퓨터"에서는 워크스페이스를 고를 수 없다. 포크는 1개일 때도 보여 주고, "모든 컴퓨터"에서는 모든 컴퓨터의 워크스페이스를 합쳐 보여 준다. 필터에서 연 메뉴와 폴더, 워크트리 창도 그 워크스페이스가 있는 컴퓨터에서 실행된다. 원본이 "모든 컴퓨터"에 필터를 넣으면 원본 코드로 바꾸고 이 항목을 지운다.
 - 위치: `desktop-native/internal/app` 아래에 있다.
-  - `hds_allhosts.go`의 `hdsFilterSel`이 모든 컴퓨터의 스냅샷을 하나로 합치고, 필터 화면(`hds_filter.go`, `hds_wsstyle.go`, `hds_sidebar.go`의 `hdsWorkspaceBar`)은 원본 것을 그대로 쓴다. 합친 것의 컴퓨터 ID는 `hdsAllID`이고, 워크스페이스 ID는 컴퓨터 ID와 원래 ID를 묶은 것이다. `hdsOwner`가 이것을 다시 나눈다.
+  - `hds_allhosts.go`의 `hdsFilterSel`이 모든 컴퓨터의 스냅샷을 하나로 합치고, 필터 화면(`hds_filter.go`, `hds_wsstyle.go`, `hds_sidebar.go`의 `hdsWorkspaceBar`)은 원본 것을 그대로 쓴다. 합친 것의 컴퓨터 ID는 `hdsAllID`이고, 워크스페이스 ID는 컴퓨터 ID와 원래 ID를 묶은 것이다. `hdsOwner`가 이것을 다시 나눈다. 원본은 나중에나 완료로 치운 채팅을 대기 표시에서 빼므로, 합친 것에도 `DoneTabs`와 `Pane.Parent`를 같은 방식으로 묶어 넣는다.
   - `hds_filter.go`의 `hdsOneSpace`, `hdsFilterMenu`, `hdsHeaderName`, `hdsGroupItems`가 `hdsFilterSel`의 결과를 쓴다. `hdsManageSub`는 고른 워크스페이스가 있는 컴퓨터를 찾아 "관리" 메뉴에 넘긴다. "읽지 않은 항목만" 옆의 수는 목록에 나온 모든 컴퓨터의 합이고, "모두 읽음으로 표시"는 원본처럼 선택된 컴퓨터에만 적용된다.
   - `hds_state.go`의 `hdsProject`와 `hdsSetProject`가 "모든 컴퓨터"의 선택을 컴퓨터별 선택과 따로 저장한다. `hds_pick.go`와 `nt_follow.go`가 이것을 쓴다.
   - 메뉴와 확인 창의 컴퓨터는 원본의 `hdsCtxMenu.host`, `hdsPending.host`, `askHost`가 정한다. 포크는 `hdsFolders`와 `hdsWorktreeDlg`에도 `host`를 넣었고, `hdsChatDialogs`의 `here`로 확인 창의 컴퓨터가 나머지 창으로 이어지지 않게 한다. `hdsOnHost`는 컴퓨터가 목록에서 사라졌을 때 선택된 컴퓨터를 대신 쓰지 않도록 원본의 함수 대신 `hds_allhosts.go`에 있다.

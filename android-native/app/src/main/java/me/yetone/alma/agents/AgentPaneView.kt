@@ -1270,7 +1270,7 @@ private fun AgentChatView(
         }
         while (true) {
             val screen = try { agents.screen(pane, ansi = false) } catch (e: CancellationException) { throw e } catch (_: Throwable) { null }
-            if (screen != null) screenAsks = PendingPrompt.screenAsks(screen)
+            if (screen != null) screenAsks = PendingPrompt.screenAsks(screen, codex = pane.agent == "codex")
             delay(1500)
         }
     }
@@ -2881,7 +2881,7 @@ internal fun PromptContextView(context: PendingPrompt.Context, showAll: () -> Un
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val command = context.command
         // A panel whose title is off the top of the screen still says what it holds.
-        val title = context.title.ifEmpty { if (command != null) "Command" else "" }
+        val title = context.title.ifEmpty { if (command != null && !context.untitled) "Command" else "" }
         if (title.isNotEmpty()) T(title, IosFont.caption.semibold, Theme.Text.secondary)
         context.detail.forEach { T(it, IosFont.footnote, Theme.Text.primary) }
         if (command != null) PromptCommand(command, context.clipped && !context.fromCall, showAll)
@@ -3314,16 +3314,17 @@ internal fun AgentPromptBanner(
         }
     }
 
-    /** Esc, as the dialog's key hints offer: it goes at once, and comes
-     *  back saying why if the key doesn't reach the computer. */
+    /** Esc, as the dialog's key hints offer, or the keys that leave it: it
+     *  goes at once, and comes back saying why if the key doesn't reach the
+     *  computer. */
     fun dismiss(seen: PendingPrompt) {
         Haptics.selection()
         onAnswer(seen)
         pageScope.launch {
             var reason: String? = null
-            confirm(seen) { reason = it } ?: return@launch onNotSent(reason)
+            val now = confirm(seen) { reason = it } ?: return@launch onNotSent(reason)
             try {
-                agents.sendKeys(pane, listOf("esc"))
+                send(now.cancelKeys ?: listOf(listOf("esc")))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -3648,7 +3649,7 @@ internal fun AgentPromptBanner(
             }
             val submitLabel = p.submitLabel ?: if (p.submitsByEnter) L10n.tr("Submit") else null
             if (submitLabel != null && editing == null) {
-                val ready = p.options.any { o ->
+                val ready = p.submitEmpty || p.options.any { o ->
                     val sc = o.checked ?: return@any false
                     pendingChecks[o.number] ?: sc
                 }

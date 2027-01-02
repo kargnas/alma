@@ -497,6 +497,7 @@ import {
     supportsReasoning,
     initializeCapabilitiesCache,
     isCapabilitiesCacheReady,
+    warmCapabilitiesForList,
     calculateCost,
     calculateCostOfTotals,
     findUserCapabilities,
@@ -10885,7 +10886,7 @@ Write it in the same language as the user's message (or the agent's reply if the
         try {
             // Pre-warm the capabilities cache before processing (skip if already ready)
             if (!isCapabilitiesCacheReady()) {
-                await initializeCapabilitiesCache();
+                await warmCapabilitiesForList();
             }
 
             const providers = databaseService.getAllProviders();

@@ -1872,7 +1872,9 @@
             "newChats": {
                 "lastUsed": "上次用的",
                 "model": "模型",
-                "effort": "思考深度"
+                "effort": "思考深度",
+                "sideChatRun": "旁聊可以执行命令",
+                "sideChatRunDesc": "也能修改文件。每个旁聊里还有自己的开关"
             },
             "incognitoByDefault": "新对话默认无痕",
             "openLinksInApp": "在内置浏览器打开链接",
@@ -2118,6 +2120,7 @@
                 "connectedNow": "已连接",
                 "lastSeen": "最近连接 {{when}}",
                 "justNow": "刚刚",
+                "rename": "重命名手机",
                 "remove": "移除手机",
                 "removeTitle": "移除「{{name}}」？",
                 "removeDescription": "这台手机将无法再访问这台电脑，也不会再收到它的通知。如需再次使用，请重新扫描本页的配对码。",
@@ -5437,8 +5440,6 @@
         },
         "resizeColumn": "拖动调整宽度，双击恢复自动宽度",
         "railPin": "固定工具栏",
-        "dockPin": "固定在这个对话里",
-        "dockUnpin": "取消固定",
         "railUnpin": "自动隐藏工具栏",
         "railShow": "显示工具栏",
         "showExplorer": "显示文件树",
@@ -6662,6 +6663,7 @@
             "asksFirst": "{{name}} 开始前要先问你一个问题，先在上面回答，再发送消息",
             "agentFailed": "{{agent}} 没有启动",
             "elsewhere": "在其他工作区",
+            "otherComputer": "在其他电脑",
             "title": "新对话",
             "hintStart": "开始",
             "hintWorkspace": "工作区",
@@ -7035,6 +7037,7 @@
             "exitFullScreen": "退出全屏",
             "pip": "画中画",
             "newWindow": "在新窗口中打开",
+            "volume": "音量",
             "bringBack": "收回",
             "inWindow": "正在独立窗口中显示",
             "inPip": "正在画中画中显示",
@@ -7246,6 +7249,19 @@
             "bypassTip": "完全授权（跳过权限询问）· 点击切换",
             "restartNote": "切换将重启 {{name}} 并保留当前会话。",
             "sleepNote": "将在下次唤醒时生效。"
+        },
+        "codexHooks": {
+            "more": "显示更多事件",
+            "trustAll": "全部信任",
+            "trust": "信任此钩子",
+            "skip": "不信任",
+            "next": "看下一个"
+        },
+        "ompAsk": {
+            "progress": "已答 {{answered}} / {{total}}",
+            "review": "提交这些回答？",
+            "noAnswer": "未回答",
+            "more": "显示更多选项"
         },
         "prompt": {
             "waiting": "等你回应",

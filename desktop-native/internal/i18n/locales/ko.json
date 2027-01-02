@@ -1818,7 +1818,7 @@
             "infographicEnabled": "인포그래픽 시각화 활성화",
             "companionEnabled": "컴패니언 페르소나",
             "sidebarAlmaCard": "사이드바 상단의 Alma 카드",
-            "sidebarAlmaSteady": "메인 대화를 열어도 아바타 크기 유지",
+            "sidebarAlmaSteady": "메인 채팅을 열어도 아바타 크기 유지",
             "autoCollapseReasoning": "Thinking 접기",
             "autoSettle": {
                 "title": "활동 없는 채팅을 완료로 표시",
@@ -4828,7 +4828,7 @@
             "unreadable": "경로를 읽을 수 없어요: {{path}}",
             "failed": "Alma에서 열지 못했어요: {{error}}"
         },
-        "deleteConfirm": "이 프로젝트를 삭제할까요? 채팅은 삭제되지 않고 프로젝트와 함께 숨겨지며, 보관된 프로젝트에서 복원할 수 있어요. 프로젝트 폴더는 건드리지 않아요.",
+        "deleteConfirm": "이 프로젝트를 삭제할까요? 채팅은 삭제되지 않고 프로젝트와 함께 숨겨지며, 아카이브된 프로젝트에서 복원할 수 있어요. 프로젝트 폴더는 건드리지 않아요.",
         "deleteFailed": "프로젝트를 삭제하지 못했어요",
         "deleteKeepThreads": {
             "menu": "프로젝트 삭제…",
@@ -4838,7 +4838,7 @@
             "confirm": "프로젝트 삭제"
         },
         "deleted": "프로젝트를 삭제했어요",
-        "archivedProjects": "보관된 프로젝트",
+        "archivedProjects": "아카이브된 프로젝트",
         "archivedChats": "채팅 {{count}}개",
         "restore": "복원",
         "alreadyAdded": "“{{name}}”은(는) 이미 프로젝트예요",

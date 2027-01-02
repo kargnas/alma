@@ -961,6 +961,8 @@ struct ChatView: View {
         .threadExport(export)
         .legion(legion, context: personalChat ? nil : LegionContext.alma(model.threadId), sheetShown: $legionShown)
         .cut()
+        // Alma's own conversation has her at the top, no title on glass.
+        .topVeil(Theme.Personal.page, on: !personalChat)
         .bottomBand(page: Theme.Personal.page) {
             VStack(spacing: 8) {
                 // The squad this chat is in, over the composer; it says
@@ -1158,7 +1160,7 @@ struct ChatView: View {
         .topBand {
             if headerInPage || app.bots.room(for: model.threadId) != nil {
                 VStack(spacing: 6) {
-                    if headerInPage { pageHeader }
+                    if headerInPage { pageHeader.headerFade(Theme.Personal.page) }
                     if let room = app.bots.room(for: model.threadId) {
                         BotRoomBannerView(room: room)
                     }
@@ -1680,12 +1682,35 @@ struct StoppedSteersRow: View {
     }
 }
 
+/// The error row for a reply that was cut off and whose error this phone
+/// never heard (CutReply.swift).
+struct CutReplyRow: View {
+    let cut: CutReply
+    let model: ThreadModel
+
+    var body: some View {
+        switch cut {
+        case .goOn:
+            ErrorRow(text: String(localized: "Reply interrupted"), action: "Continue") {
+                Haptics.selection()
+                Task { await model.send(text: String(localized: "Continue"), files: []) }
+            }
+        case .again:
+            ErrorRow(text: String(localized: "Reply interrupted")) { Task { await model.retryLast() } }
+        case .roomTurn:
+            ErrorRow(text: String(localized: "Reply interrupted"), retry: nil)
+        }
+    }
+}
+
 struct ErrorRow: View {
     let text: String
     /// An unsent message: back into the composer, or dropped.
     var edit: (() -> Void)? = nil
     var delete: (() -> Void)? = nil
-    let retry: () -> Void
+    var action: LocalizedStringKey = "Retry"
+    /// Nil where there is nothing to run again.
+    let retry: (() -> Void)?
     @State private var confirmingDelete = false
     @State private var detailsOpen = false
     @State private var copied = false
@@ -1741,7 +1766,7 @@ struct ErrorRow: View {
                             .foregroundStyle(Theme.Text.destructive)
                             .accessibilityLabel("Delete")
                     }
-                    Button("Retry", action: retry)
+                    if let retry { Button(action, action: retry) }
                 }
                 .font(.subheadline.weight(.semibold))
                 .buttonStyle(.borderless)

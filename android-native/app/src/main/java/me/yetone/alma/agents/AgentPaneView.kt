@@ -1098,6 +1098,16 @@ private fun AgentChatView(
      *  ALMA_DEV_PLAN_OPEN=1. */
     val devPlanOpen = me.yetone.alma.support.DevFlags.env("ALMA_DEV_PLAN_OPEN") == "1"
     var planShown by remember(pane.id) { mutableStateOf(devPlanOpen) }
+    /** On a phone the strips over the composer are folded into a pill
+     *  (AgentStripsPill.kt); a tap on it shows them. */
+    var stripsShown by remember(pane.id) { mutableStateOf(devPlanOpen) }
+    /** The swarm this chat is in, and the Legion operation it commands or
+     *  serves in, if any; each with its panel's open state. */
+    val swarm = remember(pane.id) { AgentSwarmModel(pane.id) }
+    val legion = remember(pane.id) { me.yetone.alma.legion.LegionModel("herdr:" + pane.id) }
+    val swarmSheet = remember(pane.id) { mutableStateOf(false) }
+    val legionSheet = remember(pane.id) { mutableStateOf(false) }
+    val leadSheet = remember(pane.id) { mutableStateOf(false) }
     var planAllDone by remember(pane.id) { mutableStateOf(false) }
     var planDismissedSig by remember(pane.id) { mutableStateOf("") }
     /** Stop was pressed and the agent hasn't stopped yet. */
@@ -1582,10 +1592,33 @@ private fun AgentChatView(
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // More than one bar over the composer, and a phone folds the
+            // strips into a pill on the working bar's line (AgentStripsPill).
+            val parts = if (keyboardCrowds) emptyList() else AgentStrips.parts(plan?.takeIf { planDismissedSig != it.signature }, swarm.snap, legion.view, lead.links)
+            val folds = AgentStrips.folds(parts, showsTray, roomy = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600)
+            val stripsUp = !keyboardCrowds && (!folds || stripsShown && AgentStrips.opens(parts))
+            val onStrips = {
+                when (parts.singleOrNull()?.kind) {
+                    AgentStrips.Kind.Swarm -> swarmSheet.value = true
+                    AgentStrips.Kind.Legion -> legionSheet.value = true
+                    AgentStrips.Kind.Lead -> leadSheet.value = true
+                    AgentStrips.Kind.Tasks -> { stripsShown = !stripsShown; planShown = stripsShown }
+                    null -> stripsShown = !stripsShown
+                }
+            }
+            // Reading back takes the room again; the pill stays.
+            LaunchedEffect(endArrow.away) { if (endArrow.away && stripsShown) { stripsShown = false; planShown = false } }
+            // The swarm this chat is in, if any: a strip that opens its panel.
+            AgentSwarmBar(agents.backend, swarm, Modifier.padding(horizontal = Theme.Spacing.gutter), hidden = !stripsUp, sheet = swarmSheet)
+            // The Legion operation this chat commands or serves in, if any: the squad bar.
+            me.yetone.alma.legion.LegionBar(app, legion, agents.backend, onOpen = openLead, modifier = Modifier.padding(horizontal = Theme.Spacing.gutter), hidden = !stripsUp, sheet = legionSheet)
+            // The threads this chat leads, if any: a strip that opens the
+            // lead's panel. The squad stands for them: it says more.
+            me.yetone.alma.lead.LeadBar(lead, agents.backend, modeSwitch = true, onOpen = openLead, modifier = Modifier.padding(horizontal = Theme.Spacing.gutter), hidden = !stripsUp || legion.view != null, sheet = leadSheet)
             var lastTodoPlan by remember(pane.id) { mutableStateOf(plan) }
             if (plan != null) lastTodoPlan = plan
             AnimatedVisibility(
-                !keyboardCrowds && plan != null && planDismissedSig != plan.signature,
+                stripsUp && plan != null && planDismissedSig != plan.signature,
                 enter = floatUpEnter(),
                 exit = floatUpExit(),
             ) {
@@ -1602,6 +1635,11 @@ private fun AgentChatView(
                         modifier = Modifier.padding(horizontal = Theme.Spacing.gutter),
                     )
                 }
+            }
+            var lastParts by remember(pane.id) { mutableStateOf(parts) }
+            if (folds) lastParts = parts
+            AnimatedVisibility(folds && !showsTray, enter = floatUpEnter(), exit = floatUpExit()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = Theme.Spacing.gutter)) { AgentStripsPill(lastParts, onStrips) }
             }
             // The last restart shown, so its bar can leave as it was.
             var lastRestart by remember { mutableStateOf(restart) }
@@ -1653,9 +1691,10 @@ private fun AgentChatView(
                             SubagentList(subagents) { onOpenSubagent(it.id) }
                         }
                     }
-                    // The games' hint stands over the bar, its tail at Alma.
+                    // The games' hint stands over the bar, its tail at Alma. Beside
+                    // the strips' pill the bar starts too far over for it.
                     AnimatedVisibility(
-                        showsWorking && bubbleTip && !bubblesOpened && !stopping && !keyboardCrowds &&
+                        showsWorking && !folds && bubbleTip && !bubblesOpened && !stopping && !keyboardCrowds &&
                             GamesHint.shows(GamesHint.off, GamesHint.snoozedUntil),
                         enter = scaleIn(tween(240, easing = Motion.enter), initialScale = 0.92f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 1f)) + fadeIn(tween(240, easing = Motion.enter)),
                         exit = scaleOut(tween(160, easing = Motion.enter), targetScale = 0.92f, transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 1f)) + fadeOut(tween(160, easing = Motion.enter)),
@@ -1681,11 +1720,12 @@ private fun AgentChatView(
                         ) {
                             SubagentPill(subagents.size, subagentsShown) { onSubagentsShown(!subagentsShown) }
                         }
+                        if (folds) AgentStripsPill(parts, onStrips)
                         if (showsWorking) {
                             val density = androidx.compose.ui.platform.LocalDensity.current
                             Box(Modifier.weight(1f).onPlaced { workingBarX = with(density) { it.positionInParent().x.toDp() } }) {
                                 WorkingBar(
-                                    agents, pane, statusLine?.text ?: activity, turnStart, stopping = stopping, stop = { stop() },
+                                    agents, pane, statusLine?.text ?: activity, turnStart, stopping = stopping, tight = folds, stop = { stop() },
                                     tipDue = { bubbleTip = it },
                                 ) { start ->
                                     bubblesOpened = true
@@ -1698,14 +1738,6 @@ private fun AgentChatView(
                     }
                 }
             }
-            // The swarm this chat is in, if any: a strip that opens its panel.
-            val swarm = remember(pane.id) { AgentSwarmModel(pane.id) }
-            AgentSwarmBar(agents.backend, swarm, Modifier.padding(horizontal = Theme.Spacing.gutter), hidden = keyboardCrowds)
-            // The Legion operation this chat commands or serves in, if any: the squad bar.
-            val legion = remember(pane.id) { me.yetone.alma.legion.LegionModel("herdr:" + pane.id) }
-            me.yetone.alma.legion.LegionBar(app, legion, agents.backend, onOpen = openLead, modifier = Modifier.padding(horizontal = Theme.Spacing.gutter), hidden = keyboardCrowds)
-            // The threads this chat leads, if any: a strip that opens the lead's panel.
-            me.yetone.alma.lead.LeadBar(lead, agents.backend, modeSwitch = true, onOpen = openLead, modifier = Modifier.padding(horizontal = Theme.Spacing.gutter), hidden = keyboardCrowds)
             // The agent's last message, when the turn ended on it: what the
             // reply chips offer to answer.
             val lastReply = model.items.let { items ->
@@ -2521,7 +2553,10 @@ private fun RestartLine(restart: AgentRestart?, group: AgentChatGroup) {
  *  doing, how long the turn has run, and a way to stop it. */
 @Composable
 private fun WorkingBar(
-    agents: AgentsModel, pane: HerdrPane, activity: String?, turnStart: java.time.Instant?, stopping: Boolean = false, stop: () -> Unit,
+    agents: AgentsModel, pane: HerdrPane, activity: String?, turnStart: java.time.Instant?, stopping: Boolean = false,
+    /** Beside the strips' pill: Stop is its square alone. */
+    tight: Boolean = false,
+    stop: () -> Unit,
     /** Set a while into the turn: the hint over Alma offers the games. */
     tipDue: (Boolean) -> Unit = {},
     /** Opens the games, given when the turn started. */
@@ -2558,11 +2593,14 @@ private fun WorkingBar(
     ) {
         AlmaBusy(modifier = Modifier.pressable(scale = 1f, dim = 1f) { Haptics.selection(); bubbles(start) }.semantics { contentDescription = "Bubble Wrap" })
         // Swapped at once: a crossfade under the shimmer showed both commands.
-        T(
-            if (stopping) "Stopping…" else activity ?: "Working…", IosFont.footnote, Theme.Text.secondary,
-            Modifier.weight(1f).shimmer(true),
-            maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
-        )
+        // No room for a word of it beside two pills: none, rather than "W…".
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
+            if (maxWidth >= 48.dp) T(
+                if (stopping) "Stopping…" else activity ?: "Working…", IosFont.footnote, Theme.Text.secondary,
+                Modifier.shimmer(true),
+                maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
+            )
+        }
         ElapsedText(start, IosFont.footnote.copy(fontFeatureSettings = "tnum"), Theme.Text.tertiary)
         val stopAnchor = rememberContextMenuAnchor()
         Box {
@@ -2584,8 +2622,8 @@ private fun WorkingBar(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Sym("stop.fill", IosFont.footnote.semibold, Theme.Text.primary)
-                        T("Stop", IosFont.footnote.semibold, Theme.Text.primary, maxLines = 1)
+                        Sym("stop.fill", IosFont.footnote.semibold, Theme.Text.primary, contentDescription = if (tight) me.yetone.alma.support.L10n.tr("Stop") else null)
+                        if (!tight) T("Stop", IosFont.footnote.semibold, Theme.Text.primary, maxLines = 1)
                     }
                     if (stopping) Spinner(SpinnerSize.small, Sys.secondaryLabel)
                 }
@@ -4453,7 +4491,7 @@ private fun AgentComposer(
                         val typed = text.trim()
                         text = if (typed.isEmpty()) words else "$typed $words"
                     },
-                    modifier = Modifier.fillMaxWidth().height(36.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     sendSymbol = "checkmark",
                     sendLabel = "Use these words",
                     plain = true,
@@ -4661,7 +4699,9 @@ private fun AgentComposer(
                                         } else {
                                             scope.launch {
                                                 val words = dictation.finish()
-                                                if (words.isNotEmpty()) {
+                                                if (words.isEmpty()) {
+                                                    dictation.sayNothingHeard()
+                                                } else {
                                                     Haptics.impact(Haptics.Impact.Light)
                                                     val typed = text.trim()
                                                     text = if (typed.isEmpty()) words else "$typed $words"

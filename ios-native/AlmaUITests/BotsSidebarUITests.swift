@@ -94,7 +94,9 @@ final class BotsSidebarUITests: XCTestCase {
         }
         XCTAssertTrue(grip("Writer").waitForExistence(timeout: 5), "nothing to drag Writer by")
         grip("Writer").press(forDuration: 0.6, thenDragTo: grip("Designer"))
-        XCTAssertLessThan(grip("Writer").frame.midY, grip("Designer").frame.midY, "Writer didn't go up")
+        // The rows are still on their way when the finger lets go.
+        let up = expectation(for: NSPredicate { _, _ in grip("Writer").frame.midY < grip("Designer").frame.midY }, evaluatedWith: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [up], timeout: 5), .completed, "Writer didn't go up")
         XCTAssertTrue(restore.isEnabled, "no way back to the default order")
         shot("ios-bots-order")
         app.buttons["Done"].tap()

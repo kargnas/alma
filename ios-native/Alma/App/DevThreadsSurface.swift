@@ -349,10 +349,13 @@ struct DevThreadsSurface: View {
                let g = ["c2": "Release 1.70", "c6": "Release 1.70", "c4": "Travel", "c9": "Travel"][id] {
                 meta["threadGroup"] = ["id": .string(g), "name": .string(g)]
             }
-            // ALMA_DEV_THREADS_LED="c2,c6": chats that c1 leads.
+            // ALMA_DEV_THREADS_LED="c2,c6:c2": chats that c1 leads, and one
+            // that c2 does.
             // ALMA_DEV_THREADS_WORKING="c4": more chats at work.
             let env = ProcessInfo.processInfo.environment
-            if (env["ALMA_DEV_THREADS_LED"] ?? "").split(separator: ",").contains(Substring(id)) { meta["leadParentId"] = "c1" }
+            for led in (env["ALMA_DEV_THREADS_LED"] ?? "").split(separator: ",").map({ $0.split(separator: ":") }) where led.first.map(String.init) == id {
+                meta["leadParentId"] = .string(led.count > 1 ? String(led[1]) : "c1")
+            }
             if (env["ALMA_DEV_THREADS_WORKING"] ?? "").split(separator: ",").contains(Substring(id)) { o["isGenerating"] = true }
             if !meta.isEmpty { o["metadata"] = .object(meta) }
             return .object(o)

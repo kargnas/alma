@@ -592,6 +592,12 @@ func NewRuntime(o RuntimeOptions) *Runtime {
 	r.Hub.SetPaneExtras(func(id string, pane *jsonx.Object) *jsonx.Object {
 		return r.farExtras(id, pane, r.Sources.Extras(id, pane))
 	})
+	r.Hub.SetAskedAt(func(id string) float64 {
+		if r.CoreSource == nil || !isCoreID(id) {
+			return 0
+		}
+		return r.CoreSource.Status.BlockedAt(fromCoreID(id))
+	})
 	r.Hub.SetTabExtras(r.farLabelTabs)
 	r.Hub.SetWorkspaceExtras(func(id string, panes []any) *jsonx.Object {
 		return r.farSpaceExtras(id, panes, r.Router.WorkspaceExtras(id, panes))

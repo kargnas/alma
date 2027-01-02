@@ -345,9 +345,7 @@ private fun FoldLists(app: AppModel, path: NavPath, state: FoldListState, side: 
             else -> emptyList()
         }
         val nav = remember(path, shown) {
-            object : SidebarPath(path, home, { if (home.isNotEmpty()) path.set(emptyList()) }) {
-                override fun push(id: String) { state.stepAside(); super.push(id) }
-            }
+            SidebarPath(path, home, picked = state::stepAside) { if (home.isNotEmpty()) path.set(emptyList()) }
         }
         kept.SaveableStateProvider(shown) {
             CompositionLocalProvider(LocalNav provides nav) {

@@ -199,11 +199,17 @@ type botIMRow struct {
 // (recoveryInjected, whose "[System: The app was restarted…" did the same:
 // yetone, 12-22), a silent reply, a repeated one.
 func botIMVisible(m *api.Message) bool {
-	if m.Role() == "system" || msgMetaBool(m, "isCompactionSummary") || msgMetaBool(m, "isCompactionIndicator") ||
-		m.Role() == "user" && msgMetaBool(m, "personalNudge") || recoveryInjected(m) || n4IsSilentReply(m, false) || y1IsHiddenDuplicateReply(m) {
+	if msgMachineRow(m) {
 		return false
 	}
 	return botIMHasBubble(m) || len(botIMHerdrChats(m)) > 0 || len(botIMWidgets(m)) > 0
+}
+
+// msgMachineRow reports a row nobody is meant to read: the model's own
+// context, Alma's reminders to herself, a reply with nothing to say.
+func msgMachineRow(m *api.Message) bool {
+	return m.Role() == "system" || msgMetaBool(m, "isCompactionSummary") || msgMetaBool(m, "isCompactionIndicator") ||
+		m.Role() == "user" && msgMetaBool(m, "personalNudge") || recoveryInjected(m) || n4IsSilentReply(m, false) || y1IsHiddenDuplicateReply(m)
 }
 
 // botIMWidgets returns the finished generative-UI widget parts carried by a
@@ -361,6 +367,7 @@ func (a *App) botIMChat(c *ui.Context, p *theme.Palette, ts *threadState) {
 	a.mpThreadFade(c, pane, ts.id) // mp_messages.go
 	pane.Children(func() {
 		a.botIMList(c, p, ts, msgs)
+		a.botIMInterrupted(c, p, ts) // msg_interrupted.go
 		a.botIMApprovals(c, p, ts)
 		a.botIMBrowserGuide(c, p, ts, msgs)
 	})
@@ -804,6 +811,7 @@ func (a *App) botIMMarkdownText(c *ui.Context, p *theme.Palette, key, text strin
 		msgCopyOptions(&m.o, &s.prose)
 		m.o.LinkIcon, m.o.LinkLabel, m.o.InlineEmoji = s.prose.LinkIcon, s.prose.LinkLabel, msgInlineEmoji
 		m.o.Reveal = nil // a bubble lands whole
+		m.o.OnLinkClick = a.almaLinkClick(s.prose.OnLinkClick)
 		th := *s.prose.Theme
 		size := a.botIMSize()
 		k := th.FontSize / size
